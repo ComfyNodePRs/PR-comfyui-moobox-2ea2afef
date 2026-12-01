@@ -9,9 +9,9 @@ import time
 from collections.abc import Callable
 from dataclasses import dataclass, field
 from pathlib import PureWindowsPath
-from urllib.parse import urlsplit
+from urllib.parse import urljoin, urlsplit
 
-from . import merge
+from . import merge, netfetch
 from .archive import MetadataArchive
 from .detail import FOLDED, DetailService
 from .filters import ITEM_SELECT
@@ -20,7 +20,7 @@ from .listing import JOIN, build_item
 from . import sources
 from .sources import Sources
 from .provider import (BULK, CONTROL, INTERACTIVE, PREVIEW_MAX_BYTES, PREVIEW_TIMEOUT, SOURCES, AiohttpTransport, Cancelled, Civitai, CivArchive, Control,
-                       ProviderError, Requester, recognise_url)
+                       ProviderError, Requester, proxy_url, recognise_url)
 from .service import LibraryService
 from .settings import SettingsError
 from .sidecar import DetailError, atomic_write, prepare, preview_target, read_strict, sidecar_source
@@ -205,6 +205,7 @@ class SyncService:
         self.detail = detail
         self.now = now
         self.transport = transport or AiohttpTransport()
+        self.resolver = netfetch.system_resolver
         self.requester = Requester(lambda: self.transport, library.settings.get, clock, sleep)
         self.civitai = Civitai(self.requester, library.settings.get, clock)
         self.civarchive = CivArchive(self.requester)
@@ -355,12 +356,21 @@ class SyncService:
         if not images:
             return None
         entry = next((image for image in images if image.get("type") == "image"), images[0])
-        parts = urlsplit(entry["url"])
+        url = entry["url"]
+        parts = urlsplit(url)
         if parts.scheme.lower() != "https" or not parts.hostname:
             return None
+        deadline = self.requester.clock() + PREVIEW_TIMEOUT
         try:
-            status, reply = await self.requester.send(parts.hostname, "GET", entry["url"], priority=priority, timeout=PREVIEW_TIMEOUT, max_bytes=PREVIEW_MAX_BYTES, expect_json=False)
-        except ProviderError:
+            for hop in range(netfetch.MAX_REDIRECTS + 1):
+                status, reply = await self.requester.send(urlsplit(url).hostname, "GET", url, priority=priority, timeout=max(1.0, deadline - self.requester.clock()),
+                                                          max_bytes=PREVIEW_MAX_BYTES, expect_json=False)
+                location = reply.headers.get("location") if status in sources.REDIRECTS else None
+                if not location or hop == netfetch.MAX_REDIRECTS:
+                    break
+                url = urljoin(url, location)
+                await self.preview_redirect(url)
+        except (ProviderError, DetailError):
             log.info("The preview of %s could not be downloaded.", row["stem"])
             return None
         kind = PREVIEW_EXTENSIONS.get((reply.headers.get("content-type") or "").split(";")[0].strip().lower()) if status == 200 else None
@@ -377,6 +387,14 @@ class SyncService:
             return None
         level = entry.get("nsfwLevel")
         return target, level if isinstance(level, int) and not isinstance(level, bool) else 0
+
+    async def preview_redirect(self, url: str) -> None:
+        """The image hosts redirect to their storage host: followed to https on public addresses only (a proxy resolves the name itself)."""
+        scheme, host, _ = netfetch.check_url(url)
+        if scheme != "https":
+            raise netfetch.forbidden("Only https addresses are accepted.")
+        if proxy_url(await self.settings()) is None:
+            netfetch.check_addresses(await asyncio.to_thread(self.resolver, host))
 
     async def store(self, library: str, row, found: Found, sha: str | None, computed: bool, priority: int) -> None:
         """The preview, then one merged sidecar write; the cache row follows in the same step."""

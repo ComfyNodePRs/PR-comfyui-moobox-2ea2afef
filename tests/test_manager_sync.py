@@ -370,5 +370,67 @@ class Merge(SyncCase):
         self.assertEqual((await self.call("GET", "/api/lm/checkpoints/civitai/versions/1001"))[0].status, 400)
 
 
+IMAGE = "https://image.civitai.com/example/33333333-3333-4333-8333-333333333333/original=true/fox.jpeg"
+BLOB = "https://blobs.example.net/file/public/fox.jpeg"
+
+
+def moved(location, url_has=""):
+    return Reply(301, b"", {"Location": location}, url_has)
+
+
+class PreviewRedirects(SyncCase):
+    """The image host answers 301 to its storage host; the preview follows a few https hops to public addresses, without any key."""
+
+    async def asyncSetUp(self):
+        await super().asyncSetUp()
+        self.resolved = []
+        addresses = {"blobs.example.net": ["93.184.216.34"], "internal.example.net": ["127.0.0.1"], "10.0.0.5": ["10.0.0.5"], "::1": ["::1"], "127.0.0.1": ["127.0.0.1"]}
+        self.sync.resolver = lambda host: self.resolved.append(host) or addresses[host]
+        (self.lib / "homemade.jpeg").unlink()
+
+    async def fetch(self, *replies):
+        self.fake.expect(*replies)
+        before = len(self.fake.requests)
+        row = {"preview_path": "", "file_path": self.path("homemade"), "stem": "homemade"}
+        found = await self.sync.fetch_preview(row, {"images": [{"url": IMAGE, "type": "image", "nsfwLevel": 4}]}, 0)
+        self.assertFalse(self.fake.script)
+        return found, self.fake.requests[before:]
+
+    async def test_direct_answer_still_works(self):
+        found, requests = await self.fetch(preview("fox.jpeg"))
+        self.assertEqual(found, (self.L + "/homemade.jpeg", 4))
+        self.assertEqual((len(requests), self.resolved), (1, []))
+
+    async def test_redirect_to_another_https_host_stores_the_preview(self):
+        await self.settings(civitai_api_key="secret-key")
+        found, requests = await self.fetch(moved(BLOB, "fox.jpeg"), preview("blobs.example.net"))
+        self.assertEqual(found, (self.L + "/homemade.jpeg", 4))
+        self.assertTrue((self.lib / "homemade.jpeg").read_bytes().startswith(b"\xff\xd8"))
+        self.assertEqual([request["url"] for request in requests], [IMAGE, BLOB])
+        self.assertEqual(self.resolved, ["blobs.example.net"])
+        for request in requests:
+            self.assertNotIn("Authorization", request["headers"])
+            self.assertNotIn("secret-key", json.dumps(request))
+
+    async def test_refused_redirects_leave_the_model_without_a_preview(self):
+        for target in ("http://blobs.example.net/fox.jpeg", "https://10.0.0.5/fox.jpeg", "https://[::1]/fox.jpeg", "https://127.0.0.1/fox.jpeg",
+                       "https://internal.example.net/fox.jpeg", "https://user:pw@blobs.example.net/fox.jpeg", "https://blobs.example.net:8443/fox.jpeg"):
+            found, requests = await self.fetch(moved(target))
+            self.assertIsNone(found, target)
+            self.assertEqual(len(requests), 1, target)
+        found, requests = await self.fetch(*(moved(f"{BLOB}?{hop}") for hop in range(4)))
+        self.assertIsNone(found)
+        self.assertEqual(len(requests), 4)
+        self.assertEqual(sorted(p.name for p in self.lib.glob("homemade.*")), ["homemade.safetensors"])
+
+    async def test_refresh_fills_the_missing_preview_of_a_synced_model(self):
+        await self.no_preview("fennec_style_v2")
+        self.fake.expect("version_by_hash_a", "model_1001", moved(BLOB, "first.jpeg"), preview("blobs.example.net"))
+        response, body = await self.post("loras/fetch-civitai", {"file_path": self.path("fennec_style_v2")})
+        self.assertTrue(body["success"], body)
+        self.assertEqual(self.sidecar("fennec_style_v2")["preview_url"], self.L + "/fennec_style_v2.jpeg")
+        self.assertTrue((self.lib / "fennec_style_v2.jpeg").is_file())
+
+
 if __name__ == "__main__":
     unittest.main()
