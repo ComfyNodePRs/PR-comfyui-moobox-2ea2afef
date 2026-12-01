@@ -75,7 +75,7 @@ class Select(unittest.TestCase):
         self.assertEqual(result.reasons, ["full suite (shared file or no rule places it): manager/core/db.py"])
 
     def test_unknown_files_run_everything(self):
-        for path in ("example_workflows/basic.json", "tests/format_cases.json", "new_node.py", ".gitignore", "manager/core/nested/deep.py"):
+        for path in ("assets/basic.json", "tests/format_cases.json", "new_node.py", ".gitignore", "manager/core/nested/deep.py"):
             with self.subTest(path):
                 self.assertFull(plan(path))
 

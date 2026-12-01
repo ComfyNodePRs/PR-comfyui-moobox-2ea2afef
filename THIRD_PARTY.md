@@ -53,7 +53,3 @@ The license texts with their copyright lines are in [LICENSES/icons.txt](LICENSE
 | Tabler Icons | https://tabler.io/icons | Copyright (c) 2020-2026 Paweł Kuna | MIT |
 
 The images under `tests/manager/fixtures/recipes/images/` are generated test data.
-
-## Example workflow
-
-`example_workflows/` holds a workflow written for this pack. `[OWNER REVIEW]` confirm that it embeds no third-party content.
