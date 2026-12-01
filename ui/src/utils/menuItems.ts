@@ -192,7 +192,7 @@ export function wildcardItemMenu(item: ModelItem, civitaiHost: string): ActionMe
 }
 
 /** The selection: the bulk actions of the selection bar and its "More" menu, delete last. */
-export function selectionMenu(count: number, ctx: { canSend: boolean; refreshFlag?: boolean; enrich?: boolean }): ActionMenuItem[] {
+export function selectionMenu(count: number, ctx: { canSend: boolean; refreshFlag?: boolean; enrich?: boolean; previews?: boolean }): ActionMenuItem[] {
   const disabled = count === 0
   const entries: ActionMenuItem[] = [
     { action: 'move', label: t('selection.move'), icon: 'folderMove' },
@@ -209,6 +209,7 @@ export function selectionMenu(count: number, ctx: { canSend: boolean; refreshFla
   }
   entries.push({ action: 'copyNames', label: t('selection.copyNames'), icon: 'copy' })
   if (ctx.enrich) entries.push({ action: 'enrich', label: t('agent.open'), icon: 'sparkle' })
+  if (ctx.previews) entries.push({ action: 'previews', label: t('tools.previews.open'), icon: 'image' })
   if (ctx.refreshFlag) {
     entries.push({ action: 'skipRefresh', label: t('selection.skipRefresh'), icon: 'pause', divider: true })
     entries.push({ action: 'resumeRefresh', label: t('selection.resumeRefresh'), icon: 'play' })
@@ -337,6 +338,8 @@ export interface SelectionMenuDeps {
   resumeRefresh: (items: ModelItem[]) => void
   /** Model libraries: opens the "Enrich metadata (AI)" dialog. */
   enrich?: (items: ModelItem[]) => void
+  /** Model libraries: downloads the missing thumbnails of the selection. */
+  previews?: (items: ModelItem[]) => void
   delete: (items: ModelItem[]) => void
 }
 

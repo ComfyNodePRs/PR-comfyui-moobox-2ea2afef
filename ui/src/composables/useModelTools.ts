@@ -7,7 +7,7 @@
  * `trash_not_empty`, and after a confirm its trash is purged and the rename
  * or delete runs again),
  * forgetting a folder that is gone from disk, unexclude, "fetch all from Civitai",
- * "fetch missing licences" and the update check of one model or folder.
+ * "fetch missing previews", "fetch missing licences" and the update check of one model or folder.
  *
  * Hooks: `updated(item)` patches one card/drawer in place, `changed()`
  * reloads the grid and folder tree (paths changed).
@@ -356,6 +356,52 @@ export function useModelTools(api: ModelApi, hooks: ModelToolHooks) {
     }
   }
 
+  /**
+   * Only the thumbnails of models without one: the selected `items`, or the whole library type. A dry run counts them for the confirm;
+   * names and other metadata are not touched. Progress is a job in the activity centre, the counts a toast.
+   */
+  async function fetchMissingPreviews(typeLabel: string, items?: ModelItem[]): Promise<boolean> {
+    const paths = items?.map((item) => item.file_path)
+    let count: number
+    try {
+      count = (await api.fetchMissingPreviews(paths, true)).total ?? 0
+    } catch (error) {
+      toasts.error(t('tools.previews.failed', { error: message(error) }))
+      return false
+    }
+    if (!count) {
+      toasts.push(t('tools.previews.none'), 'info')
+      return false
+    }
+    const ok = await confirm({
+      title: t('tools.previews.title', { type: typeLabel }),
+      message: t('tools.previews.message', { count, models: count === 1 ? 'model' : 'models' }),
+      confirmLabel: t('tools.previews.confirm'),
+    })
+    if (!ok) return false
+    const running = t('tools.previews.running', { type: typeLabel })
+    toasts.push(running, 'info', 5000)
+    const job = startActivity(running)
+    try {
+      const result = await api.fetchMissingPreviews(paths)
+      const failed = result.failure_count ?? 0
+      const counts = t('tools.previews.done', { updated: result.updated ?? 0, none: result.skipped_count ?? 0, failed })
+      const summary = result.message ? `${counts} ${result.message}` : counts
+      const partial = failed > 0 || !!result.message
+      job.finish(summary, partial)
+      if (partial) toasts.warning(summary)
+      else toasts.success(summary)
+      return true
+    } catch (error) {
+      const summary = t('tools.previews.failed', { error: message(error) })
+      job.finish(summary, true)
+      toasts.error(summary)
+      return false
+    } finally {
+      hooks.changed()
+    }
+  }
+
   /** Licence data of the models that have none, from Civitai (one request for the library type). No confirm, like the classic menu entry. */
   async function fetchMissingLicenses(typeLabel: string): Promise<boolean> {
     const running = t('tools.licenses.running', { type: typeLabel })
@@ -439,6 +485,7 @@ export function useModelTools(api: ModelApi, hooks: ModelToolHooks) {
     forgetFolder,
     unexclude,
     fetchAll,
+    fetchMissingPreviews,
     fetchMissingLicenses,
   }
 }

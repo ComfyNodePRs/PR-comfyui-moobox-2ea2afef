@@ -1,6 +1,6 @@
 /**
  * English strings of the Phase 10 item 12 rows (send a model file to ComfyUI, precision, skip / resume
- * metadata refresh, fetch missing licences, trigger words from training data, forget a folder), the
+ * metadata refresh, fetch missing previews and licences, trigger words from training data, forget a folder), the
  * server-folder mode of the recipe batch import and the wildcard import. Merged into the single table in ./index.ts.
  */
 
@@ -33,6 +33,14 @@ export const extrasMessages = {
   'detail.trainingAdded': 'added',
   'selection.skipRefresh': 'Skip metadata refresh',
   'selection.resumeRefresh': 'Resume metadata refresh',
+  'tools.previews.open': 'Fetch missing previews',
+  'tools.previews.title': 'Fetch missing previews for {type}?',
+  'tools.previews.message': 'Downloads missing thumbnails for {count} {models}. Names and other metadata stay as they are.',
+  'tools.previews.confirm': 'Fetch previews',
+  'tools.previews.none': 'No models without a preview are linked to Civitai.',
+  'tools.previews.running': 'Fetching missing previews for {type}',
+  'tools.previews.done': 'Previews: {updated} downloaded, {none} without an image on Civitai, {failed} failed.',
+  'tools.previews.failed': 'Fetching previews failed: {error}',
   'tools.licenses.open': 'Fetch missing licences',
   'tools.licenses.running': 'Fetching missing licences for {type}',
   'tools.licenses.done': 'Licence data added to {count} models.',

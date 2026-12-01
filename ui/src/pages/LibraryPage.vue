@@ -903,6 +903,7 @@ const toolItems = computed<MenuEntry[]>(() => [
   { id: 'excluded', label: t('tools.excluded'), icon: 'eyeOff' },
   { id: 'trash', label: t('trash.open'), icon: 'trash' },
   { id: 'fetchAll', label: t('tools.fetchAll.open'), icon: 'refresh' },
+  ...(fileLibrary ? [{ id: 'previews', label: t('tools.previews.open'), icon: 'image' as const }] : []),
   ...(fileLibrary ? [{ id: 'licenses', label: t('tools.licenses.open'), icon: 'shield' as const }] : []),
   { id: 'rebuild', label: t('tools.rebuild.open'), icon: 'reload' },
 ])
@@ -931,6 +932,7 @@ function runTool(id: string): void {
   else if (id === 'excluded') excludedOpen.value = true
   else if (id === 'trash') trashDialog.open.value = true
   else if (id === 'fetchAll') void tools.fetchAll(t(config.title))
+  else if (id === 'previews') void tools.fetchMissingPreviews(t(config.title))
   else if (id === 'licenses') void tools.fetchMissingLicenses(t(config.title))
   else if (id === 'rebuild') void rebuildCache()
 }
@@ -1031,6 +1033,7 @@ const menuContext = computed(() => ({
   sendModel: !!config.sendModel,
   refreshFlag: fileLibrary,
   enrich: fileLibrary,
+  previews: fileLibrary,
   isLora: props.prefix === 'loras',
   civitaiHost: civitaiHost.value,
 }))
@@ -1093,6 +1096,7 @@ const bulk: SelectionMenuDeps = {
   skipRefresh: (items) => setRefreshFlag(items, true),
   resumeRefresh: (items) => setRefreshFlag(items, false),
   enrich: (items) => (agentTargets.value = items),
+  previews: (items) => void tools.fetchMissingPreviews(t(config.title), items),
   delete: (items) => void actions.deleteItems(items),
 }
 

@@ -367,6 +367,15 @@ export function createModelApi(prefix: LibraryPrefix) {
         `${prefix}/fetch-all-civitai`,
         { method: 'POST', body: {} },
       ),
+    /**
+     * Downloads the preview of the models without one whose Civitai version is known (the given files, or the whole library type), blocks until
+     * done and writes only the preview fields. `dryRun` only counts them. `skipped_count`: the Civitai version has no image.
+     */
+    fetchMissingPreviews: (filePaths?: string[], dryRun = false) =>
+      request<{ success: boolean; total?: number; processed?: number; updated?: number; skipped_count?: number; failure_count?: number; cancelled?: boolean; message?: string }>(
+        `${prefix}/fetch-missing-previews`,
+        { method: 'POST', body: { ...(filePaths ? { file_paths: filePaths } : {}), ...(dryRun ? { dry_run: true } : {}) } },
+      ),
     /** Asks Civitai for the licence of every model of this library type that has none stored. */
     fetchMissingLicenses: () =>
       request<{ updated?: { modelId: number; filePath: string }[]; missingModelIds?: number[]; errors?: { filePath: string; error: string }[] }>(

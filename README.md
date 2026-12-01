@@ -341,8 +341,9 @@ MooBox LM does not use it for look-ups yet: that part is still being checked.
   which one is which.
 - **The Wildcards node leaves `__name__` as it is.** That list is not switched on in MooBox LM, or MooBox LM is off.
 - **MooBox LM shows a page about building.** Some files are missing. Download MooBox again.
-- **Thumbnails are missing.** Right-click the model and choose **Refresh from Civitai**; it downloads the preview of a model that has
-  none.
+- **Thumbnails are missing.** Select the models and choose **Fetch missing previews** from the selection menu, or use **Tools >
+  Fetch missing previews** for the whole library. It downloads only the thumbnails of models linked to Civitai; names and other
+  metadata stay as they are.
 
 ## For advanced users
 
