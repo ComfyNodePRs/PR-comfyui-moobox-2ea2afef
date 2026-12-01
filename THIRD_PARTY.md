@@ -10,8 +10,8 @@ MooBox LM was inspired by ComfyUI-Lora-Manager by willmiao.
 The runtime packages of `ui/package.json` and their own runtime dependencies, as resolved in `ui/bun.lock`
 (versions of the last build; the license field is the one in each package's `package.json`).
 The list comes from the dependency tree, not from reading the bundle, so a package that is tree-shaken out may still be listed.
-The full license texts and copyright lines are in each package's repository and in `ui/node_modules/<name>/LICENSE` after `bun install`.
-`[OWNER REVIEW]`: decide whether the texts and copyright lines are to be copied into this file or into `ui/dist` before a release.
+Their license texts and copyright lines, copied from `ui/node_modules/<name>/` after `bun install`, are in
+[LICENSES/ui-dist.txt](LICENSES/ui-dist.txt). `@vue/devtools-api` ships no license file; its `package.json` declares MIT.
 
 | Package | Version | License |
 | --- | --- | --- |
@@ -30,7 +30,7 @@ The full license texts and copyright lines are in each package's repository and 
 | defu, ohash | 6.1.7, 2.0.12 | MIT |
 | tslib | 2.9.1 | 0BSD |
 
-Tailwind CSS 4.3.5 (MIT) generated the style sheet at build time; the build tools (Vite, Vue's compiler, TypeScript, vitest) are not part of the output.
+Tailwind CSS 4.3.5 (MIT, text in the same file) generated the style sheet at build time; the build tools (Vite, Vue's compiler, TypeScript, vitest) are not part of the output.
 
 ## Fonts
 
@@ -39,8 +39,20 @@ Tailwind CSS 4.3.5 (MIT) generated the style sheet at build time; the build tool
 
 ## Icons, images and other artwork
 
-`[OWNER REVIEW]` `ui/public/favicon.svg` and any icon paths drawn in `ui/src` were not checked for their origin. Confirm that they are the
-owner's own work, or name their source and license here.
+The MooBox logo (`ui/public/favicon.svg`, `ui/src/components/BrandMark.vue` and the mark in `web/css/launcher.css`) is the project's own
+work and falls under [LICENSE](LICENSE).
+
+Some icons (`ui/src/components/icons.ts`, `web/icons.js`) are based on or inspired by icons from these open icon sets; many of them
+draw the same shapes as Lucide and Feather icons (search, external link, settings and others), a few the same as Tabler icons.
+The license texts with their copyright lines are in [LICENSES/icons.txt](LICENSES/icons.txt).
+
+| Icon set | Project | Copyright | License |
+| --- | --- | --- | --- |
+| Lucide | https://lucide.dev | Copyright (c) 2026 Lucide Icons and Contributors | ISC; the icons Lucide took from Feather are MIT, Copyright (c) 2013-present Cole Bemis |
+| Feather | https://feathericons.com | Copyright (c) 2013-2023 Cole Bemis | MIT |
+| Tabler Icons | https://tabler.io/icons | Copyright (c) 2020-2026 Paweł Kuna | MIT |
+
+The images under `tests/manager/fixtures/recipes/images/` are generated test data.
 
 ## Example workflow
 

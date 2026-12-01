@@ -472,7 +472,7 @@ routes and web app; add `--fake-source <file.json>` to answer model-source reque
 ## Credits and licence
 
 MooBox is free to use under the MIT licence ([LICENSE](LICENSE)). [THIRD_PARTY.md](THIRD_PARTY.md) lists the parts by others that
-come with the MooBox LM pages, such as the fonts, and their licences.
+come with the MooBox LM pages, such as the fonts and icons, and their licences.
 
 MooBox LM was inspired by ComfyUI-Lora-Manager by willmiao.
 
