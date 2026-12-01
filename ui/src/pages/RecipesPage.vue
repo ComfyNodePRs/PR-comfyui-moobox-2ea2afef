@@ -187,6 +187,11 @@ function reload(): void {
 watch([filters.signature, missingOnly], reload)
 // A change the assistant made to the recipes.
 watch(assistantChanges, (change) => change.recipes && reload())
+// The status bar NSFW switch; the first settings load is not a change.
+watch(
+  () => settings.value?.show_only_sfw,
+  (_, before) => before !== undefined && reload(),
+)
 async function restoreScroll(view: BrowseViewState): Promise<void> {
   // The list restarts at page 1: load as many pages as were loaded before, then jump back.
   for (let guard = 0; guard < 20 && list.hasMore.value && !list.error.value && list.items.value.length < Math.min(view.loadedCount, RESTORE_MAX_ITEMS); guard++) {

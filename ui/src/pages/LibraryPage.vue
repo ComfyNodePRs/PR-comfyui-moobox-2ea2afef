@@ -390,6 +390,14 @@ watch(assistantChanges, (change) => {
   if (change.libraries.includes(props.prefix)) reloadAfterScopedWork()
 })
 
+// The status bar NSFW switch changes what the server lists; the first settings load is not a change.
+watch(
+  () => settings.value?.show_only_sfw,
+  (_, before) => {
+    if (before !== undefined) reloadAfterScopedWork()
+  },
+)
+
 // --- Refresh (toolbar button, `r`, tab visible again): re-read in place, keep filters, sort, folder,
 // selection, scroll and the open drawer. A manual refresh first runs the quick library rescan
 // (GET /api/lm/<prefix>/scan) so files added or removed outside MooBox LM show up; the silent

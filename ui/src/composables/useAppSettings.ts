@@ -31,15 +31,22 @@ async function load(force = false): Promise<SettingsMap | null> {
   return pending
 }
 
+/** Merge saved values into the cache without a reload. */
+function patch(changes: SettingsMap): void {
+  settings.value = { ...(settings.value ?? {}), ...changes }
+}
+
 export function useAppSettings() {
   return {
     settings,
     error,
     loading,
     load,
-    /** Merge saved values into the cache without a reload. */
-    patch(changes: SettingsMap) {
-      settings.value = { ...(settings.value ?? {}), ...changes }
+    patch,
+    /** Save values outside the Settings form (the status bar NSFW switch) and merge them into the cache. */
+    async save(changes: SettingsMap): Promise<void> {
+      await settingsApi.update(changes)
+      patch(changes)
     },
   }
 }

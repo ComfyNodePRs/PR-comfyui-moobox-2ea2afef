@@ -25,6 +25,8 @@ Version 0.1.0
 - Move, rename and delete models. You can undo a delete, and you can choose to keep deleted files in a trash for a number of days.
   MooBox LM also finds duplicates and can sort files into folders for you.
 - The bar at the bottom shows what is going on: a scan, how many models you see, what you selected and your downloads.
+- To hide NSFW models, click **NSFW shown** in the bar at the bottom, or switch on **Show only SFW content** in
+  **Settings > General > Content**. A model counts as NSFW by its Civitai rating, so a model without Civitai information stays visible.
 
 ### Find and download models
 

@@ -3,6 +3,7 @@
  * store): active count with overall progress and speed, queued / paused /
  * failed / rate limited only when they apply, a quiet idle text otherwise, a
  * link to the Downloads page. The rail's Downloads entry keeps a short name.
+ * The NSFW switch saves `show_only_sfw` and follows the Settings form.
  */
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { flushPromises, mount, type VueWrapper } from '@vue/test-utils'
@@ -11,7 +12,10 @@ import AppRail from '@/components/AppRail.vue'
 import StatusBar from '@/components/StatusBar.vue'
 import type { QueueResponse } from '@/api/types'
 import { setFetch } from '@/api/http'
+import { useAppSettings } from '@/composables/useAppSettings'
 import { useDownloadQueue } from '@/composables/useDownloadQueue'
+import { useSettingsForm } from '@/composables/useSettingsForm'
+import { ALL_FIELDS } from '@/config/settingsSchema'
 import { routes } from '@/router'
 
 const json = (value: unknown) => new Response(JSON.stringify(value), { status: 200, headers: { 'Content-Type': 'application/json' } })
@@ -83,6 +87,67 @@ describe('status bar downloads', () => {
     await useDownloadQueue().refresh()
     await flushPromises()
     expect(wrapper!.get('[data-testid="status-downloads"]').text()).toBe('1 downloading (10%)')
+  })
+})
+
+describe('status bar NSFW switch', () => {
+  const sfwField = ALL_FIELDS.filter((field) => field.key === 'show_only_sfw')
+
+  /** Mounts the bar with `show_only_sfw` in the shared settings cache; POST /settings answers `answer`. */
+  async function mountSwitch(on: boolean, answer: () => Response = () => json({ success: true })) {
+    useAppSettings().patch({ show_only_sfw: on })
+    const posts: unknown[] = []
+    setFetch(async (input, init) => {
+      if (String(input).includes('/settings') && init?.method === 'POST') {
+        posts.push(JSON.parse(String(init.body)))
+        return answer()
+      }
+      return json({ success: true, queue: [], stats: {}, settings: { show_only_sfw: on } })
+    })
+    const router = createRouter({ history: createMemoryHistory(), routes })
+    await router.push('/loras')
+    wrapper = mount(StatusBar, { global: { plugins: [router] }, attachTo: document.body })
+    await flushPromises()
+    return { posts, item: () => wrapper!.get('[data-testid="status-nsfw"]') }
+  }
+
+  it('renders both states as a switch', async () => {
+    const { item } = await mountSwitch(true)
+    expect([item().text(), item().attributes('role'), item().attributes('aria-checked'), item().element.tagName]).toEqual(['NSFW hidden', 'switch', 'true', 'BUTTON'])
+    useAppSettings().patch({ show_only_sfw: false })
+    await flushPromises()
+    expect([item().text(), item().attributes('aria-checked')]).toEqual(['NSFW shown', 'false'])
+  })
+
+  it('saves the flipped setting and updates the shared cache', async () => {
+    const { posts, item } = await mountSwitch(false)
+    await item().trigger('click')
+    await flushPromises()
+    expect(posts).toEqual([{ show_only_sfw: true }])
+    expect(useAppSettings().settings.value?.show_only_sfw).toBe(true)
+    expect(item().attributes('aria-checked')).toBe('true')
+  })
+
+  it('keeps the state when the save fails', async () => {
+    const { posts, item } = await mountSwitch(true, () => new Response(JSON.stringify({ success: false, error: 'nope' }), { status: 500 }))
+    await item().trigger('click')
+    await flushPromises()
+    expect(posts).toHaveLength(1)
+    expect(item().attributes('aria-checked')).toBe('true')
+  })
+
+  it('stays in sync with the Settings form both ways', async () => {
+    const { item } = await mountSwitch(false)
+    const form = useSettingsForm(sfwField)
+    await form.load()
+    expect(form.draft.value!.show_only_sfw).toBe(false)
+    await item().trigger('click')
+    await flushPromises()
+    expect([form.draft.value!.show_only_sfw, form.dirty.value]).toEqual([true, false])
+    // A save in the Settings form re-reads the settings into the shared cache the switch shows.
+    useAppSettings().patch({ show_only_sfw: false })
+    await flushPromises()
+    expect([item().text(), form.draft.value!.show_only_sfw]).toEqual(['NSFW shown', false])
   })
 })
 

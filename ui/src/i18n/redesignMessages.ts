@@ -46,6 +46,10 @@ export const redesignMessages = {
   'status.failed': '{count} failed',
   'status.rateLimited': 'Rate limited by Civitai',
   'status.downloadsIdle': 'No downloads running',
+  'status.nsfwHidden': 'NSFW hidden',
+  'status.nsfwShown': 'NSFW shown',
+  'status.nsfwSwitch': 'Hide NSFW models',
+  'status.nsfwFailed': 'Could not change the NSFW setting: {message}',
 
   // Library toolbar
   'library.sortBy': 'Sort: {sort}',

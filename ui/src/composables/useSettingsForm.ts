@@ -4,7 +4,7 @@
  * any outcome) and the unsaved-changes guard.
  */
 
-import { computed, ref, shallowRef } from 'vue'
+import { computed, ref, shallowRef, watch } from 'vue'
 import { settingsApi } from '@/api/endpoints'
 import type { SettingsMap } from '@/api/types'
 import { useAppSettings } from '@/composables/useAppSettings'
@@ -24,6 +24,8 @@ import {
 } from '@/utils/settingsModel'
 import { t } from '@/i18n'
 
+const SFW_KEY = 'show_only_sfw'
+
 export function useSettingsForm(fields: FieldDef[]) {
   const toasts = useToasts()
   const { confirm } = useConfirm()
@@ -39,6 +41,16 @@ export function useSettingsForm(fields: FieldDef[]) {
   const patch = computed(() => (server.value && draft.value ? buildPatch(server.value, draft.value, fields) : {}))
   const changed = computed(() => (server.value && draft.value ? changedFields(server.value, draft.value, fields) : []))
   const dirty = computed(() => changed.value.length > 0)
+
+  // The status bar switch saves `show_only_sfw` outside the form: adopt it, keeping an unsaved edit of the field.
+  watch(
+    () => app.settings.value?.show_only_sfw,
+    (value) => {
+      if (typeof value !== 'boolean' || !server.value || !draft.value || server.value.show_only_sfw === value) return
+      if (!changed.value.includes(SFW_KEY)) draft.value = { ...draft.value, [SFW_KEY]: value }
+      server.value = { ...server.value, [SFW_KEY]: value }
+    },
+  )
 
   async function load(): Promise<boolean> {
     loadError.value = null

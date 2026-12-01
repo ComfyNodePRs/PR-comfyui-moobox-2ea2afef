@@ -4,12 +4,15 @@
  * result count (polite live region) and selection size, and the download
  * queue (active count with overall progress and speed; queued, paused, failed
  * and rate limited only when they apply, a quiet idle text otherwise), a link
- * to the Downloads page.
+ * to the Downloads page. The NSFW switch before it saves `show_only_sfw`, the
+ * setting of Settings > Content; the open library or recipes page reloads.
  * Hidden on phones, where the bottom navigation takes the edge (the phone
  * toolbar keeps its own screen-reader count).
  */
-import { computed } from 'vue'
+import { computed, ref } from 'vue'
+import { useAppSettings } from '@/composables/useAppSettings'
 import { useDownloadQueue } from '@/composables/useDownloadQueue'
+import { useToasts } from '@/composables/useFeedback'
 import { pageStatus } from '@/composables/usePageStatus'
 import { useRefresh } from '@/composables/useRefresh'
 import { formatSpeed, progressPercent } from '@/utils/format'
@@ -17,6 +20,24 @@ import { t } from '@/i18n'
 
 const refresh = useRefresh()
 const { queue, stats, worker, active, paused } = useDownloadQueue(5000)
+const { settings, load: loadSettings, save: saveSettings } = useAppSettings()
+const toasts = useToasts()
+void loadSettings()
+
+const sfwOnly = computed(() => settings.value?.show_only_sfw === true)
+const savingSfw = ref(false)
+
+async function toggleSfw(): Promise<void> {
+  if (savingSfw.value) return
+  savingSfw.value = true
+  try {
+    await saveSettings({ show_only_sfw: !sfwOnly.value })
+  } catch (error) {
+    toasts.error(t('status.nsfwFailed', { message: (error as Error).message }))
+  } finally {
+    savingSfw.value = false
+  }
+}
 
 const scanText = computed(() => {
   if (!refresh.busy.value) return ''
@@ -51,10 +72,22 @@ const downloadText = computed(() => {
     <span v-if="scanText" class="flex-none">{{ scanText }}</span>
     <span class="flex-none" aria-live="polite">{{ pageStatus.count }}</span>
     <span v-if="pageStatus.selected" class="flex-none">{{ t('library.selected', { count: pageStatus.selected }) }}</span>
+    <button
+      v-if="settings"
+      type="button"
+      role="switch"
+      class="ml-auto flex-none cursor-pointer border-0 bg-transparent p-0 text-xs text-muted hover:text-fg"
+      :aria-checked="sfwOnly"
+      :title="t('status.nsfwSwitch')"
+      :aria-busy="savingSfw"
+      data-testid="status-nsfw"
+      @click="toggleSfw"
+    >{{ sfwOnly ? t('status.nsfwHidden') : t('status.nsfwShown') }}</button>
     <!-- Shrinks with an ellipsis on narrow windows; the full text is its tooltip. -->
     <RouterLink
       to="/downloads"
-      class="ml-auto min-w-0 truncate text-muted no-underline hover:text-fg"
+      class="min-w-0 truncate text-muted no-underline hover:text-fg"
+      :class="{ 'ml-auto': !settings }"
       :title="downloadText"
       data-testid="status-downloads"
     >{{ downloadText }}</RouterLink>
