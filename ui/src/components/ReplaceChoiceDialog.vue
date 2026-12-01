@@ -87,7 +87,7 @@ function replace(): void {
         <p>{{ t('replace.keepExplain') }}</p>
       </div>
 
-      <label class="flex min-h-control cursor-pointer items-start gap-2 text-sm phone:min-h-touch">
+      <label class="flex min-h-control flex-none cursor-pointer items-start gap-2 text-sm phone:min-h-touch">
         <input v-model="remember" type="checkbox" class="mt-1 flex-none" data-testid="replace-remember" aria-describedby="replace-remember-hint" />
         <span class="flex flex-col">
           <span>{{ t('replace.remember') }}</span>
