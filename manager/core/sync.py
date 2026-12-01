@@ -1,4 +1,4 @@
-"""Model-source sync: fetch by hash, relink, the bulk fetch, the licence fill, version lists and the source link. No ComfyUI imports."""
+"""Model-source sync: fetch by hash, relink, the bulk fetch, the missing previews, the licence fill, version lists and the source link. No ComfyUI imports."""
 from __future__ import annotations
 
 import asyncio
@@ -40,6 +40,7 @@ VERSION_IMAGE_KEYS = ("url", "type", "nsfwLevel")
 CANDIDATES = ("FROM models m WHERE m.library = ? AND m.exclude = 0 AND m.skip_refresh = 0 AND m.civ_id IS NULL AND m.meta_source IN ('', 'civitai_api', 'civarchive') "
               "AND NOT (m.last_checked IS NOT NULL AND m.last_checked > ? AND (m.from_civ = 0 OR m.civ_deleted = 1)) "
               "AND NOT (m.sha256 != '' AND EXISTS (SELECT 1 FROM misses x WHERE x.sha256 = m.sha256 AND x.checked_at > ?)) ORDER BY m.path_lower")
+NO_PREVIEW = "SELECT * FROM models WHERE library = ? AND exclude = 0 AND preview_path = '' AND civ_id IS NOT NULL ORDER BY path_lower"
 
 
 class SourceError(DetailError):
@@ -107,6 +108,10 @@ def file_hashes(version: dict) -> list[str]:
         if isinstance(digest, str) and digest:
             found.append(digest.lower())
     return found
+
+
+def preview_images(version: dict) -> list[dict]:
+    return [image for image in version.get("images") or [] if isinstance(image, dict) and isinstance(image.get("url"), str)]
 
 
 def skip_entries(settings: dict) -> list[tuple[bool, str]]:
@@ -352,7 +357,7 @@ class SyncService:
         """The preview: only for a model without one; any failure just leaves the model without."""
         if row["preview_path"]:
             return None
-        images = [image for image in version.get("images") or [] if isinstance(image, dict) and isinstance(image.get("url"), str)]
+        images = preview_images(version)
         if not images:
             return None
         entry = next((image for image in images if image.get("type") == "image"), images[0])
@@ -608,7 +613,7 @@ class SyncService:
         return task
 
     def cancel(self, library: str) -> None:
-        for kind in ("fetch", "licence"):
+        for kind in ("fetch", "licence", "previews"):
             run = self.runs.get((library, kind))
             if run and run.active:
                 run.event.set()
@@ -740,6 +745,61 @@ class SyncService:
         except DetailError:
             run.failure += 1
         run.processed += 1
+
+    async def preview_targets(self, library: str, body: dict) -> list:
+        """The models without a preview whose Civitai version is known: all of the library, or those named in `file_paths`."""
+        paths = body.get("file_paths")
+        if paths is not None and (not isinstance(paths, list) or not all(isinstance(path, str) and path.strip() for path in paths)):
+            raise invalid("file_paths must be a list of model paths.")
+        rows = await self.library.read(lambda connection: connection.execute(NO_PREVIEW, (library,)).fetchall())
+        if paths is None:
+            return rows
+        key = str.casefold if FOLDED else str
+        wanted = {key(path.replace("\\", "/").rstrip("/")) for path in paths}
+        return [row for row in rows if key(row["file_path"]) in wanted]
+
+    async def fetch_previews(self, library: str, body) -> dict:
+        """Only the preview of each model: one version lookup per Civitai version, then the image; no other metadata changes."""
+        body = body_of(body)
+        await self.enabled(library)
+        rows = await self.preview_targets(library, body)
+        if body.get("dry_run"):
+            return {"success": True, "total": len(rows)}
+        run, joined = await self.start(library, "previews", body, lambda run: self.bulk_previews(run, rows))
+        await asyncio.shield(run.task)
+        if run.error and not run.processed:
+            raise await self.convert(run.error)
+        return run.answer(joined)
+
+    async def bulk_previews(self, run: Run, rows: list) -> None:
+        run.total = len(rows)
+        versions: dict[int, dict | None] = {}
+        for row in rows:
+            if run.event.is_set():
+                raise Cancelled()
+            run.current = self.name_of(row)
+            if row["civ_id"] not in versions:
+                versions[row["civ_id"]] = await self.civitai.version(row["civ_id"], BULK)
+            version = versions[row["civ_id"]]
+            if version is not None and not preview_images(version):
+                run.skipped += 1
+            else:
+                await self.store_preview(run, row, version)
+            run.processed += 1
+
+    async def store_preview(self, run: Run, row, version: dict | None) -> None:
+        """Writes only `preview_url` and `preview_nsfw_level`; a gone version or an image that did not download counts as failed."""
+        try:
+            async with self.file_lock(row["file_path"]):
+                preview = await self.fetch_preview(row, version, BULK) if version else None
+                if preview:
+                    await self.detail.edit(row, lambda data: ({**data, "preview_url": preview[0], "preview_nsfw_level": preview[1]}, {}))
+        except DetailError:
+            preview = None
+        if preview:
+            run.updated += 1
+        else:
+            run.failure += 1
 
     async def fill_licences(self, library: str, body) -> dict:
         run, joined = await self.start(library, "licence", body, self.licences)

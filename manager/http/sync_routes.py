@@ -23,6 +23,10 @@ def register_sync(routes: web.RouteTableDef, context) -> None:
     async def fetch_all(request: web.Request) -> web.Response:
         return web.json_response(await service.fetch_all(request.match_info["prefix"], await json_body(request)))
 
+    @posts(routes, f"/lm/{PREFIX}/fetch-missing-previews")
+    async def fetch_previews(request: web.Request) -> web.Response:
+        return web.json_response(await service.fetch_previews(request.match_info["prefix"], await json_body(request)))
+
     @routes.get(f"/lm/{PREFIX}/fetch-progress")
     @answers
     async def progress(request: web.Request) -> web.Response:
