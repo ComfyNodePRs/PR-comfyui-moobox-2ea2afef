@@ -1,0 +1,106 @@
+{
+  "_source": "The routes the loader widgets call in web/widgets.js and web/state.js of the MooBox pack; the payloads the MooBox tests mock are in ui_test_payloads.json.",
+  "_how": "Library: tests/manager/fixtures/library/library_tree.json built in {L}, plus `add_files`, scanned once. Each case is GET /lm/loras/<route>?name=<name percent-encoded> (also served under /api/lm/). `status` is 200 unless given. {L} = the root with forward slashes; {Q:<path>} = <path> percent-encoded with no safe characters; {V} = any decimal integer.",
+  "add_files": [
+    { "path": "chars/alpha.safetensors", "size": 10 },
+    { "path": "chars/alpha.metadata.json", "json": { "model_name": "Alpha Character", "notes": "  Use at 0.7\n  with ink  ", "civitai": { "trainedWords": [" hero ", "", "cape, mask,"] } } },
+    { "path": "chars/alpha.mp4", "size": 10 },
+    { "path": "twin.pt", "size": 10 },
+    { "path": "twin.safetensors", "size": 10 },
+    { "path": "twin.metadata.json", "json": { "model_name": "Twin" } },
+    { "path": "styles/alpha & beta.safetensors", "size": 10 },
+    { "path": "desc.safetensors", "size": 10 },
+    { "path": "desc.metadata.json", "json": { "modelDescription": "<p>Bold <b>lines</b></p>", "usage_tips": "{\"strength\": 0.8, \"clip_skip\": 2}" } }
+  ],
+  "resolution": [
+    { "name": "alpha", "file_path": "{L}/alpha.safetensors", "_note": "the exact relative path wins over a model of the same stem in a folder" },
+    { "name": "chars/alpha", "file_path": "{L}/chars/alpha.safetensors" },
+    { "name": "chars\\alpha", "file_path": "{L}/chars/alpha.safetensors" },
+    { "name": "CHARS/Alpha", "file_path": "{L}/chars/alpha.safetensors" },
+    { "name": "/chars/alpha", "file_path": "{L}/chars/alpha.safetensors" },
+    { "name": "chars/alpha.safetensors", "file_path": "{L}/chars/alpha.safetensors", "_note": "a trailing model extension is dropped" },
+    { "name": "styles/ink", "file_path": "{L}/styles/ink.safetensors" },
+    { "name": "ink", "file_path": "{L}/styles/ink.safetensors", "_note": "no model at that relative path: the stem matches" },
+    { "name": "wrong/folder/ink", "file_path": "{L}/styles/ink.safetensors", "_note": "the last segment matches a stem" },
+    { "name": "9lives", "file_path": "{L}/styles/9lives.pt" },
+    { "name": "twin", "file_path": "{L}/twin.safetensors", "_note": ".safetensors before other extensions" },
+    { "name": "styles/alpha & beta", "file_path": "{L}/styles/alpha & beta.safetensors", "_note": "the name of mb/tests/widgets.test.mjs" },
+    { "name": "styles/anime/漢字", "file_path": "{L}/styles/anime/漢字.safetensors" },
+    { "name": "hidden", "file_path": "{L}/hidden.safetensors", "_note": "an excluded model resolves" },
+    { "name": "nope", "status": 404, "code": "not_found" },
+    { "name": "styles", "_note": "a folder is not a model", "status": 404, "code": "not_found" },
+    { "name": "", "status": 400, "code": "invalid_parameter" },
+    { "query": {}, "status": 400, "code": "invalid_parameter" }
+  ],
+  "details": [
+    {
+      "name": "alpha",
+      "answer": {
+        "success": true,
+        "metadata": {
+          "file_path": "{L}/alpha.safetensors",
+          "file_name": "alpha",
+          "model_name": "Alpha Style",
+          "base_model": "SDXL 1.0",
+          "sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+          "notes": "n",
+          "usage_tips": "{\"strength\": 0.8}",
+          "tags": ["style", "anime"],
+          "preview_url": "/api/lm/previews?v={V}&path={Q:{L}/alpha.webp}",
+          "civitai": { "id": 50, "modelId": 5, "name": "v1.0", "trainedWords": ["alpha style"] },
+          "description": ""
+        }
+      }
+    },
+    {
+      "name": "9lives",
+      "_note": "no sidecar: defaults",
+      "answer": {
+        "success": true,
+        "metadata": {
+          "file_path": "{L}/styles/9lives.pt",
+          "file_name": "9lives",
+          "model_name": "9lives",
+          "base_model": "",
+          "sha256": "",
+          "notes": "",
+          "usage_tips": "{}",
+          "tags": [],
+          "preview_url": "",
+          "civitai": { "trainedWords": [] },
+          "description": ""
+        }
+      }
+    },
+    {
+      "name": "chars/alpha",
+      "_note": "a video preview: the URL ends in .mp4 so the widget picks <video> (web/widgets.js)",
+      "answer_contains": { "success": true, "metadata": { "model_name": "Alpha Character", "preview_url": "/api/lm/previews?v={V}&path={Q:{L}/chars/alpha.mp4}", "civitai": { "trainedWords": ["hero", "cape, mask,"] } } }
+    },
+    {
+      "name": "desc",
+      "answer_contains": { "success": true, "metadata": { "description": "<p>Bold <b>lines</b></p>", "usage_tips": "{\"strength\": 0.8, \"clip_skip\": 2}" } }
+    }
+  ],
+  "get_trigger_words": [
+    { "name": "alpha", "answer": { "success": true, "trigger_words": ["alpha style"] } },
+    { "name": "chars/alpha", "_note": "trimmed, blank entries dropped, inner commas kept", "answer": { "success": true, "trigger_words": ["hero", "cape, mask,"] } },
+    { "name": "Beta10", "answer": { "success": true, "trigger_words": [] } },
+    { "name": "9lives", "answer": { "success": true, "trigger_words": [] } },
+    { "name": "nope", "status": 404, "code": "not_found" }
+  ],
+  "get_notes": [
+    { "name": "alpha", "answer": { "success": true, "notes": "n" } },
+    { "name": "chars/alpha", "_note": "as stored; the widget trims", "answer": { "success": true, "notes": "  Use at 0.7\n  with ink  " } },
+    { "name": "9lives", "answer": { "success": true, "notes": "" } },
+    { "name": "nope", "status": 404, "code": "not_found" }
+  ],
+  "block_weight_schema": [
+    { "name": "alpha", "answer": { "success": true, "schema": { "kind": "none", "groups": [], "blocks": [] } } },
+    { "name": "nope", "_note": "the name is not looked at", "answer": { "success": true, "schema": { "kind": "none", "groups": [], "blocks": [] } } },
+    { "query": {}, "answer": { "success": true, "schema": { "kind": "none", "groups": [], "blocks": [] } } }
+  ],
+  "active_filters": [
+    { "query": {}, "answer": { "success": true, "filters": {} } }
+  ]
+}

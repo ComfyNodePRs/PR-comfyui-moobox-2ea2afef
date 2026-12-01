@@ -1,0 +1,19 @@
+from comfy_api.latest import ComfyExtension
+
+from .compare import MooBoxImageCompare, MooBoxPreviewImages
+from .nodes import MooBoxGroupsToggle, MooBoxIllustriousResolution, MooBoxIllustriousTags, MooBoxImageSwitch, MooBoxImg2ImgPass, MooBoxKrea2ModelSampling, MooBoxLoraLoader, MooBoxPromptEncode, MooBoxSeeds, MooBoxTagPrompt, MooBoxTagTextPrompt, MooBoxTriggerWords, MooBoxTwoStageSampler, MooBoxUnionControlNetStack, MooBoxUpscaleRefine, MooBoxWildcards
+from .save_image import MooBoxSaveImage, MooBoxSaveImageSimple
+from . import routes
+from .schedulers import inject_schedulers
+
+WEB_DIRECTORY = "./web"
+inject_schedulers()
+
+
+class MooBox(ComfyExtension):
+    async def get_node_list(self):
+        return [MooBoxLoraLoader, MooBoxTriggerWords, MooBoxImageCompare, MooBoxTagPrompt, MooBoxTagTextPrompt, MooBoxIllustriousTags, MooBoxPromptEncode, MooBoxSeeds, MooBoxGroupsToggle, MooBoxImageSwitch, MooBoxImg2ImgPass, MooBoxUnionControlNetStack, MooBoxUpscaleRefine, MooBoxKrea2ModelSampling, MooBoxTwoStageSampler, MooBoxPreviewImages, MooBoxIllustriousResolution, MooBoxSaveImage, MooBoxSaveImageSimple, MooBoxWildcards]
+
+
+async def comfy_entrypoint():
+    return MooBox()

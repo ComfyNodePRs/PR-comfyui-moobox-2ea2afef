@@ -1,0 +1,47 @@
+{
+  "_source": "Every entry is taken from the tests (file given per entry): the URLs they assert and the payloads their mocked backends answer. `ui/tests` = the web app, `ext/tests` = the browser extension's tests folder, `mb/tests` = the MooBox pack's tests folder.",
+  "_how": "`requests_asserted`: the new backend must answer 200 with `success: true` on each URL (strip a leading /comfy; it is the test's proxy prefix). `payloads`: every key of `answer` must be present in the new answer of that endpoint with the same JSON type.",
+  "requests_asserted": [
+    {
+      "from": "ui/tests/api.test.ts",
+      "urls": ["/comfy/api/lm/checkpoints/facets?sort_by=name%3Aasc&folder=sdxl&recursive=true&base_model=Pony&favorites_only=true&first_letter=A&facet=folder&facet=letter"],
+      "_note": "list filters without page, page_size and section_by; `facet` repeated"
+    },
+    { "from": "ui/tests/api.test.ts", "urls": ["/comfy/api/lm/loras/facets"], "_note": "no facet named = every facet" },
+    { "from": "ui/tests/api.test.ts", "urls": ["/comfy/api/lm/loras/facets?health=no_hash&size_min=5&used_min=0&used_max=0&facet=health"] },
+    { "from": "ui/tests/healthFilters.test.ts", "urls": ["/api/lm/loras/facets?facet=folder&facet=letter&facet=health"], "_note": "the test only asserts that the URL contains /loras/facets and facet=health; the three names are the default of ui/src/composables/useFacets.ts" },
+    { "from": "ui/tests/search.test.ts", "urls": ["/api/lm/embeddings/search-tags?q=anim&limit=8"] },
+    { "from": "ui/tests/search.test.ts", "urls": ["/api/lm/loras/list?page=1&page_size=6&sort_by=name%3Aasc&search=anim"], "_note": "the test asserts the path, search=anim and page_size=6; the full form is ui/src/api/suggestSource.ts" },
+    { "from": "ui/tests/modelTools.test.ts", "urls": ["/api/lm/loras/excluded?page=1&page_size=50&search=abc"] },
+    { "from": "ui/tests/modelTools.test.ts", "urls": ["/api/lm/loras/find-duplicates"] },
+    { "from": "ext/tests/status-cache.test.ts", "urls": ["/api/lm/check-models-exist?modelIds=1%2C2%2C3"], "_note": "one batch for three cards; ids joined with commas (ext/lib/api.ts)" },
+    { "from": "ext/tests/lm-links.test.ts", "urls": ["/api/lm/loras/list?civitai_model_id=7&page_size=50&page=1"] },
+    { "from": "mb/tests/widgets.test.mjs", "urls": ["/lm/loras/active-filters"] }
+  ],
+  "payloads": [
+    { "from": "ui/tests/api.test.ts", "endpoint": "{prefix}/facets", "answer": { "success": true, "total": 3, "facets": { "letter": { "A": 3 } } } },
+    { "from": "ui/tests/api.test.ts", "endpoint": "{prefix}/facets", "answer": { "success": true, "total": 2, "facets": { "health": { "no_preview": 2 } } } },
+    { "from": "ui/tests/facets.test.ts", "endpoint": "{prefix}/facets", "answer": { "total": 1, "facets": { "folder": { "": { "direct": 1, "total": 1 } }, "letter": { "A": 2 }, "health": { "no_preview": 1, "never_used": 0 } } } },
+    { "from": "ui/tests/healthFilters.test.ts", "endpoint": "loras/facets", "answer": { "success": true, "total": 0, "facets": { "health": { "no_preview": 4, "no_hash": 1, "no_metadata": 2, "no_trigger_words": 5, "never_used": 7 } } } },
+    { "from": "ui/tests/refresh.test.ts", "endpoint": "{prefix}/base-models", "answer": { "base_models": [{ "name": "SDXL", "count": 2 }] } },
+    { "from": "ui/tests/libraryGate.test.ts", "endpoint": "other/model-types", "answer": { "model_types": [{ "type": "vae", "count": 1 }] } },
+    { "from": "ui/tests/libraryGate.test.ts", "endpoint": "{prefix}/top-tags", "answer": { "tags": [] } },
+    { "from": "ui/tests/search.test.ts", "endpoint": "{prefix}/search-tags", "answer": { "success": true, "tags": [{ "tag": "anime", "count": 3 }] } },
+    { "from": "ui/tests/modelTools.test.ts", "endpoint": "{prefix}/excluded", "answer": { "items": [], "total": 0, "page": 1, "page_size": 50, "total_pages": 0 } },
+    { "from": "ui/tests/modelTools.test.ts", "endpoint": "{prefix}/find-duplicates", "answer": { "success": true, "duplicates": [{ "hash": "h", "models": [] }], "count": 1 } },
+    { "from": "ui/tests/modelTools.test.ts", "endpoint": "{prefix}/find-filename-conflicts", "answer": { "success": true, "conflicts": [{ "filename": "a", "models": [] }], "count": 1 } },
+    { "from": "ui/tests/priorityTags.test.ts", "endpoint": "priority-tags", "answer": { "success": true, "tags": { "lora": ["character", "Style", "concept"], "checkpoint": ["realistic"], "embedding": [] } } },
+    {
+      "from": "ext/tests/compat.test.ts",
+      "endpoint": "check-models-exist",
+      "answer": { "success": true, "results": [{ "modelId": 2670968, "modelType": "lora", "versions": [{ "versionId": 2999153, "name": "v1.0", "fileName": "x", "hasBeenDownloaded": true }], "downloadedVersionIds": [] }] }
+    },
+    {
+      "from": "ext/tests/status-cache.test.ts",
+      "endpoint": "check-models-exist",
+      "answer": { "success": true, "results": [{ "modelId": 3, "modelType": null, "versions": [], "downloadedVersionIds": [] }] },
+      "_note": "the fake's answer for a model without local files and without download history; one result per requested id, in request order"
+    },
+    { "from": "mb/tests/widgets.test.mjs", "endpoint": "loras/active-filters", "answer": { "success": true, "filters": { "activeFolder": "styles", "recursiveSearch": true, "filters": {} } }, "_note": "the snapshot shape the Quick Pick counts (mb/web/state.js); this phase answers `filters: null`, so only `success` and the `filters` key apply" }
+  ]
+}

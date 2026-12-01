@@ -1,0 +1,206 @@
+{
+  "_source": "Written by hand: the settings validation and the keys two existing answers gain. No route is added. All sample data is invented; no value comes from a real library.",
+  "_how": "URLs are written without /api/lm/. POST requests carry the header X-LM-Client: lm-ui unless `headers` says otherwise. {L} is the only loras root, {C} a checkpoints root, {U} the fake user folder (<user dir>), {H} the fake home folder. Bodies are compared key by key; extra keys are allowed; `body_exact` exactly.",
+  "cases": [
+    {
+      "name": "save the engine",
+      "request": {
+        "method": "POST",
+        "url": "settings",
+        "body": {
+          "download_backend": "aria2",
+          "aria2c_path": ""
+        }
+      },
+      "status": 200
+    },
+    {
+      "name": "unknown engine",
+      "request": {
+        "method": "POST",
+        "url": "settings",
+        "body": {
+          "download_backend": "curl"
+        }
+      },
+      "status": 400,
+      "body": {
+        "code": "invalid_parameter"
+      }
+    },
+    {
+      "name": "relative aria2c path",
+      "request": {
+        "method": "POST",
+        "url": "settings",
+        "body": {
+          "aria2c_path": "aria2c"
+        }
+      },
+      "status": 400,
+      "body": {
+        "code": "invalid_parameter"
+      }
+    },
+    {
+      "name": "a path to another program",
+      "setup": "{H}/tools/run.bat exists",
+      "request": {
+        "method": "POST",
+        "url": "settings",
+        "body": {
+          "aria2c_path": "{H}/tools/run.bat"
+        }
+      },
+      "status": 400,
+      "body": {
+        "code": "invalid_parameter"
+      }
+    },
+    {
+      "name": "a path that does not exist",
+      "request": {
+        "method": "POST",
+        "url": "settings",
+        "body": {
+          "aria2c_path": "{H}/tools/aria2c"
+        }
+      },
+      "status": 400,
+      "body": {
+        "code": "invalid_parameter"
+      }
+    },
+    {
+      "name": "a valid path",
+      "setup": "{H}/tools/aria2c exists as a file",
+      "request": {
+        "method": "POST",
+        "url": "settings",
+        "body": {
+          "aria2c_path": "{H}/tools/aria2c"
+        }
+      },
+      "status": 200
+    },
+    {
+      "name": "either key from a foreign page",
+      "request": {
+        "method": "POST",
+        "url": "settings",
+        "body": {
+          "aria2c_path": "{H}/tools/aria2c"
+        },
+        "headers": {
+          "Sec-Fetch-Site": "cross-site",
+          "Origin": "https://evil.example"
+        }
+      },
+      "status": 403,
+      "body": {
+        "success": false,
+        "code": "csrf_blocked"
+      },
+      "afterwards": "settings.json unchanged"
+    },
+    {
+      "name": "worker object",
+      "settings": {
+        "download_backend": "aria2"
+      },
+      "which": null,
+      "request": "downloads/queue",
+      "status": 200,
+      "body": {
+        "worker": {
+          "engine": "python",
+          "engine_fallback": "aria2c was not found on the PATH; using the built-in downloader."
+        }
+      }
+    },
+    {
+      "name": "row of a running aria2 transfer",
+      "request": "downloads/queue",
+      "status": 200,
+      "body": {
+        "queue": [
+          {
+            "status": "downloading",
+            "engine": "aria2",
+            "progress": 50.0,
+            "bytes_downloaded": 524288,
+            "total_bytes": 1048576,
+            "bytes_per_second": 262144
+          }
+        ]
+      }
+    },
+    {
+      "name": "row that has not started",
+      "request": "downloads/queue",
+      "status": 200,
+      "body": {
+        "queue": [
+          {
+            "status": "queued",
+            "engine": null
+          }
+        ]
+      }
+    },
+    {
+      "name": "history row",
+      "request": "downloads/history",
+      "status": 200,
+      "body": {
+        "items": [
+          {
+            "status": "completed",
+            "engine": "aria2"
+          }
+        ]
+      }
+    },
+    {
+      "name": "progress of a paused aria2 row uses the stored count, not the file size",
+      "setup": "paused at 524288 of 1048576; the sparse .part is 1048576 bytes long",
+      "request": "download-progress/<id>",
+      "status": 200,
+      "body": {
+        "status": "paused",
+        "bytes_downloaded": 524288,
+        "progress": 50.0
+      }
+    }
+  ],
+  "equivalence": {
+    "rule": "for the same fake source, a download through aria2 and one through the built-in engine end with the same model file bytes, sidecar (except times), preview, cache row and history row (except `engine`)"
+  },
+  "never_in_any_answer_or_log": [
+    "the signed URL",
+    "the RPC secret",
+    "aria2's errorMessage",
+    "the Civitai API key"
+  ],
+  "ui_settings": {
+    "from": "ui/src/config/settingsSchema.ts (before commit eecb922)",
+    "fields": [
+      {
+        "key": "download_backend",
+        "type": "select",
+        "default": "python",
+        "options": [
+          "python",
+          "aria2"
+        ]
+      },
+      {
+        "key": "aria2c_path",
+        "type": "path",
+        "file": true,
+        "default": "",
+        "visible_when": "download_backend = aria2"
+      }
+    ]
+  }
+}

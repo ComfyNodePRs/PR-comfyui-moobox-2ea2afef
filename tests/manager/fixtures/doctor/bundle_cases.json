@@ -1,0 +1,88 @@
+{
+  "_source": "All sample data is invented; no value comes from a real library.",
+  "members": [
+    "report.json",
+    "environment.json",
+    "settings.json",
+    "library.json",
+    "log.txt",
+    "client.json"
+  ],
+  "setup": {
+    "settings": {
+      "civitai_api_key": "TESTKEY-SECRET-1",
+      "huggingface_api_key": "hf_TESTSECRET2",
+      "llm_api_key": "sk-TESTSECRET3",
+      "proxy_enabled": true,
+      "proxy_host": "proxy.internal.example",
+      "proxy_username": "proxyuser",
+      "proxy_password": "TESTPROXYPW4",
+      "allowed_hosts": [
+        "comfy.home.example"
+      ]
+    },
+    "home": "C:/Users/sampleuser",
+    "roots": {
+      "loras": [
+        "D:/models/loras"
+      ]
+    },
+    "log_lines": [
+      "download failed for https://files.example/model.safetensors?token=SIGNEDTOKEN5&expires=1",
+      "scan of D:/models/loras/char finished",
+      "theme folder C:/Users/sampleuser/ComfyUI/user/moobox/themes"
+    ]
+  },
+  "request": {
+    "client_context": {
+      "url": "http://127.0.0.1:8188/lm-ui/doctor?x=SIGNEDTOKEN5",
+      "user_agent": "TestBrowser/1.0",
+      "language": "en",
+      "app_version": "1.0.0-abc1234"
+    },
+    "frontend_logs": []
+  },
+  "must_not_appear_anywhere_in_the_zip": [
+    "TESTKEY-SECRET-1",
+    "hf_TESTSECRET2",
+    "sk-TESTSECRET3",
+    "TESTPROXYPW4",
+    "proxyuser",
+    "proxy.internal.example",
+    "comfy.home.example",
+    "SIGNEDTOKEN5",
+    "sampleuser",
+    "D:/models/loras"
+  ],
+  "must_appear": {
+    "settings.json": [
+      "\"civitai_api_key_set\": true",
+      "\"proxy_password_set\": true"
+    ],
+    "log.txt": [
+      "https://files.example/model.safetensors",
+      "<root 1>/char",
+      "~/ComfyUI/user/moobox/themes"
+    ],
+    "library.json": [
+      "\"schema_version\""
+    ]
+  },
+  "settings_json_absent_keys": [
+    "civitai_api_key",
+    "huggingface_api_key",
+    "llm_api_key",
+    "proxy_password",
+    "proxy_username",
+    "proxy_host",
+    "allowed_hosts"
+  ],
+  "afterwards": "no file was created or changed below <user dir>/moobox",
+  "limits": {
+    "body_bytes": 1048576,
+    "zip_bytes": 5242880,
+    "log_records": 2000,
+    "client_string_chars": 2000,
+    "client_log_entries": 200
+  }
+}

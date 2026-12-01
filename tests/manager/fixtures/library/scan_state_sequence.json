@@ -1,0 +1,81 @@
+{
+  "_source": "The status words and the request bodies are the ones the UI uses: ui/src/api/maintenance.ts, ui/src/composables/useFirstRun.ts, ui/src/utils/libraryScan.ts, ui/tests/welcome.test.ts, ui/tests/refresh.test.ts.",
+  "_how": "Run the steps of a sequence in order against one server with an empty user folder; loras has the single root {L}, checkpoints and embeddings have no root, other models are off. `<text>` = any non-empty string, `<int>` = any integer >= 0. `hold_scan` / `release_scan` mean: make the walk wait at a test hook, so the in-between states can be read; they are not requests. Every answer also carries success: true (init-status included).",
+  "first_scan": [
+    { "step": 1, "request": "GET /api/lm/first-run-info", "status": 200, "response_subset": { "status": "awaiting_first_scan", "file_count": 7 } },
+    { "step": 2, "request": "GET /api/lm/init-status", "status": 200, "response": { "success": true, "status": "awaiting_first_scan", "details": "" } },
+    { "step": 3, "request": "GET /api/lm/init-status?page=loras", "status": 200, "response": { "success": true, "status": "awaiting_first_scan", "details": "" } },
+    { "step": 4, "request": "GET /api/lm/init-status?page=recipes", "status": 200, "response": { "success": true, "status": "complete", "details": "" } },
+    { "step": 5, "request": "GET /api/lm/loras/list?page=1&page_size=60", "status": 200, "response": { "success": true, "items": [], "total": 0, "page": 1, "page_size": 60, "total_pages": 0 } },
+    { "step": 6, "request": "POST /api/lm/first-scan/start", "body": { "sidecar_storage_mode": "bogus", "sidecar_storage_path": "", "defer": false }, "status": 400, "response_subset": { "success": false, "code": "invalid_parameter" } },
+    { "step": 7, "request": "POST /api/lm/first-scan/start", "body": { "sidecar_storage_mode": "centralized", "sidecar_storage_path": "meta", "defer": false }, "status": 400, "response": { "success": false, "error": "sidecar_storage_path is required", "code": "invalid_parameter" } },
+    { "step": 8, "action": "hold_scan" },
+    { "step": 9, "request": "POST /api/lm/first-scan/start", "body": { "sidecar_storage_mode": "alongside", "sidecar_storage_path": "", "defer": false }, "status": 200, "response": { "success": true, "status": "scanning" }, "_note": "answers within 1 s, before the scan ends" },
+    { "step": 10, "request": "POST /api/lm/first-scan/start", "body": {}, "status": 200, "response": { "success": true, "status": "already_running" } },
+    { "step": 11, "request": "GET /api/lm/init-status", "status": 200, "response": { "success": true, "status": "initializing", "details": "<text>" } },
+    { "step": 12, "request": "GET /api/lm/init-status?page=loras", "status": 200, "response": { "success": true, "status": "initializing", "details": "<text>" } },
+    { "step": 13, "request": "GET /api/lm/first-run-info", "status": 200, "response_subset": { "status": "awaiting_first_scan" }, "_note": "still the welcome state while the first scan runs" },
+    { "step": 14, "request": "GET /api/lm/health-check", "status": 200, "response": { "status": "ok" }, "_note": "answers while the scan is held" },
+    { "step": 15, "action": "release_scan, wait until init-status is no longer initializing (poll every 2000 ms in the UI; any interval in the test)" },
+    { "step": 16, "request": "GET /api/lm/init-status", "status": 200, "response": { "success": true, "status": "complete", "details": "" } },
+    { "step": 17, "request": "GET /api/lm/init-status?page=loras", "status": 200, "response": { "success": true, "status": "complete", "details": "" } },
+    { "step": 18, "request": "GET /api/lm/first-run-info", "status": 200, "response": { "success": true, "status": "completed", "sidecar_storage_mode": "alongside", "sidecar_storage_path": "", "standalone": true } },
+    { "step": 19, "request": "POST /api/lm/first-scan/start", "body": {}, "status": 200, "response": { "success": true, "status": "completed" }, "_note": "idempotent: nothing is scanned again" },
+    { "step": 20, "request": "GET /api/lm/loras/list?page=1&page_size=60", "status": 200, "response_subset": { "total": 6, "total_pages": 1 } }
+  ],
+  "quick_scan": [
+    { "step": 1, "precondition": "the first_scan sequence ran" },
+    { "step": 2, "request": "GET /api/lm/loras/scan", "status": 200, "response": { "success": true, "status": "success", "message": "<text>", "added": 0, "removed": 0, "updated": 0, "scanned_roots": ["{L}"], "skipped_roots": [] } },
+    { "step": 3, "action": "create {L}/new.safetensors (5 bytes); delete {L}/styles/9lives.pt; rewrite {L}/alpha.metadata.json with favorite false" },
+    { "step": 4, "request": "GET /api/lm/loras/scan", "status": 200, "response": { "success": true, "status": "success", "message": "<text>", "added": 1, "removed": 1, "updated": 1, "scanned_roots": ["{L}"], "skipped_roots": [] } },
+    { "step": 5, "request": "GET /api/lm/loras/list?favorites_only=true", "status": 200, "response_subset": { "total": 0 } },
+    { "step": 6, "request": "GET /api/lm/loras/scan", "status": 200, "response_subset": { "status": "success", "added": 0, "removed": 0, "updated": 0 } },
+    { "step": 7, "action": "create {L}/styles/anime/extra.safetensors (5 bytes) and {L}/rootfile.safetensors (5 bytes)" },
+    { "step": 8, "request": "GET /api/lm/loras/scan?folder=styles", "status": 200, "response_subset": { "status": "success", "added": 1, "removed": 0 }, "_note": "only the folder and below; rootfile is not picked up" },
+    { "step": 9, "request": "GET /api/lm/loras/scan?roots={Q:{L}}", "status": 200, "response_subset": { "status": "success", "added": 1, "removed": 0 }, "_note": "the root as /roots lists it; backslashes and a trailing slash are accepted too" },
+    { "step": 10, "request": "GET /api/lm/loras/scan?roots=Z%3A%2Fnothing", "status": 400, "response_subset": { "success": false, "code": "unknown_root" } },
+    { "step": 11, "request": "GET /api/lm/loras/scan?folder=..%2Fx", "status": 400, "response_subset": { "success": false, "code": "invalid_folder" } },
+    { "step": 12, "request": "GET /api/lm/loras/scan", "headers": { "Sec-Fetch-Site": "cross-site", "Origin": "https://evil.example" }, "status": 403, "response_subset": { "success": false, "code": "csrf_blocked" }, "_note": "the request guard; no scan starts" }
+  ],
+  "joined_scan": [
+    { "step": 1, "action": "hold_scan" },
+    { "step": 2, "request": "GET /api/lm/loras/scan", "id": "a", "_note": "stays open" },
+    { "step": 3, "request": "GET /api/lm/loras/scan", "id": "b", "_note": "identical request while a runs: joins it" },
+    { "step": 4, "request": "GET /api/lm/init-status?page=loras", "status": 200, "response": { "success": true, "status": "initializing", "details": "<text>" } },
+    { "step": 5, "request": "GET /api/lm/loras/list?page_size=1", "status": 200, "_note": "list requests do not wait for the scan" },
+    { "step": 6, "action": "release_scan" },
+    { "step": 7, "answer_of": "a", "status": 200, "response_subset": { "status": "success", "added": "<int>", "removed": "<int>" }, "absent": ["joined"] },
+    { "step": 8, "answer_of": "b", "status": 200, "response_subset": { "status": "success", "joined": true }, "_note": "same added / removed / updated as a; the walk ran once" }
+  ],
+  "cancel": [
+    { "step": 1, "request": "POST /api/lm/loras/cancel-task", "body": {}, "status": 200, "response": { "success": true, "status": "success", "message": "<text>" }, "_note": "nothing runs: still 200" },
+    { "step": 2, "action": "hold_scan" },
+    { "step": 3, "request": "GET /api/lm/loras/scan", "id": "a" },
+    { "step": 4, "request": "POST /api/lm/loras/cancel-task", "body": {}, "status": 200, "response": { "success": true, "status": "success", "message": "<text>" } },
+    { "step": 5, "action": "release_scan" },
+    { "step": 6, "answer_of": "a", "status": 200, "response": { "success": true, "status": "cancelled", "message": "<text>" } },
+    { "step": 7, "request": "GET /api/lm/init-status?page=loras", "status": 200, "response": { "success": true, "status": "complete", "details": "" }, "_note": "the library was scanned before; a cancelled quick scan does not unset that" }
+  ],
+  "full_rebuild": [
+    { "step": 1, "request": "GET /api/lm/loras/scan?full_rebuild=true", "status": 200, "response": { "success": true, "status": "success", "message": "<text>" }, "absent": ["added", "removed"], "_note": "ui/tests/api.test.ts pins the URL" },
+    { "step": 2, "request": "GET /api/lm/loras/list?page=1&page_size=60", "status": 200, "_note": "equals the list before the rebuild" }
+  ],
+  "deferred": [
+    { "step": 1, "precondition": "empty user folder" },
+    { "step": 2, "request": "POST /api/lm/first-scan/start", "body": { "sidecar_storage_mode": "alongside", "sidecar_storage_path": "", "defer": true }, "status": 200, "response": { "success": true, "status": "deferred" } },
+    { "step": 3, "request": "GET /api/lm/first-run-info", "status": 200, "response_subset": { "status": "completed" } },
+    { "step": 4, "request": "GET /api/lm/init-status", "status": 200, "response": { "success": true, "status": "complete", "details": "" } },
+    { "step": 5, "request": "GET /api/lm/init-status?page=loras", "status": 200, "response": { "success": true, "status": "awaiting_first_scan", "details": "" }, "_note": "the library page then offers Scan, which posts {} to first-scan/start" },
+    { "step": 6, "request": "POST /api/lm/first-scan/start", "body": {}, "status": 200, "response": { "success": true, "status": "scanning" } },
+    { "step": 7, "action": "wait until init-status?page=loras is no longer initializing" },
+    { "step": 8, "request": "GET /api/lm/init-status?page=loras", "status": 200, "response": { "success": true, "status": "complete", "details": "" } }
+  ],
+  "first_scan_failure": [
+    { "step": 1, "precondition": "empty user folder; make the first-scan job raise an unexpected error (test hook)" },
+    { "step": 2, "request": "POST /api/lm/first-scan/start", "body": {}, "status": 200, "response": { "success": true, "status": "scanning" } },
+    { "step": 3, "request": "GET /api/lm/init-status", "status": 200, "response": { "success": true, "status": "error", "details": "<text>" } },
+    { "step": 4, "request": "GET /api/lm/init-status?page=loras", "status": 200, "response": { "success": true, "status": "awaiting_first_scan", "details": "" }, "_note": "a library page never answers error" },
+    { "step": 5, "request": "GET /api/lm/first-run-info", "status": 200, "response_subset": { "status": "awaiting_first_scan" }, "_note": "reading it clears the error (the welcome panel's Retry)" },
+    { "step": 6, "request": "GET /api/lm/init-status", "status": 200, "response": { "success": true, "status": "awaiting_first_scan", "details": "" } }
+  ]
+}

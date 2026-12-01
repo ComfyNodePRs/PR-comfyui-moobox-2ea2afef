@@ -1,0 +1,262 @@
+{
+  "_source": "Written by hand (layer B). HTTP behaviour follows RFC 9110 (Range 14.2, Content-Range 14.4, If-Range 13.1.5, 206 15.3.7, 416 15.5.17, redirects 15.4) and RFC 6266 (Content-Disposition). That Civitai's download route redirects to a pre-signed URL on another host, and that the file name is in Content-Disposition, is from https://education.civitai.com/civitais-guide-to-downloading-via-api/ (read 2026-11-30). The statuses Civitai uses for a download without access are not documented; the four access scenarios encode the defensive rules and are marked unverified.",
+  "_server": {
+    "listeners": {
+      "api": "127.0.0.1, ephemeral port; stands for civitai.com. Serves provider.json `lookups` under /api/v1 and GET /api/download/models/<versionId>?fileId=<fileId>.",
+      "files": "127.0.0.1, a second ephemeral port; stands for the signed-URL host. Serves GET /signed/<token>?sig=<random> with the content the scenario names."
+    },
+    "defaults": {
+      "download": "the `api` listener answers 307 with `Location: http://127.0.0.1:<files port>/signed/<fresh token>?sig=<fresh random>`; a token is valid for one scenario step only when the scenario says `single_use`",
+      "file_response": "200 with `Content-Length`, `Content-Type: application/octet-stream`, `Content-Disposition: attachment; filename=\"<name of the file in provider.json>\"`, `ETag: \"<content name>-v1\"`, `Accept-Ranges: bytes`; a request with `Range: bytes=n-` answers 206 with `Content-Range: bytes n-<size-1>/<size>` and the rest; `Range: bytes=<size>-` answers 416 with `Content-Range: bytes */<size>`",
+      "recording": "every request is recorded with listener, method, path, query and all headers"
+    },
+    "service_under_test": "the real transport with the streamed operation, constructed with the base URL of the `api` listener and the loopback http switch; civitai_api_key `test-key-123`; fake sleep and fake free space (10 GiB unless stated); stall limit 0.5 s; the row is version 7002, file 9003 (content file_a) with destination {L}/characters unless stated"
+  },
+  "_expect_keys": {
+    "requests": "the recorded requests in order, as `<listener> <path>` plus the headers that must (`+Header: value`) or must not (`-Header`) be present; `Range` values use `<n>` for the size of the .part at that moment",
+    "ending": "status / error_code of the history row; `completed` rows also give the final file's sha256 (must equal the content's digest in provider.json)",
+    "part_file_after": "whether `<final name>.part` exists after the scenario",
+    "model_file_after": "whether the final model file exists"
+  },
+  "scenarios": [
+    {
+      "name": "plain_200",
+      "steps": [ { "download": "default", "file": "default" } ],
+      "expect": {
+        "requests": ["api /api/v1/model-versions/7002 +Authorization: Bearer test-key-123", "api /api/v1/models/7001 +Authorization: Bearer test-key-123", "api /api/download/models/7002?fileId=9003 +Authorization: Bearer test-key-123 -Range", "files /signed/<token> -Authorization -Cookie -Range"],
+        "ending": "completed / null", "sha256": "file_a", "bytes_downloaded": 3145851, "total_bytes": 3145851,
+        "file_path": "{L}/characters/fennec_tail_v2.safetensors", "part_file_after": false, "model_file_after": true
+      }
+    },
+    {
+      "name": "redirect_signed",
+      "_note": "Same exchange as plain_200; the assertions are about credentials. Both hops carry the User-Agent. The string `sig=` and the token appear in no queue row, history row, download-progress answer or log record.",
+      "steps": [ { "download": "default", "file": "default" } ],
+      "expect": { "requests": ["api /api/download/models/7002?fileId=9003 +Authorization: Bearer test-key-123 +User-Agent", "files /signed/<token> -Authorization +User-Agent"], "ending": "completed / null", "sha256": "file_a" }
+    },
+    {
+      "name": "redirect_chain",
+      "steps": [ { "download": "302 to api /api/download/hop2, which answers 301 to the files listener", "file": "default" } ],
+      "expect": { "requests": ["api /api/download/models/7002?fileId=9003 +Authorization", "api /api/download/hop2 +Authorization", "files /signed/<token> -Authorization"], "ending": "completed / null", "sha256": "file_a" }
+    },
+    {
+      "name": "resume_206",
+      "steps": [
+        { "download": "default", "file": "200, send 1048576 bytes, then close the connection" },
+        { "download": "default (a new token)", "file": "default" }
+      ],
+      "expect": {
+        "requests": ["api /api/download/models/7002?fileId=9003 -Range", "files /signed/<token1> -Range", "api /api/download/models/7002?fileId=9003 +Range: bytes=1048576- +If-Range: \"file_a-v1\"", "files /signed/<token2> +Range: bytes=1048576- +If-Range: \"file_a-v1\" -Authorization"],
+        "sleeps": [2], "ending": "completed / null", "sha256": "file_a", "bytes_downloaded": 3145851, "part_file_after": false
+      }
+    },
+    {
+      "name": "range_ignored_200",
+      "steps": [
+        { "download": "default", "file": "200, send 1048576 bytes, then close" },
+        { "download": "default", "file": "ignore Range: 200 with the whole content" }
+      ],
+      "expect": { "ending": "completed / null", "sha256": "file_a", "bytes_downloaded": 3145851, "_note": "The .part is truncated before the second body is written; a file of 1048576 + 3145851 bytes is the bug this catches." }
+    },
+    {
+      "name": "if_range_changed",
+      "steps": [
+        { "download": "default", "file": "200, send 1048576 bytes of file_a, then close" },
+        { "download": "default", "file": "the content is now file_b with ETag \"file_b-v1\": If-Range does not match, so 200 with all of file_b" }
+      ],
+      "provider_override": { "files[9003].hashes.SHA256": "359A5A84DE48FE3345E318ABFB7D612200AC738806E2C2CA433A11D6D837FD43" },
+      "expect": { "ending": "completed / null", "sha256": "file_b", "bytes_downloaded": 1048576 }
+    },
+    {
+      "name": "range_416_complete",
+      "setup": "the .part already holds all 3145851 bytes of file_a (the service stopped after the last byte, before verifying)",
+      "steps": [ { "download": "default", "file": "default (answers 416 with Content-Range: bytes */3145851)" } ],
+      "expect": { "requests": ["api /api/download/models/7002?fileId=9003 +Range: bytes=3145851-", "files /signed/<token> +Range: bytes=3145851-"], "ending": "completed / null", "sha256": "file_a" }
+    },
+    {
+      "name": "wrong_content_range",
+      "steps": [
+        { "download": "default", "file": "200, send 1048576 bytes, then close" },
+        { "download": "default", "file": "206 with Content-Range: bytes 0-3145850/3145851 and the whole content" },
+        { "download": "default", "file": "default" }
+      ],
+      "expect": { "requests_tail": ["files /signed/<token3> -Range"], "ending": "completed / null", "sha256": "file_a" }
+    },
+    {
+      "name": "truncated_body",
+      "steps": [
+        { "download": "default", "file": "200 with Content-Length 3145851, send 1000000 bytes, close" },
+        { "download": "default", "file": "206 from 1000000, send 1000000 bytes, close" },
+        { "download": "default", "file": "default" }
+      ],
+      "expect": { "ranges": [null, "bytes=1000000-", "bytes=2000000-"], "sleeps": [2, 2], "ending": "completed / null", "sha256": "file_a",
+        "_note": "The backoff restarts at 2 s because each attempt added bytes." }
+    },
+    {
+      "name": "stalled",
+      "steps": [
+        { "download": "default", "file": "200, send 500000 bytes, then send nothing and keep the connection open" },
+        { "download": "default", "file": "default" }
+      ],
+      "expect": { "ranges": [null, "bytes=500000-"], "ending": "completed / null", "sha256": "file_a", "_note": "The first attempt ends after the 0.5 s stall limit of this test." }
+    },
+    {
+      "name": "signed_url_expired_403",
+      "steps": [
+        { "download": "default", "file": "200, send 1048576 bytes, close" },
+        { "download": "default", "file": "403 with an XML body (the signature expired)" },
+        { "download": "default", "file": "default" }
+      ],
+      "expect": { "ending": "completed / null", "sha256": "file_a", "part_bytes_before_last_attempt": 1048576 }
+    },
+    {
+      "name": "signed_url_refused_twice",
+      "steps": [ { "download": "default", "file": "403" }, { "download": "default", "file": "403" } ],
+      "expect": { "ending": "failed / source_error", "model_file_after": false }
+    },
+    {
+      "name": "redirect_loop",
+      "steps": [ { "download": "302 to itself, six times" } ],
+      "expect": { "max_requests_to_download_route": 6, "ending": "failed / source_error", "part_file_after": false, "model_file_after": false }
+    },
+    {
+      "name": "redirect_to_http",
+      "_note": "The loopback switch allows http only for 127.0.0.1; a redirect to http://files.example.test/ must be refused without a DNS lookup or a connection.",
+      "steps": [ { "download": "302 with Location: http://files.example.test/signed/x" } ],
+      "expect": { "ending": "failed / source_error", "connections_to_other_hosts": 0, "part_file_after": false }
+    },
+    {
+      "name": "unauthorized_401",
+      "_unverified": true,
+      "steps": [ { "download": "401 {\"error\": \"Unauthorized\"}" } ],
+      "variants": [
+        { "civitai_api_key": "", "expect": { "ending": "failed / source_unauthorized", "error": "Civitai refused the download; set a Civitai API key in Settings." } },
+        { "civitai_api_key": "test-key-123", "expect": { "ending": "failed / source_unauthorized", "error": "Civitai refused the download with this API key." } }
+      ],
+      "expect": { "attempts": 1, "part_file_after": false, "model_file_after": false }
+    },
+    {
+      "name": "forbidden_403_early_access",
+      "_unverified": true,
+      "row": { "model_version_id": 7003, "file": 9005 },
+      "steps": [ { "download": "403 {\"error\": \"Forbidden\"}" } ],
+      "variants": [
+        { "civitai_api_key": "test-key-123", "expect": { "ending": "failed / early_access", "error": "This version is in early access on Civitai; the account of the API key has no access yet." } },
+        { "civitai_api_key": "", "expect": { "ending": "failed / early_access", "error": "This version is in early access on Civitai; set a Civitai API key of an account with access." } }
+      ],
+      "expect": { "attempts": 1, "part_file_after": false }
+    },
+    {
+      "name": "early_access_with_access",
+      "row": { "model_version_id": 7003, "file": 9005 },
+      "steps": [ { "download": "default", "file": "default" } ],
+      "expect": { "ending": "completed / null", "sha256": "file_small", "_note": "availability EarlyAccess never stops the attempt." }
+    },
+    {
+      "name": "login_redirect",
+      "_unverified": true,
+      "steps": [ { "download": "307 with Location: <api base>/login?returnUrl=%2Fmodel-versions%2F7002" } ],
+      "expect": { "ending": "failed / source_unauthorized", "requests_to_login_path": 0, "part_file_after": false }
+    },
+    {
+      "name": "html_200",
+      "_unverified": true,
+      "steps": [ { "download": "default", "file": "200 with Content-Type: text/html and a small HTML page" } ],
+      "expect": { "ending": "failed / source_unauthorized", "part_file_after": false, "model_file_after": false }
+    },
+    {
+      "name": "not_found_404",
+      "steps": [ { "download": "404 {\"error\": \"Model not found\"}" } ],
+      "expect": { "ending": "failed / source_not_found", "attempts": 1 }
+    },
+    {
+      "name": "hash_mismatch",
+      "steps": [ { "download": "default", "file": "serve file_a with its 100th byte flipped" } ],
+      "expect": { "ending": "failed / hash_mismatch", "error": "The downloaded file does not match Civitai's SHA-256; it was deleted.", "attempts": 1, "part_file_after": false, "model_file_after": false, "sidecar_after": false }
+    },
+    {
+      "name": "hash_mismatch_after_resume",
+      "steps": [
+        { "download": "default", "file": "200, send 1048576 bytes with the 100th byte flipped, close" },
+        { "download": "default", "file": "default (206 with the correct rest)" },
+        { "download": "default", "file": "default (the fresh attempt from byte 0)" }
+      ],
+      "expect": { "ranges": [null, "bytes=1048576-", null], "ending": "completed / null", "sha256": "file_a" }
+    },
+    {
+      "name": "no_provider_hash",
+      "row": { "model_version_id": 7005 },
+      "steps": [ { "download": "default", "file": "default" } ],
+      "expect": { "ending": "completed / null", "sha256": "file_small", "sidecar": { "sha256": "62f328259f132f6cd1d301a06e90f14a9255bb29d4fb8d61ee9d7136ec970f28", "hash_status": "completed" } }
+    },
+    {
+      "name": "rate_limited_429_download",
+      "steps": [
+        { "download": "default", "file": "200, send 1048576 bytes, close" },
+        { "download": "429 with Retry-After: 17 and provider.json errors.rate_limited_429 body" },
+        { "download": "default", "file": "default" }
+      ],
+      "expect": {
+        "after_step_2": { "row_status": "queued", "row_error": "Rate limited by Civitai; retrying automatically.", "part_bytes": 1048576, "worker": { "rate_limited": true, "retry_after": 17, "rate_limit_error": "429 Too Many Requests" } },
+        "no_request_for_fake_seconds": 17, "ending": "completed / null", "sha256": "file_a"
+      }
+    },
+    {
+      "name": "server_error_503",
+      "steps": [ { "download": "503, five times" } ],
+      "expect": { "attempts": 5, "sleeps": [2, 4, 8, 16], "ending": "failed / source_error", "part_file_after": false,
+        "then": "after history/retry the default exchange completes the download (file_a)" }
+    },
+    {
+      "name": "connection_refused",
+      "setup": "the api listener is closed before the download request",
+      "expect": { "attempts": 5, "ending": "failed / source_unavailable" }
+    },
+    {
+      "name": "content_disposition_ignored_when_record_has_a_name",
+      "steps": [ { "download": "default", "file": "default, but Content-Disposition: attachment; filename=\"../../evil.safetensors\"; filename*=UTF-8''%2e%2e%2fother.safetensors" } ],
+      "expect": { "ending": "completed / null", "file_path": "{L}/characters/fennec_tail_v2.safetensors", "files_outside_destination": 0 }
+    },
+    {
+      "name": "pause_and_resume_mid_body",
+      "steps": [
+        { "download": "default", "file": "200, send 1048576 bytes, then wait for the test" },
+        { "action": "GET /api/lm/pause-download?download_id=<row>", "expect": { "connection_closed_within_s": 1, "row_status": "paused", "part_bytes_at_least": 1048576, "worker_active": 0 } },
+        { "action": "GET /api/lm/resume-download?download_id=<row>" },
+        { "download": "default", "file": "default" }
+      ],
+      "expect": { "range_requests": 1, "ending": "completed / null", "sha256": "file_a" }
+    },
+    {
+      "name": "cancel_mid_body",
+      "steps": [
+        { "download": "default", "file": "200, send 1048576 bytes, then wait for the test" },
+        { "action": "GET /api/lm/cancel-download-get?download_id=<row>", "expect": { "connection_closed_within_s": 1 } }
+      ],
+      "expect": { "ending": "canceled / null", "part_file_after": false, "model_file_after": false }
+    },
+    {
+      "name": "after_completion",
+      "_note": "Run after plain_200 with an image listener for https://image.civitai.com/example/tail_v2.jpeg replaced by the fake transport rule (the preview is fetched through the same transport; here it answers a 1x1 JPEG with Content-Type image/jpeg).",
+      "expect": {
+        "files_in_destination": ["fennec_tail_v2.safetensors", "fennec_tail_v2.metadata.json", "fennec_tail_v2.jpeg"],
+        "sidecar": {
+          "file_name": "fennec_tail_v2", "file_path": "{L}/characters/fennec_tail_v2.safetensors", "size": 3145851,
+          "sha256": "f375c3b921117fba5f6dba4abc3fee657247bb5c11ef3fd44aa7149f290c399b", "hash_status": "completed", "original_file_name": "fennec_tail_v2",
+          "model_name": "Fennec Tail", "base_model": "Illustrious", "from_civitai": true, "civitai_deleted": false, "metadata_source": "civitai_api",
+          "tags": ["character", "anime", "fennec"], "modelDescription": "<p>A LoRA for the mascot's big fluffy tail.</p>",
+          "preview_url": "{L}/characters/fennec_tail_v2.jpeg", "preview_nsfw_level": 1,
+          "favorite": false, "exclude": false, "notes": "", "usage_tips": "{}"
+        },
+        "sidecar_civitai": { "id": 7002, "modelId": 7001, "name": "v2.0", "trainedWords": ["fennec tail", "big fluffy tail"], "model.name": "Fennec Tail", "model.type": "LORA", "creator.username": "mascot_fan" },
+        "sidecar_absent_keys": ["trainedWords"],
+        "list_item": { "file_path": "{L}/characters/fennec_tail_v2.safetensors", "folder": "characters", "sha256": "f375c3b921117fba5f6dba4abc3fee657247bb5c11ef3fd44aa7149f290c399b" },
+        "scans_started": 0,
+        "hash_table_has": "f375c3b921117fba5f6dba4abc3fee657247bb5c11ef3fd44aa7149f290c399b",
+        "check_models_exist": { "modelId": 7001, "modelType": "lora", "versions": [ { "versionId": 7002, "name": "v2.0", "fileName": "fennec_tail_v2", "hasBeenDownloaded": true } ], "downloadedVersionIds": [] },
+        "model_file_opened_for_writing_after_rename": false,
+        "_note": "The preview entry is the first `images[]` entry of type image (the first entry of version 7002 is a video)."
+      }
+    }
+  ]
+}

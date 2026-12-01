@@ -1,0 +1,150 @@
+{
+  "_source": "The parameter names are the ones ui/src/api/endpoints.ts sends (pinned by ui/tests/api.test.ts).",
+  "_how": "Each case is GET /api/lm/loras/list with `query` (a list value = a repeated key). Unless `page_size` is in the query, send page_size=50. `file_names` is the `file_name` of the answered items in order; `total` equals its length unless given. `settings` are posted to /api/lm/settings before the case and reset after it. `\"sections\": null` means the answer has no `sections` key.",
+  "sorting": [
+    { "query": {}, "file_names": ["9lives", "alpha", "beta2", "Beta10", "ink", "漢字"] },
+    { "query": { "sort_by": "name:asc" }, "file_names": ["9lives", "alpha", "beta2", "Beta10", "ink", "漢字"] },
+    { "query": { "sort_by": "name" }, "file_names": ["9lives", "alpha", "beta2", "Beta10", "ink", "漢字"] },
+    { "query": { "sort_by": "name:desc" }, "file_names": ["漢字", "ink", "Beta10", "beta2", "alpha", "9lives"] },
+    { "query": { "sort_by": "date:desc" }, "file_names": ["9lives", "ink", "漢字", "Beta10", "beta2", "alpha"] },
+    { "query": { "sort_by": "date:asc" }, "file_names": ["alpha", "beta2", "Beta10", "漢字", "ink", "9lives"] },
+    { "query": { "sort_by": "size:asc" }, "file_names": ["9lives", "ink", "alpha", "beta2", "Beta10", "漢字"] },
+    { "query": { "sort_by": "size:desc" }, "file_names": ["漢字", "Beta10", "beta2", "alpha", "ink", "9lives"] },
+    { "query": { "sort_by": "published:desc" }, "file_names": ["Beta10", "ink", "alpha", "9lives", "beta2", "漢字"], "_note": "models without a published time come last, in name order" },
+    { "query": { "sort_by": "published:asc" }, "file_names": ["alpha", "ink", "Beta10", "9lives", "beta2", "漢字"] },
+    { "query": { "sort_by": "usage:desc" }, "file_names": ["9lives", "alpha", "beta2", "Beta10", "ink", "漢字"], "_note": "all counts are 0: the tie order decides" },
+    { "query": { "sort_by": "last_used:desc" }, "file_names": ["9lives", "alpha", "beta2", "Beta10", "ink", "漢字"] },
+    { "query": { "sort_by": "last_sent:asc" }, "file_names": ["9lives", "alpha", "beta2", "Beta10", "ink", "漢字"] },
+    { "query": { "sort_by": "name:asc" }, "settings": { "model_name_display": "file_name" }, "file_names": ["9lives", "alpha", "beta2", "Beta10", "ink", "漢字"] }
+  ],
+  "random": {
+    "_note": "The order depends on {L}; check properties instead of names.",
+    "properties": [
+      "sort_by=random answers a permutation of the six models",
+      "two requests with sort_by=random answer the same order",
+      "page_size=2 pages 1..3 joined equal the page_size=50 order",
+      "sort_by=random&seed=a and sort_by=random&seed=a answer the same order",
+      "the order equals sorting by SHA-256(seed + NUL + file_path) as lower-case hex, seed `random` when absent"
+    ]
+  },
+  "sections": [
+    {
+      "query": { "section_by": "base_model", "sort_by": "name:asc" },
+      "file_names": ["beta2", "Beta10", "alpha", "ink", "9lives", "漢字"],
+      "sections": [{ "key": "Pony", "count": 2 }, { "key": "SDXL 1.0", "count": 2 }, { "key": "", "count": 2 }]
+    },
+    {
+      "query": { "section_by": "folder", "sort_by": "name:asc" },
+      "file_names": ["9lives", "ink", "漢字", "alpha", "beta2", "Beta10"],
+      "sections": [{ "key": "styles", "count": 2 }, { "key": "styles/anime", "count": 1 }, { "key": "", "count": 3 }]
+    },
+    {
+      "query": { "section_by": "folder", "sort_by": "name:asc", "page": 2, "page_size": 2 },
+      "file_names": ["漢字", "alpha"],
+      "total": 6,
+      "sections": [{ "key": "styles", "count": 2 }, { "key": "styles/anime", "count": 1 }, { "key": "", "count": 3 }]
+    },
+    {
+      "query": { "section_by": "folder", "sort_by": "size:desc" },
+      "file_names": ["ink", "9lives", "漢字", "Beta10", "beta2", "alpha"],
+      "sections": [{ "key": "styles", "count": 2 }, { "key": "styles/anime", "count": 1 }, { "key": "", "count": 3 }]
+    },
+    { "query": { "sort_by": "name:asc" }, "file_names": ["9lives", "alpha", "beta2", "Beta10", "ink", "漢字"], "sections": null, "_note": "no `sections` key without section_by" }
+  ],
+  "folder": [
+    { "query": { "folder": "styles", "recursive": "true", "sort_by": "name:asc" }, "file_names": ["9lives", "ink", "漢字"] },
+    { "query": { "folder": "styles" }, "file_names": ["9lives", "ink", "漢字"], "_note": "recursive defaults to true" },
+    { "query": { "folder": "styles", "recursive": "false" }, "file_names": ["9lives", "ink"] },
+    { "query": { "folder": "styles/anime" }, "file_names": ["漢字"] },
+    { "query": { "folder": "styles\\anime" }, "file_names": ["漢字"] },
+    { "query": { "folder": "style" }, "file_names": [], "_note": "a folder is matched by whole segments, not by text prefix" },
+    { "query": { "folder": "nope" }, "file_names": [] }
+  ],
+  "search": [
+    { "query": { "search": "beta", "sort_by": "name:asc" }, "file_names": ["beta2", "Beta10"] },
+    { "query": { "search": "BETA", "sort_by": "name:asc" }, "file_names": ["beta2", "Beta10"] },
+    { "query": { "search": "style", "sort_by": "name:asc" }, "file_names": ["alpha"], "_note": "default fields: file name and model name; the folder `styles` and the tag `style` are not read" },
+    { "query": { "search": "style", "search_tags": "true", "sort_by": "name:asc" }, "file_names": ["alpha", "ink"] },
+    { "query": { "search": "STYLE alpha", "sort_by": "name:asc" }, "file_names": ["alpha"], "_note": "every term must match some enabled field" },
+    { "query": { "search": "alpha ink", "sort_by": "name:asc" }, "file_names": [] },
+    { "query": { "search": "maker_two", "search_filename": "false", "search_modelname": "false", "search_creator": "true" }, "file_names": ["Beta10"] },
+    { "query": { "search": "maker_two" }, "file_names": [] },
+    { "query": { "search": "alpha style", "search_filename": "false", "search_modelname": "false", "search_trigger_words": "true" }, "file_names": ["alpha"] },
+    { "query": { "search": "beta", "search_filename": "false", "search_modelname": "false" }, "file_names": [] },
+    { "query": { "search": "safetensors" }, "file_names": [], "_note": "the file name field is the stem, without the extension" },
+    { "query": { "search": "漢" }, "file_names": ["漢字"] },
+    { "query": { "search": "   " }, "file_names": ["9lives", "alpha", "beta2", "Beta10", "ink", "漢字"], "_note": "blank = no search" },
+    { "query": { "search": "alpha", "search_modelname": "false", "page_size": 100, "page": 1 }, "file_names": ["alpha"], "_note": "the request mb/web/manager.js sends" },
+    { "query": { "search": "i", "folder": "styles", "base_model": "SDXL 1.0" }, "file_names": ["ink"] }
+  ],
+  "search_rank_without_sort": {
+    "_note": "Needs its own two-model library: files b.safetensors and ab.safetensors, no sidecars.",
+    "cases": [
+      { "query": { "search": "b" }, "file_names": ["b", "ab"], "_note": "no sort_by: the exact file name first" },
+      { "query": { "search": "b", "sort_by": "name:asc" }, "file_names": ["ab", "b"] }
+    ]
+  },
+  "filters": [
+    { "query": { "base_model": "Pony" }, "file_names": ["beta2", "Beta10"] },
+    { "query": { "base_model": "pony" }, "file_names": ["beta2", "Beta10"] },
+    { "query": { "base_model": ["Pony", "SDXL 1.0"] }, "file_names": ["alpha", "beta2", "Beta10", "ink"] },
+    { "query": { "tag_include": "style" }, "file_names": ["alpha", "ink"] },
+    { "query": { "tag_include": ["style", "anime"] }, "file_names": ["alpha", "ink"] },
+    { "query": { "tag_include": ["style", "anime"], "tag_logic": "all" }, "file_names": ["alpha"] },
+    { "query": { "tag_include": "style", "tag_exclude": "anime" }, "file_names": ["ink"] },
+    { "query": { "tag_exclude": "style" }, "file_names": ["9lives", "beta2", "Beta10", "漢字"] },
+    { "query": { "model_type": "locon" }, "file_names": ["Beta10"] },
+    { "query": { "model_type": ["LoCon", "DoRA"] }, "file_names": ["Beta10"] },
+    { "query": { "model_type": "lora" }, "file_names": ["9lives", "alpha", "beta2", "ink", "漢字"] },
+    { "query": { "credit_required": "true" }, "file_names": ["Beta10"] },
+    { "query": { "credit_required": "false" }, "file_names": ["9lives", "alpha", "beta2", "ink", "漢字"] },
+    { "query": { "allow_selling_generated_content": "true" }, "file_names": ["9lives", "alpha", "beta2", "ink", "漢字"] },
+    { "query": { "allow_selling_generated_content": "false" }, "file_names": ["Beta10"] },
+    { "query": { "favorites_only": "true" }, "file_names": ["alpha"] },
+    { "query": { "update_available_only": "true" }, "file_names": [] },
+    { "query": { "first_letter": "B" }, "file_names": ["beta2", "Beta10"] },
+    { "query": { "first_letter": "A" }, "file_names": ["alpha"] },
+    { "query": { "first_letter": "#" }, "file_names": ["9lives"] },
+    { "query": { "first_letter": "漢" }, "file_names": ["漢字"] },
+    { "query": { "first_letter": "@" }, "file_names": [] },
+    { "query": { "civitai_model_id": 5 }, "file_names": ["ink", "alpha"], "_note": "newest version first" },
+    { "query": { "civitai_model_id": 5, "sort_by": "name:asc", "section_by": "folder" }, "file_names": ["ink", "alpha"], "sections": null, "_note": "sort_by and section_by are ignored" },
+    { "query": { "civitai_model_id": 5, "page_size": 50, "page": 1 }, "file_names": ["ink", "alpha"], "_note": "the request ext/src/lib/api.ts sends" },
+    { "query": { "civitai_model_id": 999 }, "file_names": [] },
+    { "query": { "health": "no_preview" }, "file_names": ["9lives", "Beta10", "漢字"] },
+    { "query": { "health": "no_hash" }, "file_names": ["9lives", "beta2", "漢字"] },
+    { "query": { "health": "no_metadata" }, "file_names": ["9lives", "beta2", "漢字"] },
+    { "query": { "health": "no_trigger_words" }, "file_names": ["9lives", "beta2", "Beta10", "ink", "漢字"] },
+    { "query": { "health": "never_used" }, "file_names": ["9lives", "alpha", "beta2", "Beta10", "ink", "漢字"] },
+    { "query": { "health": ["no_preview", "no_hash"] }, "file_names": ["9lives", "漢字"] },
+    { "query": { "size_min": 1000, "size_max": 3000 }, "file_names": ["alpha", "beta2", "Beta10"] },
+    { "query": { "size_max": 100 }, "file_names": ["9lives"] },
+    { "query": { "used_min": 1 }, "file_names": [] },
+    { "query": { "used_min": 0, "used_max": 0 }, "file_names": ["9lives", "alpha", "beta2", "Beta10", "ink", "漢字"] },
+    { "query": {}, "settings": { "show_only_sfw": true }, "file_names": ["9lives", "alpha", "Beta10", "ink", "漢字"], "_note": "beta2 has preview_nsfw_level 8" },
+    {
+      "query": { "page": 2, "page_size": 60, "sort_by": "name:asc", "search": "anime", "folder": "Anima/style", "recursive": "true", "base_model": "Illustrious", "tag_include": "style", "favorites_only": "true" },
+      "file_names": [],
+      "total": 0,
+      "_note": "the parameter set of ui/tests/api.test.ts; answers 200 with page 2, page_size 60, total_pages 0"
+    }
+  ],
+  "errors": [
+    { "query": { "page": 0 }, "status": 400, "code": "invalid_parameter" },
+    { "query": { "page": "x" }, "status": 400, "code": "invalid_parameter" },
+    { "query": { "page_size": "abc" }, "status": 400, "code": "invalid_parameter" },
+    { "query": { "sort_by": "weight:asc" }, "status": 400, "code": "invalid_parameter" },
+    { "query": { "sort_by": "name:up" }, "status": 400, "code": "invalid_parameter" },
+    { "query": { "section_by": "tag" }, "status": 400, "code": "invalid_parameter" },
+    { "query": { "first_letter": "AB" }, "status": 400, "code": "invalid_parameter" },
+    { "query": { "health": "no_tags" }, "status": 400, "code": "invalid_parameter" },
+    { "query": { "size_min": -1 }, "status": 400, "code": "invalid_parameter" },
+    { "query": { "used_max": "1.5" }, "status": 400, "code": "invalid_parameter" },
+    { "query": { "recursive": "maybe", "folder": "styles" }, "status": 400, "code": "invalid_parameter" },
+    { "query": { "tag_logic": "some" }, "status": 400, "code": "invalid_parameter" },
+    { "query": { "civitai_model_id": "five" }, "status": 400, "code": "invalid_parameter" },
+    { "query": { "folder": "../x" }, "status": 400, "code": "invalid_folder" },
+    { "query": { "folder": "C:/x" }, "status": 400, "code": "invalid_folder" }
+  ],
+  "error_body": { "success": false, "error": "<one sentence naming the parameter>", "code": "invalid_parameter" }
+}

@@ -1,0 +1,37 @@
+{
+  "_source": "Every entry is taken from the tests (file given per entry): the requests they assert and the payloads their mocked backends answer.",
+  "requests_asserted": [
+    { "from": "ui/tests/modelTools.test.ts", "method": "POST", "url": "/api/lm/checkpoints/fetch-civitai", "body": { "file_path": "D:/c/a.safetensors" } },
+    { "from": "ui/tests/modelTools.test.ts", "method": "POST", "url": "/api/lm/checkpoints/relink-civitai", "body": { "file_path": "D:/c/a.safetensors", "model_id": 10, "model_version_id": 20 } },
+    { "from": "ui/tests/modelTools.test.ts", "method": "POST", "url": "/api/lm/checkpoints/relink-civitai", "body": { "file_path": "D:/c/a.safetensors", "model_id": 10 }, "_note": "no model_version_id key at all when the URL names none" },
+    { "from": "ui/tests/modelTools.test.ts", "method": "POST", "url": "/api/lm/loras/relink-civitai", "body": { "file_path": "D:/loras/a.safetensors", "model_id": 10, "model_version_id": 20 }, "_note": "from the input https://civitai.com/models/10?modelVersionId=20" },
+    { "from": "ui/tests/modelSource.test.ts", "method": "POST", "url": "/api/lm/set-hf-url", "body": { "file_path": "D:/loras/a.safetensors", "source_url": "https://huggingface.co/user/repo" }, "_note": "the user typed the bare `user/repo`; the UI sends the canonical page URL" },
+    { "from": "ui/tests/modelSource.test.ts", "method": "GET", "url": "/api/lm/model-sources" },
+    { "from": "ui/tests/sourceDownload.test.ts", "method": "GET", "urls": ["/api/lm/model-source-files?platform=huggingface&repo=user%2Frepo", "/api/lm/model-source-files?platform=modelscope&repo=user%2Frepo&revision=master"], "_note": "`revision` is sent only when given; the second URL is asserted only as containing revision=master" },
+    { "from": "ui/tests/libraryExtras.test.ts", "method": "POST", "url": "/api/lm/checkpoints/updates/fetch-missing-license", "body": {} },
+    { "from": "ui/tests/welcome.test.ts", "method": "POST", "urls": ["/api/lm/loras/fetch-all-civitai", "/api/lm/checkpoints/fetch-all-civitai"], "body": {}, "_note": "one after another, only for the types whose candidate count is above 0, after the settings key bulk_fetch_prompt_pending was posted as false" },
+    { "from": "ui/tests/downloadDialog.test.ts", "method": "GET", "urls": ["/api/lm/loras/civitai/versions/12", "/api/lm/loras/civitai/model/version/5"] }
+  ],
+  "responses_mocked": [
+    { "from": "ui/tests/modelTools.test.ts", "for": "POST loras/relink-civitai", "status": 200, "body": { "success": true, "metadata": { "file_path": "D:/loras/a.safetensors", "usage_count": 0 } }, "_note": "`metadata` is a list item; the UI spreads it over its own item and keeps its own usage_count (ui/src/composables/useModelTools.ts)" },
+    { "from": "ui/tests/modelSource.test.ts", "for": "POST set-hf-url", "status": 200, "body": { "success": true, "source_url": "https://huggingface.co/user/repo", "source_platform": "huggingface", "hf_url": "https://huggingface.co/user/repo" } },
+    { "from": "ui/tests/modelSource.test.ts", "for": "POST set-hf-url", "status": 400, "body": { "success": false, "error": "File is not within any configured model directory." } },
+    { "from": "ui/tests/modelSource.test.ts", "for": "GET model-sources", "status": 200, "body": [{ "platform": "huggingface", "label": "Hugging Face", "supports_enrichment": true, "supports_download": true, "default_revision": "main", "example_url": "https://huggingface.co/user/repo" }] },
+    { "from": "ui/tests/sourceDownload.test.ts", "for": "GET model-source-files", "status": 200, "body": [{ "filename": "a.safetensors", "size": 5 }] },
+    { "from": "ui/tests/sourceDownload.test.ts", "for": "GET model-source-files", "status": 404, "body": { "error": "Repository not found" } },
+    { "from": "ui/tests/libraryExtras.test.ts", "for": "POST checkpoints/updates/fetch-missing-license", "status": 200, "body": { "success": true, "updated": [{ "modelId": 1, "filePath": "a" }, { "modelId": 2, "filePath": "b" }] } },
+    { "from": "ui/tests/libraryExtras.test.ts", "for": "POST checkpoints/updates/fetch-missing-license", "status": 200, "body": { "success": true, "updated": [{ "modelId": 1, "filePath": "a" }], "errors": [{ "filePath": "b", "error": "x" }] } },
+    { "from": "ui/tests/libraryExtras.test.ts", "for": "POST checkpoints/updates/fetch-missing-license", "status": 503, "body": { "success": false, "error": "Civitai provider not available" } },
+    { "from": "ui/tests/welcome.test.ts", "for": "GET metadata-fetch-candidates", "status": 200, "body": { "success": true, "counts": { "loras": 12, "checkpoints": 2, "embeddings": 0, "other": 5 } }, "_note": "the prompt counts loras + checkpoints + embeddings only (14)" },
+    { "from": "ui/tests/welcome.test.ts", "for": "POST {prefix}/fetch-all-civitai", "status": 200, "body": { "success": true, "processed": 6, "updated": 5, "failure_count": 0 } },
+    { "from": "ui/tests/downloadDialog.test.ts", "for": "GET loras/civitai/versions/10", "status": 200, "body": [
+      { "id": 21, "name": "v21", "baseModel": "Illustrious", "createdAt": "2025-01-01T00:00:00Z", "images": [{ "url": "https://img/21.mp4" }, { "url": "https://img/21.jpeg" }], "files": [{ "id": 1, "name": "f1.safetensors", "type": "Model", "sizeKB": 1024, "primary": true, "metadata": { "format": "SafeTensor", "size": "pruned", "fp": "fp16" } }] },
+      { "id": 20, "name": "v20", "baseModel": "Illustrious", "createdAt": "2025-01-01T00:00:00Z", "images": [{ "url": "https://img/20.mp4" }, { "url": "https://img/20.jpeg" }], "files": [{ "id": 1, "name": "f1.safetensors", "type": "Model", "sizeKB": 1024, "primary": true, "metadata": { "format": "SafeTensor", "size": "pruned", "fp": "fp16" } }, { "id": 2, "name": "f2.safetensors", "type": "Model", "sizeKB": 1024, "primary": false, "metadata": { "format": "SafeTensor", "size": "pruned", "fp": "fp16" } }] }
+    ] },
+    { "from": "ui/tests/downloadDialog.test.ts", "for": "GET loras/civitai/model/version/20", "status": 200, "body": { "id": 20, "modelId": 10, "model": { "name": "Cool LoRA" } } },
+    { "from": "ui/tests/downloadDialog.test.ts", "for": "GET loras/civitai/versions/2", "status": 200, "body": [{ "id": 20, "existsLocally": true, "downloadedFiles": [{ "fileId": 1, "fileName": "f", "filePath": "x" }] }] },
+    { "from": "ui/tests/downloadDialog.test.ts", "for": "GET loras/civitai/versions/3", "status": 404, "body": { "error": "Civitai model 3 was not found" } },
+    { "from": "ui/tests/downloadDialog.test.ts", "for": "GET loras/civitai/versions/7", "status": 429, "body": { "error": "Rate limited" }, "_note": "the row shows a message matching /rate/i and offers Retry" },
+    { "from": "ui/tests/downloadDialog.test.ts", "for": "GET loras/civitai/versions/10", "status": 400, "body": { "error": "Model type mismatch. Expected LORA, got Checkpoint" }, "_note": "the row shows the text; the test matches /mismatch/i" }
+  ]
+}

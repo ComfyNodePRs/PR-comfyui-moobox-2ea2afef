@@ -1,0 +1,52 @@
+{
+  "_source": "Written by hand. The syntax (`__key__` references, `N::` weights, `{a|b}` groups) is the common wildcard convention.",
+  "_how": "Call expand(text, table, choose) with `table` (effective key -> values; a value written as {repeat, times} is that text repeated) and a `choose` that returns the next entry of `picks` (an index) and, when the case has `weights`, checks that it was called with exactly the next entry of `weights`. The result must equal `out` and every pick must have been used. `picks_repeat` = that pick, that many times. `out_parts` = the listed parts joined: a text, or {repeat, times}. A number in front of `::` is digits with an optional decimal part.",
+  "table": {
+    "colors": ["red", "2::blue", "green"],
+    "moods/happy": ["cheerful", "__colors__ smile"],
+    "empty": [],
+    "loop": ["__loop__ x"],
+    "zero": ["0::a", "0::b"],
+    "half": ["0.5::rare", "common"],
+    "big": [{ "repeat": "z", "times": 10000 }],
+    "bad__key": ["never"],
+    "a b-c.d": ["spaced"]
+  },
+  "cases": [
+    { "name": "plain text", "text": "a cat, 1girl", "picks": [], "out": "a cat, 1girl" },
+    { "name": "one reference; the weight prefix is removed", "text": "a __colors__ b", "weights": [[1, 2, 1]], "picks": [1], "out": "a blue b" },
+    { "name": "the key is looked up in normal form", "text": "__Colors__", "picks": [0], "out": "red" },
+    { "name": "a reference inside a value", "text": "__moods/happy__", "weights": [[1, 1], [1, 2, 1]], "picks": [1, 2], "out": "green smile" },
+    { "name": "left to right", "text": "__colors__ and __colors__", "picks": [0, 2], "out": "red and green" },
+    { "name": "an unknown key stays and the next one is still found", "text": "__unknown__ and __colors__", "picks": [0], "out": "__unknown__ and red" },
+    { "name": "a key with __ cannot be referenced", "text": "__bad__key__", "picks": [], "out": "__bad__key__", "note": "The scan reads `__bad__` (unknown) and goes on behind it; `key__` is no reference." },
+    { "name": "no overlap behind a known reference either", "text": "__colors__colors__", "picks": [0], "out": "redcolors__" },
+    { "name": "key with space, hyphen and dot", "text": "__a b-c.d__", "picks": [0], "out": "spaced" },
+    { "name": "a key cannot start with a space, and a third underscore stays outside", "text": "__ colors__ ___colors__", "picks": [0], "out": "__ colors__ _red", "note": "`___colors__` is `_` followed by the reference `__colors__`." },
+    { "name": "a key without values gives nothing and does not ask", "text": "x__empty__y", "picks": [], "out": "xy" },
+    { "name": "group with a weight and an empty alternative", "text": "{x|3::y|}", "weights": [[1, 3, 1]], "picks": [1], "out": "y" },
+    { "name": "the empty alternative", "text": "a{x|3::y|}b", "picks": [2], "out": "ab" },
+    { "name": "nested groups: the innermost is the only group at first", "text": "{a|{b|c}}", "weights": [[1, 1], [1, 1]], "picks": [1, 0], "out": "a" },
+    { "name": "nested groups: the inner pick shows", "text": "{a|{b|c}}", "picks": [1, 1], "out": "c" },
+    { "name": "the leftmost start goes first: group before reference", "text": "{p|q} __colors__", "weights": [[1, 1], [1, 2, 1]], "picks": [1, 0], "out": "q red" },
+    { "name": "a group that holds a reference starts left of it", "text": "{__colors__|z}", "weights": [[1, 1], [1, 2, 1]], "picks": [0, 2], "out": "green" },
+    { "name": "a reference left of a group goes first", "text": "__colors__ {p|q}", "weights": [[1, 2, 1], [1, 1]], "picks": [2, 0], "out": "green p" },
+    { "name": "all weights zero count as equal", "text": "__zero__", "weights": [[1, 1]], "picks": [1], "out": "b" },
+    { "name": "fractional weight", "text": "__half__", "weights": [[0.5, 1]], "picks": [0], "out": "rare" },
+    { "name": "braces without a bar, and an unclosed brace, stay", "text": "{abc} {a|b", "picks": [], "out": "{abc} {a|b" },
+    { "name": "a brace pair without a bar blocks the group around it", "text": "{x|{abc}}", "picks": [], "out": "{x|{abc}}" },
+    { "name": "a weight only counts at the start of an alternative", "text": "{a 2::b|c}", "weights": [[1, 1]], "picks": [0], "out": "a 2::b" },
+    { "name": "replacement limit", "text": "__loop__", "picks_repeat": { "pick": 0, "times": 1000 }, "out_parts": ["__loop__", { "repeat": " x", "times": 1000 }], "note": "After 1,000 replacements the text is returned as it stands." },
+    { "name": "length limit", "text_parts": [{ "repeat": "__big__", "times": 12 }], "picks_repeat": { "pick": 0, "times": 10 }, "out_parts": [{ "repeat": "z", "times": 100000 }, "__big____big__"], "note": "The length is checked after every replacement. Start 84 characters; each replacement adds 9,993; after the 10th the text has 100,014 characters, which is over 100,000, so it is returned." }
+  ],
+  "node": {
+    "_how": "The node MooBoxWildcards, executed directly (no ComfyUI run). `active` = what the manager's active-table function returns; `no manager` = that function returns nothing.",
+    "cases": [
+      { "name": "no manager: text unchanged", "active": "no manager", "text": "a __colors__", "seed": 1, "out": "a __colors__" },
+      { "name": "nothing active: text unchanged", "active": {}, "text": "a __colors__", "seed": 1, "out": "a __colors__" },
+      { "name": "expands", "active": { "colors": ["red"] }, "text": "a __colors__", "seed": 1, "out": "a red" },
+      { "name": "equal seed, equal output", "active": { "colors": ["red", "blue", "green", "pink", "teal", "grey"] }, "text": "__colors__ __colors__ __colors__ __colors__", "seeds": [7, 7], "expect": "both outputs are equal, and each word is one of the six values" },
+      { "name": "the fingerprint follows the active revision", "expect": "the node's fingerprint for the same text and seed differs before and after a successful POST wildcards/activate, and is equal for two calls without a change in between" }
+    ]
+  }
+}

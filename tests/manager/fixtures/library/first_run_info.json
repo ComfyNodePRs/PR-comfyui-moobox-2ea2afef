@@ -1,0 +1,44 @@
+{
+  "awaiting_from_ui_tests": {
+    "_source": "Taken from ui/tests/welcome.test.ts (the INFO constant the welcome panel is tested with).",
+    "request": "GET /api/lm/first-run-info",
+    "status": 200,
+    "response": {
+      "status": "awaiting_first_scan",
+      "loras": { "roots": [{ "path": "D:/models/loras", "exists": true }, { "path": "D:/gone", "exists": false }], "file_count": 12, "total_bytes": 3221225472 },
+      "checkpoints": { "roots": [{ "path": "D:/models/ckpt", "exists": true }], "file_count": 2, "total_bytes": 8589934592 },
+      "embeddings": { "roots": [{ "path": "D:/models/emb", "exists": true }], "file_count": 0, "total_bytes": 0 },
+      "file_count": 14,
+      "total_bytes": 11811160064,
+      "estimated_seconds": 130,
+      "sidecar_storage_mode": "alongside",
+      "sidecar_storage_path": "",
+      "standalone": false
+    }
+  },
+  "awaiting_for_fixture_library": {
+    
+    "request": "GET /api/lm/first-run-info",
+    "status": 200,
+    "response": {
+      "success": true,
+      "status": "awaiting_first_scan",
+      "loras": { "roots": [{ "path": "{L}", "exists": true }], "file_count": 7, "total_bytes": 11300 },
+      "checkpoints": { "roots": [], "file_count": 0, "total_bytes": 0 },
+      "embeddings": { "roots": [], "file_count": 0, "total_bytes": 0 },
+      "file_count": 7,
+      "total_bytes": 11300,
+      "estimated_seconds": 1,
+      "sidecar_storage_mode": "alongside",
+      "sidecar_storage_path": "",
+      "standalone": true
+    },
+    "_note": "file_count 7 = the six listed models plus hidden.safetensors (1000+3000+2000+500+100+4000+700 bytes): the count applies the discovery rules and reads no sidecar, so an excluded model is counted."
+  },
+  "completed": {
+    
+    "request": "GET /api/lm/first-run-info",
+    "status": 200,
+    "response": { "success": true, "status": "completed", "sidecar_storage_mode": "alongside", "sidecar_storage_path": "", "standalone": true }
+  }
+}

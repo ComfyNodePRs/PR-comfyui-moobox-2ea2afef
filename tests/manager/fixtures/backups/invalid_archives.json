@@ -1,0 +1,143 @@
+{
+  "_source": "Archives B3 must refuse. `build` says how a test makes the file from a valid archive V (manifest.json, settings.json, state.db). After each case settings.json, manager.db and the themes folder are byte-identical to before, and no pre-restore snapshot was made. All sample data is invented; no value comes from a real library.",
+  "cases": [
+    {
+      "name": "not a zip",
+      "build": "100 bytes of text",
+      "status": 400,
+      "code": "invalid_backup"
+    },
+    {
+      "name": "zip without manifest.json",
+      "build": "V without manifest.json",
+      "status": 400,
+      "code": "invalid_backup"
+    },
+    {
+      "name": "manifest is a list",
+      "build": "V with manifest.json = []",
+      "status": 400,
+      "code": "invalid_backup"
+    },
+    {
+      "name": "manifest of another program",
+      "build": "V with app = 'other-app'",
+      "status": 400,
+      "code": "invalid_backup"
+    },
+    {
+      "name": "manifest without app (a backup of the earlier manager)",
+      "build": "a zip with manifest.json {\"manifest_version\": 1, \"files\": [{\"path\": \"settings.json\", \"kind\": \"settings\"}]} and settings.json",
+      "status": 400,
+      "code": "invalid_backup"
+    },
+    {
+      "name": "manifest_version 2",
+      "build": "V with manifest_version = 2",
+      "status": 400,
+      "code": "backup_too_new"
+    },
+    {
+      "name": "schema_version above the current one",
+      "build": "V with schema_version = current + 1",
+      "status": 400,
+      "code": "backup_too_new"
+    },
+    {
+      "name": "member with a parent segment",
+      "build": "V plus a member '../settings.json' listed with kind settings",
+      "status": 400,
+      "code": "invalid_backup"
+    },
+    {
+      "name": "absolute member name",
+      "build": "V plus a member '/etc/x' or 'C:/x' listed with kind theme",
+      "status": 400,
+      "code": "invalid_backup"
+    },
+    {
+      "name": "theme path with a subfolder",
+      "build": "V plus 'themes/a/b.css' listed with kind theme",
+      "status": 400,
+      "code": "invalid_backup"
+    },
+    {
+      "name": "theme that is not a css name",
+      "build": "V plus 'themes/run.bat' listed with kind theme",
+      "status": 400,
+      "code": "invalid_backup"
+    },
+    {
+      "name": "settings under another path",
+      "build": "V with the settings member renamed to 'conf/settings.json' in zip and manifest",
+      "status": 400,
+      "code": "invalid_backup"
+    },
+    {
+      "name": "unknown kind",
+      "build": "V plus 'x.bin' listed with kind 'model'",
+      "status": 400,
+      "code": "invalid_backup"
+    },
+    {
+      "name": "member the manifest does not list",
+      "build": "V plus an extra member 'extra.txt'",
+      "status": 400,
+      "code": "invalid_backup"
+    },
+    {
+      "name": "listed member missing from the zip",
+      "build": "V without state.db",
+      "status": 400,
+      "code": "invalid_backup"
+    },
+    {
+      "name": "duplicate member name",
+      "build": "V with settings.json stored twice",
+      "status": 400,
+      "code": "invalid_backup"
+    },
+    {
+      "name": "wrong digest",
+      "build": "V with one byte of settings.json changed",
+      "status": 400,
+      "code": "invalid_backup"
+    },
+    {
+      "name": "member larger than announced",
+      "build": "V with manifest size of state.db = 10 while the member has 1 MiB",
+      "status": 400,
+      "code": "invalid_backup"
+    },
+    {
+      "name": "announced sizes above 2 GiB",
+      "build": "V with manifest size of state.db = 3221225472",
+      "status": 413,
+      "code": "too_large"
+    },
+    {
+      "name": "state.db is not SQLite",
+      "build": "V with state.db = text (digest and size corrected)",
+      "status": 400,
+      "code": "invalid_backup"
+    },
+    {
+      "name": "state.db with a models table",
+      "build": "V whose state.db also holds the table models",
+      "status": 400,
+      "code": "invalid_backup"
+    },
+    {
+      "name": "encrypted zip",
+      "build": "V stored with a password",
+      "status": 400,
+      "code": "invalid_backup"
+    },
+    {
+      "name": "201 themes",
+      "build": "V plus 201 listed theme files",
+      "status": 400,
+      "code": "invalid_backup"
+    }
+  ]
+}

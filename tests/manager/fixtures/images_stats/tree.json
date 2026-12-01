@@ -1,0 +1,99 @@
+{
+  "_source": "Written by hand. Every name, id, hash and URL is invented.",
+  "_how": "Create an empty temporary folder {T}. Folder provider: loras = [{L}], checkpoints = [{C}], diffusion_models = [{D}], embeddings = [{E}], with {L} = {T}/loras, {C} = {T}/checkpoints, {D} = {T}/diffusion_models, {E} = {T}/embeddings. {X} = {T}/examples is the example images root. Create every entry of `files` below the folder named by its `in`: `size` bytes of zeros, or the UTF-8 JSON text of `json` (2 spaces, keys in the order given), or `text`, or `media` (see `media_kinds`). Create every folder of `dirs`. Then save the setting example_images_path = {X} (it must be accepted: the root is dedicated), keep `enable_other_models` false, and run the first scan. A test that needs the group `duplicate` adds the entries of `optional.duplicate` before the scan. Placeholders in every fixture of this folder: {T} {L} {C} {D} {E} {X} as absolute paths with forward slashes; {a64} = 64 times the character `a`, likewise {b64} {c64} {d64} {e64} {f64} {164} {264} {964}; {A64} = 64 times `A`; <id8> = any 8 characters of 0-9a-f (the same value inside one case once it was returned); <text> = any non-empty string; <number> = any JSON number >= 0. Bodies are compared key by key; extra keys are allowed unless a fixture says `exact`. Every 200 answer also carries success: true unless the fixture shows success: false.",
+  "media_kinds": {
+    "jpeg": "a JPEG written by Pillow: RGB, one colour, `w` x `h` pixels (default 8 x 8)",
+    "png": "a PNG written by Pillow, same parameters",
+    "webp": "a still WebP written by Pillow, same parameters",
+    "mp4": "the 24 bytes 00 00 00 18 66 74 79 70 69 73 6F 6D 00 00 00 00 69 73 6F 6D 6D 70 34 31 followed by `pad` zero bytes (default 0)",
+    "webm": "the 4 bytes 1A 45 DF A3 followed by 12 zero bytes",
+    "html": "the text <!doctype html><html><body>blocked</body></html>",
+    "text": "the text given in `text`"
+  },
+  "clock": "Fake clock; the local day of every case is 2026-11-30 unless the case sets `now`.",
+  "files": [
+    { "in": "{L}", "path": "alpha.safetensors", "size": 1000 },
+    { "in": "{L}", "path": "alpha.metadata.json", "json": {
+        "file_name": "alpha", "model_name": "Alpha Style", "base_model": "SDXL 1.0", "size": 1000,
+        "sha256": "{a64}", "tags": ["style", "anime"], "from_civitai": true, "x_custom": "keep me",
+        "civitai": {
+          "id": 2001, "modelId": 1001, "name": "v1", "model": { "name": "Alpha Style", "type": "LORA" },
+          "images": [
+            { "url": "https://image.civitai.com/tok/11111111-1111-4111-8111-111111111111/original=true/101.jpeg", "nsfwLevel": 1, "type": "image", "width": 832, "height": 1216, "meta": { "prompt": "a fennec girl with a big fluffy tail" } },
+            { "url": "https://image.civitai.com/tok/22222222-2222-4222-8222-222222222222/original=true/102.jpeg", "nsfwLevel": 8, "type": "image", "width": 1536, "height": 2048, "meta": null },
+            { "url": "https://image.civitai.com/tok/33333333-3333-4333-8333-333333333333/original=true/103.mp4", "nsfwLevel": 2, "type": "video", "width": 720, "height": 1280 }
+          ],
+          "customImages": [
+            { "id": "abc12345", "url": "", "nsfwLevel": 0, "width": 4, "height": 2, "type": "image", "meta": null, "hasMeta": false, "hasPositivePrompt": false }
+          ]
+        } } },
+    { "in": "{L}", "path": "styles/beta.safetensors", "size": 3000 },
+    { "in": "{L}", "path": "styles/beta.metadata.json", "json": {
+        "model_name": "Beta LoCon", "base_model": "Pony", "size": 3000, "sha256": "{b64}", "tags": ["style"],
+        "civitai": { "id": 2002, "modelId": 1002, "model": { "name": "Beta LoCon", "type": "LoCon" },
+          "images": [ { "url": "https://image.civitai.com/tok/44444444-4444-4444-8444-444444444444/original=true/104.jpeg", "nsfwLevel": 1, "type": "image", "width": 512, "height": 512 } ] } } },
+    { "in": "{L}", "path": "gamma.safetensors", "size": 2000 },
+    { "in": "{L}", "path": "gamma.metadata.json", "json": { "size": 2000, "sha256": "{c64}" } },
+    { "in": "{L}", "path": "hidden.safetensors", "size": 500 },
+    { "in": "{L}", "path": "hidden.metadata.json", "json": {
+        "model_name": "Hidden", "base_model": "SDXL 1.0", "size": 500, "sha256": "{d64}", "tags": ["secret"], "exclude": true,
+        "civitai": { "id": 2004, "modelId": 1004,
+          "images": [ { "url": "https://image.civitai.com/tok/55555555-5555-4555-8555-555555555555/original=true/105.jpeg", "nsfwLevel": 1, "type": "image", "width": 512, "height": 512 } ] } } },
+    { "in": "{L}", "path": "mature.safetensors", "size": 700 },
+    { "in": "{L}", "path": "mature.metadata.json", "json": {
+        "model_name": "Mature Mix", "base_model": "sdxl 1.0", "size": 700, "sha256": "{e64}", "tags": ["Style"], "preview_nsfw_level": 8,
+        "civitai": { "id": 2005, "modelId": 1005,
+          "images": [ { "url": "https://image.civitai.com/tok/66666666-6666-4666-8666-666666666666/original=true/106.jpeg", "nsfwLevel": 16, "type": "image" } ] } } },
+    { "in": "{L}", "path": "nohash.safetensors", "size": 400 },
+    { "in": "{L}", "path": "nohash.metadata.json", "json": {
+        "model_name": "No Hash", "base_model": "Pony",
+        "civitai": { "id": 2006, "modelId": 1006,
+          "images": [ { "url": "https://image.civitai.com/tok/99999999-9999-4999-8999-999999999999/original=true/107.jpeg", "nsfwLevel": 1, "type": "image", "width": 512, "height": 512 } ] } } },
+    { "in": "{C}", "path": "realism.safetensors", "size": 9000 },
+    { "in": "{C}", "path": "realism.metadata.json", "json": {
+        "model_name": "Realism XL", "base_model": "SDXL 1.0", "size": 9000, "sha256": "{f64}", "tags": ["realistic"],
+        "civitai": { "id": 3001, "modelId": 1501, "model": { "name": "Realism XL", "type": "Checkpoint" },
+          "images": [
+            { "url": "https://image.civitai.com/tok/77777777-7777-4777-8777-777777777777/original=true/108.jpeg", "nsfwLevel": 1, "type": "image", "width": 1024, "height": 1024 },
+            { "url": "https://image.civitai.com/tok/88888888-8888-4888-8888-888888888888/original=true/109.jpeg", "nsfwLevel": 2, "type": "image", "width": 768, "height": 1024 }
+          ] } } },
+    { "in": "{D}", "path": "flux_dev.safetensors", "size": 12000 },
+    { "in": "{D}", "path": "flux_dev.metadata.json", "json": { "model_name": "Flux Dev", "base_model": "Flux.1 D", "size": 12000, "sha256": "{164}" } },
+    { "in": "{E}", "path": "neg.pt", "size": 50 },
+    { "in": "{E}", "path": "neg.metadata.json", "json": { "model_name": "Negative", "base_model": "SD 1.5", "size": 50, "sha256": "{264}", "tags": ["negative", "style"] } },
+
+    { "in": "{X}", "path": "{a64}/image_0.jpeg", "media": "jpeg" },
+    { "in": "{X}", "path": "{a64}/image_2.mp4", "media": "mp4" },
+    { "in": "{X}", "path": "{a64}/image_10.jpeg", "media": "jpeg" },
+    { "in": "{X}", "path": "{a64}/custom_abc12345.png", "media": "png", "w": 4, "h": 2 },
+    { "in": "{X}", "path": "{a64}/notes.txt", "text": "not an example image" },
+    { "in": "{X}", "path": "{a64}/.lm-examples-complete", "text": "left by an earlier program; ignored" },
+    { "in": "{X}", "path": "{964}/image_0.jpeg", "media": "jpeg" },
+    { "in": "{X}", "path": ".download_progress.json", "text": "{}" }
+  ],
+  "dirs": [ { "in": "{X}", "path": "{b64}" } ],
+  "optional": {
+    "duplicate": [
+      { "in": "{L}", "path": "copies/alpha_copy.safetensors", "size": 1000 },
+      { "in": "{L}", "path": "copies/alpha_copy.metadata.json", "json": {
+          "model_name": "Alpha Copy", "base_model": "SDXL 1.0", "size": 1000, "sha256": "{a64}",
+          "civitai": { "id": 2001, "modelId": 1001,
+            "images": [
+              { "url": "https://image.civitai.com/tok/11111111-1111-4111-8111-111111111111/original=true/101.jpeg", "nsfwLevel": 1, "type": "image", "width": 832, "height": 1216 },
+              { "url": "https://image.civitai.com/tok/aaaaaaaa-0000-4000-8000-000000000000/original=true/199.jpeg", "nsfwLevel": 1, "type": "image" }
+            ] } } }
+    ]
+  },
+  "models": {
+    "_note": "What the cache holds after the scan; `listed` = part of the statistics population with show_only_sfw false.",
+    "alpha": { "library": "loras", "file_path": "{L}/alpha.safetensors", "folder": "", "name": "Alpha Style", "base_model": "SDXL 1.0", "file_size": 1000, "sha256": "{a64}", "sub_type": "lora", "listed": true },
+    "beta": { "library": "loras", "file_path": "{L}/styles/beta.safetensors", "folder": "styles", "name": "Beta LoCon", "base_model": "Pony", "file_size": 3000, "sha256": "{b64}", "sub_type": "locon", "listed": true },
+    "gamma": { "library": "loras", "file_path": "{L}/gamma.safetensors", "folder": "", "name": "gamma", "base_model": "", "file_size": 2000, "sha256": "{c64}", "sub_type": "lora", "listed": true },
+    "hidden": { "library": "loras", "file_path": "{L}/hidden.safetensors", "folder": "", "name": "Hidden", "base_model": "SDXL 1.0", "file_size": 500, "sha256": "{d64}", "sub_type": "lora", "listed": false },
+    "mature": { "library": "loras", "file_path": "{L}/mature.safetensors", "folder": "", "name": "Mature Mix", "base_model": "sdxl 1.0", "file_size": 700, "sha256": "{e64}", "sub_type": "lora", "listed": true, "listed_when_sfw_only": false },
+    "nohash": { "library": "loras", "file_path": "{L}/nohash.safetensors", "folder": "", "name": "No Hash", "base_model": "Pony", "file_size": 400, "sha256": "", "sub_type": "lora", "listed": true },
+    "realism": { "library": "checkpoints", "file_path": "{C}/realism.safetensors", "folder": "", "name": "Realism XL", "base_model": "SDXL 1.0", "file_size": 9000, "sha256": "{f64}", "sub_type": "checkpoint", "listed": true },
+    "flux_dev": { "library": "checkpoints", "file_path": "{D}/flux_dev.safetensors", "folder": "", "name": "Flux Dev", "base_model": "Flux.1 D", "file_size": 12000, "sha256": "{164}", "sub_type": "diffusion_model", "listed": true },
+    "neg": { "library": "embeddings", "file_path": "{E}/neg.pt", "folder": "", "name": "Negative", "base_model": "SD 1.5", "file_size": 50, "sha256": "{264}", "sub_type": "embedding", "listed": true }
+  }
+}

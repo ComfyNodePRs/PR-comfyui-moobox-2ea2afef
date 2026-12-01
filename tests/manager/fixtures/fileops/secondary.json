@@ -1,0 +1,273 @@
+{
+  "_source": "Secondary operations for the tree of fileops_tree.json. Shapes: ui/src/api/types.ts; requests: ui/src/api/endpoints.ts; the grouping the UI applies to an organize answer is ui/src/utils/modelActions.ts (tested in ui/tests/modelActions.test.ts) and to a template answer ui/src/utils/modelTools.ts (ui/tests/modelTools.test.ts). The placeholder list is the one the Settings page documents (ui/src/i18n/b2bMessages.ts).",
+  "_how": "Same conventions as operations_sequence.json; each block starts from a fresh tree after the first scan with the `settings` it names. {Z1000} = SHA-256 of 1000 zero bytes (fileops_tree.json, sha256_of_zero_files). `message` fields are any non-empty sentence and are left out below.",
+  "duplicates": [
+    {
+      "step": 1,
+      "request": "GET /api/lm/loras/find-duplicates",
+      "status": 200,
+      "response_subset": { "success": true, "count": 1 },
+      "groups": [{ "hash": "{A64}", "file_paths": ["{L}/alpha.safetensors", "{L}/chars/alpha.safetensors"] }],
+      "_note": "Each member is a full list item. gamma, alone with its hash, and the models without a hash are in no group. Order inside the group: equal stems, then by path."
+    },
+    {
+      "step": 2,
+      "request": "POST /api/lm/loras/verify-duplicates",
+      "body": { "file_paths": ["{L}/alpha.safetensors", "{L}/chars/alpha.safetensors"] },
+      "status": 200,
+      "response": {
+        "success": true,
+        "verified_as_duplicates": false,
+        "mismatched_files": ["{L}/alpha.safetensors", "{L}/chars/alpha.safetensors"],
+        "new_hash_map": { "{L}/alpha.safetensors": "{Z1000}", "{L}/chars/alpha.safetensors": "{Z1000}" }
+      },
+      "sidecar": { "path": "{L}/alpha.metadata.json", "subset": { "sha256": "{Z1000}", "hash_status": "completed", "x_custom": { "keep": 1 } } },
+      "disk": { "unchanged": ["{L}/alpha.safetensors", "{L}/chars/alpha.safetensors"] },
+      "_note": "Both stored hashes were wrong (the files hold zeros), so both are corrected."
+    },
+    {
+      "step": 3,
+      "request": "POST /api/lm/loras/verify-duplicates",
+      "body": { "file_paths": ["{L}/alpha.safetensors", "{L}/chars/alpha.safetensors"] },
+      "status": 200,
+      "response": { "success": true, "verified_as_duplicates": true, "mismatched_files": [], "new_hash_map": {} }
+    },
+    { "step": 4, "request": "GET /api/lm/loras/find-duplicates", "status": 200, "groups": [{ "hash": "{Z1000}", "file_paths": ["{L}/alpha.safetensors", "{L}/chars/alpha.safetensors"] }] },
+    { "step": 5, "request": "POST /api/lm/loras/verify-duplicates", "body": { "file_paths": ["{L}/beta.safetensors"] }, "status": 200, "response_subset": { "verified_as_duplicates": false }, "_note": "One file is never a verified duplicate; beta had no stored hash, so it is reported in mismatched_files with its computed hash." },
+    { "step": 6, "request": "POST /api/lm/loras/verify-duplicates", "body": { "file_paths": ["{O}/secret.txt"] }, "status": 400, "response_subset": { "code": "outside_roots" } },
+    { "step": 7, "request": "POST /api/lm/loras/verify-duplicates", "body": { "file_paths": [] }, "status": 400, "response_subset": { "code": "invalid_parameter" } }
+  ],
+  "filename_conflicts": [
+    {
+      "step": 1,
+      "request": "GET /api/lm/loras/find-filename-conflicts",
+      "status": 200,
+      "response_subset": { "success": true, "count": 1 },
+      "groups": [{ "filename": "alpha", "file_paths": ["{L}/alpha.safetensors", "{L}/chars/alpha.safetensors"] }],
+      "_note": "alpha.v2 has another stem; the excluded eps is not considered."
+    },
+    { "step": 2, "settings": { "lora_syntax_format": "full" } },
+    { "step": 3, "request": "GET /api/lm/loras/find-filename-conflicts", "status": 200, "response": { "success": true, "conflicts": [], "count": 0 } }
+  ],
+  "auto_organize": {
+    "settings": { "download_path_templates": { "lora": "{base_model}", "checkpoint": "{base_model}/{first_tag}", "embedding": "{base_model}/{first_tag}", "workflow": "" } },
+    "steps": [
+      { "step": 1, "request": "GET /api/lm/loras/auto-organize", "status": 400, "response_subset": { "code": "invalid_parameter" } },
+      { "step": 2, "request": "GET /api/lm/loras/auto-organize?dry_run=false", "status": 400, "response_subset": { "code": "invalid_parameter" } },
+      { "step": 3, "request": "GET /api/lm/loras/auto-organize?dry_run=true", "headers": { "Sec-Fetch-Site": "cross-site" }, "status": 403, "response_subset": { "code": "csrf_blocked" } },
+      { "step": 4, "request": "GET /api/lm/loras/auto-organize-progress", "status": 404, "response": { "success": false, "error": "No auto-organize operation in progress", "code": "not_found" } },
+      { "step": 5, "snapshot": "fresh" },
+      {
+        "step": 6,
+        "request": "GET /api/lm/loras/auto-organize?dry_run=true",
+        "status": 200,
+        "response": {
+          "success": true,
+          "dry_run": true,
+          "message": "<text>",
+          "summary": { "total": 6, "success": 2, "skipped": 3, "failures": 1, "organization_type": "structured", "path_template": "{base_model}", "operation_type": "dry_run" },
+          "planned_moves": [
+            { "model": "Alpha Style", "from": "{L}/alpha.safetensors", "to": "{L}/SDXL 1.0/alpha.safetensors", "status": "planned_move", "reason": "path_template" },
+            { "model": "Gamma", "from": "{L}/chars/gamma.safetensors", "to": "{L}/Pony/gamma.safetensors", "status": "planned_move", "reason": "path_template" }
+          ],
+          "results": [
+            { "model": "alpha.v2", "success": false, "status": "skipped", "reason": "missing_metadata", "from": "{L}/alpha.v2.safetensors" },
+            { "model": "beta", "success": false, "status": "skipped", "reason": "missing_metadata", "from": "{L}/beta.safetensors" },
+            { "model": "Alpha Copy", "success": false, "status": "issue", "reason": "planned_collision", "from": "{L}/chars/alpha.safetensors", "to": "{L}/SDXL 1.0/alpha.safetensors" },
+            { "model": "delta", "success": false, "status": "skipped", "reason": "missing_metadata", "from": "{L}/styles/delta.pt" }
+          ],
+          "results_truncated": false,
+          "plan": [
+            { "op": "move", "source": "{L}/alpha.safetensors", "target": "{L}/SDXL 1.0/alpha.safetensors", "status": "ok", "reason": "path_template", "model": "Alpha Style" },
+            { "op": "move", "source": "{L}/alpha.v2.safetensors", "target": null, "status": "skip", "reason": "missing_metadata", "model": "alpha.v2" },
+            { "op": "move", "source": "{L}/beta.safetensors", "target": null, "status": "skip", "reason": "missing_metadata", "model": "beta" },
+            { "op": "move", "source": "{L}/chars/alpha.safetensors", "target": "{L}/SDXL 1.0/alpha.safetensors", "status": "error", "reason": "planned_collision", "model": "Alpha Copy" },
+            { "op": "move", "source": "{L}/chars/gamma.safetensors", "target": "{L}/Pony/gamma.safetensors", "status": "ok", "reason": "path_template", "model": "Gamma" },
+            { "op": "move", "source": "{L}/styles/delta.pt", "target": null, "status": "skip", "reason": "missing_metadata", "model": "delta" }
+          ]
+        },
+        "equals_snapshot": "fresh",
+        "_note": "Models are handled in the order of their paths (natural key of the library-relative path). The excluded styles/eps is not part of total."
+      },
+      {
+        "step": 7,
+        "request": "POST /api/lm/loras/auto-organize",
+        "body": {},
+        "status": 200,
+        "response": {
+          "success": true,
+          "dry_run": false,
+          "message": "<text>",
+          "summary": { "total": 6, "success": 2, "skipped": 3, "failures": 1, "organization_type": "structured", "path_template": "{base_model}", "operation_type": "organize", "cleaned_dirs": { "{L}": 2 } },
+          "results": [
+            { "model": "alpha.v2", "success": false, "status": "skipped", "reason": "missing_metadata", "from": "{L}/alpha.v2.safetensors" },
+            { "model": "beta", "success": false, "status": "skipped", "reason": "missing_metadata", "from": "{L}/beta.safetensors" },
+            { "model": "Alpha Copy", "success": false, "status": "issue", "reason": "planned_collision", "from": "{L}/chars/alpha.safetensors", "to": "{L}/SDXL 1.0/alpha.safetensors" },
+            { "model": "delta", "success": false, "status": "skipped", "reason": "missing_metadata", "from": "{L}/styles/delta.pt" }
+          ],
+          "results_truncated": false
+        },
+        "disk": {
+          "present": [
+            "{L}/SDXL 1.0/alpha.safetensors",
+            "{L}/SDXL 1.0/alpha.metadata.json",
+            "{L}/SDXL 1.0/alpha.preview.png",
+            "{L}/SDXL 1.0/alpha.webp",
+            "{L}/SDXL 1.0/alpha.civitai.info",
+            "{L}/SDXL 1.0/alpha.txt",
+            "{L}/Pony/gamma.safetensors",
+            "{L}/Pony/gamma.metadata.json",
+            "{L}/Pony/gamma.jpeg",
+            "{L}/chars/alpha.safetensors",
+            "{L}/leftovers/readme.txt",
+            "{L}/styles/gamma.metadata.json"
+          ],
+          "absent": ["{L}/empty", "{L}/leftovers/sub", "{L}/alpha.safetensors", "{L}/chars/gamma.safetensors"],
+          "unchanged": ["{L}/alpha.v2.safetensors", "{L}/alpha.v2.jpeg", "{L}/beta.safetensors", "{O}/secret.txt"]
+        },
+        "_note": "cleaned_dirs: the two folders that were empty ({L}/empty and {L}/leftovers/sub); chars and leftovers still hold a file."
+      },
+      { "step": 8, "request": "GET /api/lm/loras/auto-organize-progress", "status": 200, "response_subset": { "progress": { "status": "completed", "total": 6, "processed": 6, "success": 2, "failures": 1, "skipped": 3, "operation_type": "organize" } }, "_note": "Readable for 60 seconds after the end; 404 after the clock moved +61." },
+      { "step": 9, "request": "GET /api/lm/loras/auto-organize?dry_run=true", "status": 200, "response_subset": { "summary": { "total": 6, "success": 0, "skipped": 5, "failures": 1 }, "planned_moves": [] }, "_note": "alpha and gamma now answer skipped / already_organized." },
+      { "step": 10, "request": "GET /api/lm/loras/scan", "status": 200, "response_subset": { "added": 0, "removed": 0, "updated": 0 } },
+      { "step": 11, "request": "GET /api/lm/other/auto-organize?dry_run=true", "status": 400, "response_subset": { "code": "unsupported" } }
+    ],
+    "while_running": {
+      "_note": "Hold a run of POST loras/auto-organize at a test hook after its first model.",
+      "checks": [
+        { "request": "GET /api/lm/loras/auto-organize-progress", "status": 200, "response_subset": { "progress": { "status": "processing", "total": 6, "operation_type": "organize" } } },
+        { "request": "POST /api/lm/loras/auto-organize", "body": {}, "status": 409, "response_subset": { "code": "busy" } },
+        { "request": "POST /api/lm/loras/apply-filename-template", "body": { "dry_run": false, "file_paths": ["{L}/beta.safetensors"] }, "status": 409, "response_subset": { "code": "busy" } },
+        { "request": "GET /api/lm/health-check", "status": 200 }
+      ]
+    },
+    "flat": {
+      "settings": { "download_path_templates": { "lora": "", "checkpoint": "", "embedding": "", "workflow": "" } },
+      "request": "GET /api/lm/loras/auto-organize?dry_run=true",
+      "status": 200,
+      "response_subset": {
+        "summary": { "total": 6, "success": 2, "skipped": 3, "failures": 1, "organization_type": "flat", "path_template": "" },
+        "planned_moves": [
+          { "model": "Gamma", "from": "{L}/chars/gamma.safetensors", "to": "{L}/gamma.safetensors", "status": "planned_move", "reason": "flat_structure" },
+          { "model": "delta", "from": "{L}/styles/delta.pt", "to": "{L}/delta.pt", "status": "planned_move", "reason": "flat_structure" }
+        ],
+        "results": [
+          { "model": "Alpha Style", "success": false, "status": "skipped", "reason": "already_organized", "from": "{L}/alpha.safetensors" },
+          { "model": "alpha.v2", "success": false, "status": "skipped", "reason": "already_organized", "from": "{L}/alpha.v2.safetensors" },
+          { "model": "beta", "success": false, "status": "skipped", "reason": "already_organized", "from": "{L}/beta.safetensors" },
+          { "model": "Alpha Copy", "success": false, "status": "issue", "reason": "target_exists", "from": "{L}/chars/alpha.safetensors", "to": "{L}/alpha.safetensors" }
+        ]
+      },
+      "_note": "An empty template has no placeholder, so no model is skipped for missing metadata. File names never change in auto-organize: a taken name is an issue, not a rename."
+    },
+    "exclusions": {
+      "settings": { "download_path_templates": { "lora": "{base_model}", "checkpoint": "", "embedding": "", "workflow": "" }, "auto_organize_exclusions": ["chars/*"] },
+      "request": "GET /api/lm/loras/auto-organize?dry_run=true",
+      "status": 200,
+      "response_subset": { "summary": { "total": 4, "success": 1, "skipped": 3, "failures": 0 } },
+      "_note": "chars/alpha and chars/gamma are left out entirely."
+    }
+  },
+  "template_values": {
+    "_note": "Folder template results per model with the given settings. `null` = unfillable.",
+    "cases": [
+      { "template": "{base_model}/{first_tag}", "settings": {}, "model": "{L}/alpha.safetensors", "folder": "SDXL 1.0/style" },
+      { "template": "{base_model}/{first_tag}", "settings": {}, "model": "{L}/chars/alpha.safetensors", "folder": null, "_note": "no tag" },
+      { "template": "{base_model}/{first_tag}", "settings": { "unsorted_fallback_enabled": true, "unsorted_fallback_folder": "unsorted" }, "model": "{L}/chars/alpha.safetensors", "folder": "SDXL 1.0/unsorted" },
+      { "template": "{base_model}/{first_tag}", "settings": { "priority_tags": { "lora": "people(character|characters), style" } }, "model": "{L}/chars/gamma.safetensors", "folder": "Pony/people", "_note": "the alias `character` maps to the entry's tag" },
+      { "template": "{base_model}/{first_tag}", "settings": { "priority_tags": { "lora": "concept" } }, "model": "{L}/chars/gamma.safetensors", "folder": "Pony/character", "_note": "no priority match, fallback off: the model's first tag" },
+      { "template": "{base_model}", "settings": { "base_model_path_mappings": { "SDXL 1.0": "sdxl" } }, "model": "{L}/alpha.safetensors", "folder": "sdxl" },
+      { "template": "{author}/{model_name}/{version_name}", "settings": {}, "model": "{L}/chars/gamma.safetensors", "folder": "maker_two/Gamma/v2" },
+      { "template": "{author}", "settings": {}, "model": "{L}/alpha.safetensors", "folder": null },
+      { "template": "{nonsense}", "settings": {}, "model": "{L}/alpha.safetensors", "folder": null },
+      { "template": "{model_name}", "settings": {}, "model": "a model whose model_name is `A/B: C?`", "folder": "A_B_ C_" }
+    ]
+  },
+  "filename_template": {
+    "settings": { "download_filename_templates": { "lora": "{base_model}-{original_name}-{hash_short}", "checkpoint": "", "embedding": "" } },
+    "steps": [
+      { "step": 1, "request": "POST /api/lm/loras/apply-filename-template", "body": { "dry_run": true }, "status": 400, "response_subset": { "code": "invalid_parameter" } },
+      { "step": 2, "request": "POST /api/lm/loras/apply-filename-template", "body": { "file_paths": ["{L}/alpha.safetensors"] }, "status": 400, "response_subset": { "code": "invalid_parameter" }, "_note": "dry_run is required" },
+      { "step": 3, "request": "GET /api/lm/loras/apply-filename-template?dry_run=true", "status_in": [404, 405] },
+      { "step": 4, "snapshot": "fresh" },
+      {
+        "step": 5,
+        "request": "POST /api/lm/loras/apply-filename-template",
+        "body": { "dry_run": true, "file_paths": ["{L}/alpha.safetensors", "{L}/beta.safetensors"], "folder_paths": ["{L}/chars"] },
+        "status": 200,
+        "response": {
+          "success": true,
+          "dry_run": true,
+          "message": "<text>",
+          "summary": { "total": 4, "success": 3, "skipped": 1, "failures": 0, "path_template": "{base_model}-{original_name}-{hash_short}", "operation_type": "dry_run" },
+          "planned_moves": [
+            { "model": "Alpha Style", "from": "{L}/alpha.safetensors", "to": "{L}/SDXL 1.0-alpha-aaaaaaaaaa.safetensors" },
+            { "model": "Alpha Copy", "from": "{L}/chars/alpha.safetensors", "to": "{L}/chars/SDXL 1.0-alpha-aaaaaaaaaa.safetensors" },
+            { "model": "Gamma", "from": "{L}/chars/gamma.safetensors", "to": "{L}/chars/Pony-gamma-cccccccccc.safetensors" }
+          ],
+          "results": [{ "model": "beta", "success": false, "status": "skipped", "reason": "missing_metadata", "from": "{L}/beta.safetensors" }],
+          "results_truncated": false,
+          "plan": [
+            { "op": "rename", "source": "{L}/alpha.safetensors", "target": "{L}/SDXL 1.0-alpha-aaaaaaaaaa.safetensors", "status": "ok", "reason": null, "model": "Alpha Style" },
+            { "op": "rename", "source": "{L}/beta.safetensors", "target": null, "status": "skip", "reason": "missing_metadata", "model": "beta" },
+            { "op": "rename", "source": "{L}/chars/alpha.safetensors", "target": "{L}/chars/SDXL 1.0-alpha-aaaaaaaaaa.safetensors", "status": "ok", "reason": null, "model": "Alpha Copy" },
+            { "op": "rename", "source": "{L}/chars/gamma.safetensors", "target": "{L}/chars/Pony-gamma-cccccccccc.safetensors", "status": "ok", "reason": null, "model": "Gamma" }
+          ]
+        },
+        "equals_snapshot": "fresh",
+        "_note": "Scope order: file_paths as sent, then the models of each folder by path; a model named twice is handled once. The two alpha files get the same new name in different directories, which is no collision."
+      },
+      {
+        "step": 6,
+        "request": "POST /api/lm/loras/apply-filename-template",
+        "body": { "dry_run": false, "file_paths": ["{L}/alpha.safetensors", "{L}/beta.safetensors"], "folder_paths": ["{L}/chars"] },
+        "status": 200,
+        "response": {
+          "success": true,
+          "dry_run": false,
+          "message": "<text>",
+          "summary": { "total": 4, "success": 3, "skipped": 1, "failures": 0, "path_template": "{base_model}-{original_name}-{hash_short}", "operation_type": "template" },
+          "results": [{ "model": "beta", "success": false, "status": "skipped", "reason": "missing_metadata", "from": "{L}/beta.safetensors" }],
+          "results_truncated": false
+        },
+        "disk": {
+          "present": [
+            "{L}/SDXL 1.0-alpha-aaaaaaaaaa.safetensors",
+            "{L}/SDXL 1.0-alpha-aaaaaaaaaa.metadata.json",
+            "{L}/SDXL 1.0-alpha-aaaaaaaaaa.preview.png",
+            "{L}/SDXL 1.0-alpha-aaaaaaaaaa.webp",
+            "{L}/alpha.civitai.info",
+            "{L}/alpha.txt",
+            "{L}/chars/SDXL 1.0-alpha-aaaaaaaaaa.safetensors",
+            "{L}/chars/Pony-gamma-cccccccccc.safetensors",
+            "{L}/chars/Pony-gamma-cccccccccc.jpeg"
+          ],
+          "absent": ["{L}/alpha.safetensors", "{L}/chars/alpha.safetensors", "{L}/chars/gamma.safetensors"],
+          "unchanged": ["{L}/beta.safetensors", "{L}/alpha.v2.safetensors", "{L}/alpha.v2.jpeg"]
+        },
+        "sidecar": { "path": "{L}/SDXL 1.0-alpha-aaaaaaaaaa.metadata.json", "subset": { "file_name": "SDXL 1.0-alpha-aaaaaaaaaa", "original_file_name": "alpha", "x_custom": { "keep": 1 } } }
+      },
+      {
+        "step": 7,
+        "request": "POST /api/lm/loras/apply-filename-template",
+        "body": { "dry_run": true, "file_paths": ["{L}/SDXL 1.0-alpha-aaaaaaaaaa.safetensors"] },
+        "status": 200,
+        "response_subset": { "summary": { "total": 1, "success": 0, "skipped": 1, "failures": 0 }, "planned_moves": [] },
+        "_note": "{original_name} is now the sidecar's original_file_name (alpha), so the template gives the current name again: skipped / already_organized."
+      },
+      { "step": 8, "settings": { "download_filename_templates": { "lora": "", "checkpoint": "", "embedding": "" } } },
+      {
+        "step": 9,
+        "request": "POST /api/lm/loras/apply-filename-template",
+        "body": { "dry_run": true, "file_paths": ["{L}/SDXL 1.0-alpha-aaaaaaaaaa.safetensors", "{L}/beta.safetensors"] },
+        "status": 200,
+        "response_subset": {
+          "summary": { "total": 2, "success": 1, "skipped": 1, "failures": 0, "path_template": "" },
+          "planned_moves": [{ "model": "Alpha Style", "from": "{L}/SDXL 1.0-alpha-aaaaaaaaaa.safetensors", "to": "{L}/alpha.safetensors" }]
+        },
+        "_note": "An empty template reverts to original_file_name; beta has none and is skipped."
+      },
+      { "step": 10, "request": "POST /api/lm/other/apply-filename-template", "body": { "dry_run": true, "file_paths": ["x"] }, "status": 400, "response_subset": { "code": "unsupported" } }
+    ]
+  }
+}

@@ -1,0 +1,75 @@
+{
+  "_source": "Multipart field names and their order: ui/src/api/recipes.ts and ui/tests/recipes.test.ts; the metadata object: ui/src/utils/recipes.ts; answer keys: ui/README.md.",
+  "_how": "Library and recipes of recipes_tree.json. Every case is POST /api/lm/recipes/save as multipart/form-data with the header X-LM-Client: lm-ui. `parts` lists the parts in the order sent; `image` = {file: images/<file>} (sent with that file name) and `image_base64` = {file: ...} means the base64 text of that file; `metadata` and `tags` are sent as their JSON text unless `*_text` gives a literal. <id> = the recipe_id of the answer. `record` is the saved <id>.recipe.json compared by containment; `record_exact_keys` is the exact key set of the record in file order. `image` describes the saved <id>.webp as Pillow reads it. Steps of `sequence` run in order on one setup; the clock is injectable.",
+  "sequence": [
+    { "name": "upload: a WebP preview and the record in the recipes root", "clock": 1700040000,
+      "parts": [
+        { "image": { "file": "large_plain.jpg" } },
+        { "name": "  Harbour  " },
+        { "tags": ["a", "A", " b "] },
+        { "metadata": {
+            "base_model": "SDXL 1.0",
+            "loras": [
+              { "name": "Film Grain", "version": "v2", "file_name": "film_grain", "hash": "AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA", "weight": 0.8, "id": 111, "modelId": 11, "existsLocally": true, "inLibrary": true, "localPath": "C:/not/trusted.safetensors", "thumbnailUrl": "/api/lm/previews?path=x", "baseModel": "SDXL 1.0", "type": "lora" },
+              { "name": "ghost_v3", "version": "", "file_name": "ghost_v3", "hash": "0123456789ab", "weight": "1.2", "id": null, "modelId": null, "existsLocally": false, "localPath": null, "thumbnailUrl": "" },
+              "not an object"
+            ],
+            "gen_params": { "prompt": "a harbour at dawn", "steps": 25, "custom_key": "kept" },
+            "raw_metadata": { "parameters": "ignored for an upload: the file's own metadata is used" },
+            "diagnostics": { "channel": "upload" },
+            "checkpoint": { "type": "checkpoint", "name": "Base XL", "modelName": "Base XL", "version": "v1.0", "modelVersionName": "v1.0", "file_name": "base_xl", "hash": "c0c0c0c0c0c0c0c0c0c0c0c0c0c0c0c0c0c0c0c0c0c0c0c0c0c0c0c0c0c0c0c0", "id": 5, "modelVersionId": 5, "modelId": 50, "baseModel": "SDXL 1.0", "existsLocally": true, "localPath": "{C}/base_xl.safetensors", "thumbnailUrl": "" },
+            "source_path": "https://civitai.com/images/123",
+            "preview_nsfw_level": 2,
+            "image_url": "ignored"
+        } }
+      ],
+      "answer_exact": { "success": true, "recipe_id": "<uuid4, lower case>", "image_path": "{R}/<id>.webp", "json_path": "{R}/<id>.recipe.json", "matching_recipes": [] },
+      "image": { "format": "WEBP", "width": 480, "height": 320 },
+      "record_exact_keys": ["id", "file_path", "title", "modified", "created_date", "base_model", "loras", "checkpoint", "gen_params", "tags", "favorite", "fingerprint", "source_path", "preview_nsfw_level", "has_workflow"],
+      "record": {
+        "id": "<id>", "file_path": "{R}/<id>.webp", "title": "Harbour", "modified": 1700040000, "created_date": 1700040000, "base_model": "SDXL 1.0",
+        "loras": [
+          { "file_name": "film_grain", "hash": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa", "strength": 0.8, "modelVersionId": 111, "modelName": "Film Grain", "modelVersionName": "v2", "isDeleted": false, "hashInvalid": false, "exclude": false },
+          { "file_name": "ghost_v3", "hash": "0123456789ab", "strength": 1.2, "modelVersionId": 0, "modelName": "ghost_v3", "modelVersionName": "", "isDeleted": false, "hashInvalid": false, "exclude": false }
+        ],
+        "checkpoint": { "type": "checkpoint", "name": "Base XL", "version": "v1.0", "modelName": "Base XL", "modelVersionName": "v1.0", "hash": "c0c0c0c0c0c0c0c0c0c0c0c0c0c0c0c0c0c0c0c0c0c0c0c0c0c0c0c0c0c0c0c0", "file_name": "base_xl", "modelId": 50, "modelVersionId": 5, "baseModel": "SDXL 1.0" },
+        "gen_params": { "prompt": "a harbour at dawn", "steps": 25, "custom_key": "kept" },
+        "tags": ["a", "b"], "favorite": false, "source_path": "https://civitai.com/images/123", "preview_nsfw_level": 2, "has_workflow": false,
+        "fingerprint": "0123456789ab:1.20|aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa:0.80"
+      },
+      "record_lora_lacks_keys": ["existsLocally", "inLibrary", "localPath", "thumbnailUrl", "preview_url", "weight", "name", "version", "id", "modelId", "baseModel", "type"],
+      "record_checkpoint_lacks_keys": ["existsLocally", "inLibrary", "localPath", "thumbnailUrl", "id"],
+      "then": { "url": "recipes?page_size=1", "first_item": { "id": "<id>", "title": "Harbour", "folder": "", "width": 480, "height": 320, "loras": [{ "file_name": "film_grain", "inLibrary": true, "localPath": "{L}/film_grain.safetensors" }, { "file_name": "ghost_v3", "inLibrary": false }] } } },
+    { "name": "the same LoRAs and strengths again: the first recipe is reported", "clock": 1700040100,
+      "parts": [{ "image": { "file": "no_metadata.png" } }, { "name": "Harbour copy" }, { "tags": [] }, { "metadata": { "loras": [{ "file_name": "ghost_v3", "hash": "0123456789AB", "strength": 1.2 }, { "file_name": "film_grain", "hash": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa", "weight": 0.8 }] } }],
+      "answer": { "success": true, "matching_recipes": [{ "id": "<id of step 1>", "title": "Harbour", "file_url": "/api/lm/previews?path={Q:{R}/<id of step 1>.webp}&v={V}", "modified": 1700040000, "created_date": 1700040000, "lora_count": 2 }] },
+      "image": { "format": "WEBP", "width": 32, "height": 32 },
+      "record": { "base_model": "", "gen_params": {}, "checkpoint": null, "source_path": "", "preview_nsfw_level": 0 } },
+    { "name": "an uploaded image keeps its own generation text and workflow in the saved WebP", "parts": [{ "image": { "file": "comfy_graph.png" } }, { "name": "Castle" }, { "tags": [] }, { "metadata": { "loras": [] } }],
+      "answer": { "success": true }, "record": { "has_workflow": true },
+      "image": { "format": "WEBP", "width": 64, "height": 96, "exif": { "0x0110_starts_with": "prompt:{", "0x010F_starts_with": "workflow:{" } },
+      "then": { "url": "recipes?has_workflow=true", "contains_id": "<id>" } },
+    { "name": "a URL import: image_base64, and the texts of the analysis are embedded", "parts": [
+        { "image_base64": { "file": "recipe_r4.webp" } }, { "name": "From a URL" }, { "tags": ["web"] },
+        { "metadata": { "loras": [], "gen_params": { "prompt": "p" }, "raw_metadata": { "parameters": "p\nSteps: 5, Seed: 1" }, "workflow": { "nodes": [] }, "source_path": "https://civitai.com/images/123" } },
+        { "extension": ".webp" }],
+      "answer": { "success": true }, "record": { "has_workflow": true, "source_path": "https://civitai.com/images/123" },
+      "image": { "format": "WEBP", "width": 40, "height": 30, "exif": { "usercomment_text": "p\nSteps: 5, Seed: 1", "0x010F_starts_with": "workflow:{" } } }
+  ],
+  "errors": [
+    { "name": "no name", "parts": [{ "image": { "file": "no_metadata.png" } }, { "tags": [] }, { "metadata": {} }], "status": 400, "code": "invalid_parameter" },
+    { "name": "blank name", "parts": [{ "image": { "file": "no_metadata.png" } }, { "name": "   " }, { "tags": [] }, { "metadata": {} }], "status": 400, "code": "invalid_parameter" },
+    { "name": "no metadata", "parts": [{ "image": { "file": "no_metadata.png" } }, { "name": "x" }, { "tags": [] }], "status": 400, "code": "invalid_parameter" },
+    { "name": "metadata is not JSON", "parts": [{ "image": { "file": "no_metadata.png" } }, { "name": "x" }, { "tags": [] }, { "metadata_text": "{oops" }], "status": 400, "code": "invalid_parameter" },
+    { "name": "metadata is not an object", "parts": [{ "image": { "file": "no_metadata.png" } }, { "name": "x" }, { "tags": [] }, { "metadata_text": "[1]" }], "status": 400, "code": "invalid_parameter" },
+    { "name": "tags is not a list of text", "parts": [{ "image": { "file": "no_metadata.png" } }, { "name": "x" }, { "tags_text": "\"a,b\"" }, { "metadata": {} }], "status": 400, "code": "invalid_parameter" },
+    { "name": "no image", "parts": [{ "name": "x" }, { "tags": [] }, { "metadata": {} }], "status": 400, "code": "invalid_parameter" },
+    { "name": "image_base64 is not base64", "parts": [{ "image_base64_text": "@@@" }, { "name": "x" }, { "tags": [] }, { "metadata": {} }], "status": 400, "code": "invalid_parameter" },
+    { "name": "the image is not an image", "parts": [{ "image": { "text": "hello", "file_name": "a.png" } }, { "name": "x" }, { "tags": [] }, { "metadata": {} }], "status": 400, "code": "unsupported_media" },
+    { "name": "a video is not saved in this phase", "parts": [{ "image": { "hex": "000000186674797069736F6D", "pad": 64, "file_name": "a.mp4" } }, { "name": "x" }, { "tags": [] }, { "metadata": {} }], "status": 400, "code": "unsupported_media" },
+    { "name": "not multipart", "json_body": { "name": "x" }, "status": 400, "code": "invalid_parameter" },
+    { "name": "cross-site", "parts": [{ "image": { "file": "no_metadata.png" } }, { "name": "x" }, { "tags": [] }, { "metadata": {} }], "headers": { "Sec-Fetch-Site": "cross-site", "Origin": "https://evil.example" }, "no_client_header": true, "status": 403, "code": "csrf_blocked" },
+    { "name": "no recipes root (no LoRA root, recipes_path empty)", "setup": "no_root", "parts": [{ "image": { "file": "no_metadata.png" } }, { "name": "x" }, { "tags": [] }, { "metadata": {} }], "status": 409, "code": "no_recipes_root" }
+  ],
+  "after_every_error": "No file was created below {R} (compare a recursive listing) and the manager's temp folder is empty."
+}

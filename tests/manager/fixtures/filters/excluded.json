@@ -1,0 +1,196 @@
+{
+  "_source": "The URL of the third case is asserted by ui/tests/modelTools.test.ts; the paging keys are ui/src/api/types.ts.",
+  "_how": "Each case is GET /api/lm/<path> with `query`. `file_names` is the `file_name` of the answered items in order; every item has every key and `exclude: true`. The other keys of `answer` must equal the answer's keys; the answer has no `sections` key.",
+  "cases": [
+    {
+      "path": "loras/excluded",
+      "query": {},
+      "answer": {
+        "file_names": [
+          "hidden",
+          "zed"
+        ],
+        "total": 2,
+        "page": 1,
+        "page_size": 20,
+        "total_pages": 1
+      }
+    },
+    {
+      "path": "loras/excluded",
+      "query": {
+        "page": 1,
+        "page_size": 50,
+        "search": ""
+      },
+      "answer": {
+        "file_names": [
+          "hidden",
+          "zed"
+        ],
+        "total": 2,
+        "page": 1,
+        "page_size": 50,
+        "total_pages": 1
+      },
+      "_note": "ui/src/components/ExcludedDialog.vue on open"
+    },
+    {
+      "path": "loras/excluded",
+      "query": {
+        "page": 1,
+        "page_size": 50,
+        "search": "ZED"
+      },
+      "answer": {
+        "file_names": [
+          "zed"
+        ],
+        "total": 1,
+        "page": 1,
+        "page_size": 50,
+        "total_pages": 1
+      }
+    },
+    {
+      "path": "loras/excluded",
+      "query": {
+        "page": 2,
+        "page_size": 1
+      },
+      "answer": {
+        "file_names": [
+          "zed"
+        ],
+        "total": 2,
+        "page": 2,
+        "page_size": 1,
+        "total_pages": 2
+      }
+    },
+    {
+      "path": "loras/excluded",
+      "query": {
+        "page": 3,
+        "page_size": 1
+      },
+      "answer": {
+        "file_names": [],
+        "total": 2,
+        "page": 3,
+        "page_size": 1,
+        "total_pages": 2
+      },
+      "_note": "a page after the last: no items, real totals"
+    },
+    {
+      "path": "loras/excluded",
+      "query": {
+        "page_size": 500
+      },
+      "answer": {
+        "file_names": [
+          "hidden",
+          "zed"
+        ],
+        "total": 2,
+        "page": 1,
+        "page_size": 100,
+        "total_pages": 1
+      },
+      "_note": "page_size is clamped to 1..100"
+    },
+    {
+      "path": "loras/excluded",
+      "query": {
+        "sort_by": "name:desc"
+      },
+      "answer": {
+        "file_names": [
+          "zed",
+          "hidden"
+        ],
+        "total": 2,
+        "page": 1,
+        "page_size": 20,
+        "total_pages": 1
+      }
+    },
+    {
+      "path": "loras/excluded",
+      "query": {
+        "base_model": "no such",
+        "folder": "chars",
+        "health": "bogus",
+        "favorites_only": "true",
+        "section_by": "folder"
+      },
+      "answer": {
+        "file_names": [
+          "hidden",
+          "zed"
+        ],
+        "total": 2,
+        "page": 1,
+        "page_size": 20,
+        "total_pages": 1
+      },
+      "_note": "every other list parameter is ignored, also an invalid one"
+    },
+    {
+      "path": "loras/excluded",
+      "query": {},
+      "settings": {
+        "show_only_sfw": true
+      },
+      "answer": {
+        "file_names": [
+          "hidden",
+          "zed"
+        ],
+        "total": 2,
+        "page": 1,
+        "page_size": 20,
+        "total_pages": 1
+      },
+      "_note": "the SFW setting does not hide excluded models"
+    },
+    {
+      "path": "checkpoints/excluded",
+      "query": {},
+      "answer": {
+        "file_names": [],
+        "total": 0,
+        "page": 1,
+        "page_size": 20,
+        "total_pages": 0
+      }
+    }
+  ],
+  "errors": [
+    {
+      "path": "loras/excluded",
+      "query": {
+        "page": "0"
+      },
+      "status": 400,
+      "code": "invalid_parameter"
+    },
+    {
+      "path": "loras/excluded",
+      "query": {
+        "page_size": "x"
+      },
+      "status": 400,
+      "code": "invalid_parameter"
+    },
+    {
+      "path": "loras/excluded",
+      "query": {
+        "sort_by": "bogus"
+      },
+      "status": 400,
+      "code": "invalid_parameter"
+    }
+  ]
+}

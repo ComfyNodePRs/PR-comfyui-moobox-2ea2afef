@@ -1,0 +1,108 @@
+{
+  "_source": "Written by hand on the library of tree.json and the exchanges of image_host.json.",
+  "_how": "Each sequence starts from a fresh tree.json. `provider` lists the exchanges the fake transport answers, in order; any other request fails the test. `wait_end` = poll example-images-status (advancing the fake clock) until is_downloading is false. Models of the job, in order: alpha {a64}, mature {e64}, beta {b64}, realism {f64}; hidden (excluded), nohash (no hash), gamma, flux_dev and neg (no Civitai version id) are not part of it.",
+  "first_run": {
+    "start": {
+      "request": { "method": "POST", "path": "/api/lm/download-example-images", "json": { "optimize": true, "model_types": ["lora", "checkpoint", "embedding"] } },
+      "status": 200,
+      "body": { "success": true, "message": "Example image download started.", "is_downloading": true, "status": { "status": "running", "total": 4, "completed": 0, "errors": [], "last_error": "", "failed_count": 0, "retryable_count": 0, "optimize": true, "model_types": ["lora", "checkpoint", "embedding"] } }
+    },
+    "provider": [
+      "alpha_1_optimized",
+      "mature_0_optimized_404",
+      "beta_0_optimized",
+      "realism_0_optimized",
+      "realism_1_optimized_500", "realism_1_optimized_500", "realism_1_optimized_500"
+    ],
+    "_provider_note": "alpha: entries 0 and 2 have files, only entry 1 is requested. mature: 404 is permanent, one request. realism entry 1: three attempts, 1 s and 2 s apart.",
+    "wait_end": {
+      "request": { "method": "GET", "path": "/api/lm/example-images-status?compact=1" },
+      "status": 200,
+      "body": { "success": true, "is_downloading": false, "status": {
+        "status": "completed", "total": 4, "completed": 4, "current_model": "",
+        "errors": ["Mature Mix (eeeeeeee): image 0: HTTP 404", "Realism XL (ffffffff): image 1: HTTP 500"],
+        "last_error": "Realism XL (ffffffff): image 1: HTTP 500",
+        "start_time": "<number>", "end_time": "<number>", "elapsed_seconds": "<number>",
+        "failed_count": 2, "retryable_count": 1, "downloaded_files": 3,
+        "optimize": true, "model_types": ["lora", "checkpoint", "embedding"] } }
+    },
+    "files_after": {
+      "{X}/{a64}": ["custom_abc12345.png", "image_0.jpeg", "image_1.webp", "image_2.mp4", "image_10.jpeg", "notes.txt", ".lm-examples-complete"],
+      "{X}/{b64}": ["image_0.jpeg"],
+      "{X}/{f64}": ["image_0.jpeg"],
+      "{X}/{e64}": "absent: nothing was saved for mature, so no folder was created"
+    },
+    "sleep": "at least 3 s of fake sleep (the two retry waits); elapsed_seconds >= 3"
+  },
+  "second_run": {
+    "_note": "Run directly after first_run on the same server. alpha and beta are complete, mature's only image is a recorded permanent failure: no request for them. realism's entry 1 failed transiently and is tried again.",
+    "start": { "request": { "method": "POST", "path": "/api/lm/download-example-images", "json": { "optimize": true, "model_types": ["lora", "checkpoint", "embedding"] } }, "status": 200 },
+    "provider": ["realism_1_optimized"],
+    "wait_end": {
+      "request": { "method": "GET", "path": "/api/lm/example-images-status?compact=1" },
+      "status": 200,
+      "body": { "success": true, "is_downloading": false, "status": { "status": "completed", "total": 4, "completed": 4, "errors": [], "last_error": "", "failed_count": 0, "retryable_count": 0, "downloaded_files": 1 } }
+    },
+    "files_after": { "{X}/{f64}": ["image_0.jpeg", "image_1.jpeg"] }
+  },
+  "force_after_permanent_failure": {
+    "_note": "After first_run: force-download ignores the recorded failure of mature and asks again.",
+    "request": { "method": "POST", "path": "/api/lm/force-download-example-images", "json": { "model_hashes": ["{e64}"], "optimize": true, "model_types": ["lora"] } },
+    "provider": ["mature_0_optimized_404"],
+    "status": 200,
+    "body": { "success": true, "result": { "total": 1, "processed": 1, "successful": 0, "errors": ["Mature Mix (eeeeeeee): image 0: HTTP 404"] } }
+  },
+  "selection": {
+    "_note": "Which models a job takes. `total` of the status right after the start.",
+    "cases": [
+      { "json": {}, "total": 4, "_note": "defaults: optimize from the setting, the three type words" },
+      { "json": { "model_types": ["checkpoint"] }, "total": 1 },
+      { "json": { "model_types": ["embedding"] }, "total": 0, "status_after": "completed", "is_downloading": false },
+      { "json": { "model_types": ["lora"] }, "with": "duplicate", "total": 3, "_note": "alpha and its copy share one hash: one model" },
+      { "json": { "model_types": ["lora"] }, "settings": { "show_only_sfw": true }, "total": 2, "_note": "mature is not listed" },
+      { "json": { "model_types": ["lora", "banana"] }, "status": 400, "code": "invalid_parameter" },
+      { "json": { "model_types": [] }, "status": 400, "code": "invalid_parameter" },
+      { "json": { "optimize": "yes" }, "status": 400, "code": "invalid_parameter" }
+    ]
+  },
+  "controls": {
+    "_note": "The first exchange is held by gate G1, the second by gate G2.",
+    "provider": [ { "exchange": "alpha_1_optimized", "gate": "G1" }, { "exchange": "mature_0_optimized_404", "gate": "G2" } ],
+    "steps": [
+      { "do": "POST /api/lm/pause-example-images", "status": 400, "body": { "success": false, "code": "not_running", "error_code": "not_running", "error": "Nothing is downloading." } },
+      { "do": "POST /api/lm/resume-example-images", "status": 400, "body": { "success": false, "code": "not_running" } },
+      { "do": "POST /api/lm/stop-example-images", "status": 400, "body": { "success": false, "code": "not_running" } },
+      { "do": "POST /api/lm/download-example-images {\"optimize\": true}", "status": 200, "body": { "is_downloading": true, "status": { "status": "running", "total": 4, "completed": 0 } } },
+      { "do": "POST /api/lm/download-example-images {\"optimize\": true}", "status": 409, "body": { "success": false, "code": "busy", "error_code": "busy" } },
+      { "do": "GET /api/lm/example-images-status?compact=1", "status": 200, "body": { "is_downloading": true, "status": { "status": "running", "completed": 0, "current_model": "Alpha Style (aaaaaaaa)" } } },
+      { "do": "POST /api/lm/pause-example-images", "status": 200, "body": { "success": true, "message": "Paused.", "is_downloading": true, "status": { "status": "paused" } } },
+      { "do": "release G1, advance the fake clock 60 s", "expect": "the transfer in flight finished: {X}/{a64}/image_1.webp exists; the transport saw exactly 1 request" },
+      { "do": "GET /api/lm/example-images-status?compact=1", "status": 200, "body": { "is_downloading": true, "status": { "status": "paused", "completed": 1, "downloaded_files": 1 } } },
+      { "do": "POST /api/lm/pause-example-images", "status": 200, "body": { "status": { "status": "paused" } } },
+      { "do": "POST /api/lm/resume-example-images", "status": 200, "body": { "success": true, "message": "Resumed.", "is_downloading": true, "status": { "status": "running" } } },
+      { "do": "wait until the transport holds the second request at G2", "expect": "status.current_model is Mature Mix (eeeeeeee)" },
+      { "do": "POST /api/lm/stop-example-images", "status": 200, "body": { "success": true, "message": "Stopping.", "is_downloading": true, "status": { "status": "stopping" } } },
+      { "do": "advance the fake clock 1 s (G2 is never released)", "expect": "no file whose name starts with `.` and ends with `.tmp` exists under {X}; {X}/{e64} does not exist; {X}/{a64}/image_1.webp exists" },
+      { "do": "GET /api/lm/example-images-status?compact=1", "status": 200, "body": { "is_downloading": false, "status": { "status": "stopped", "total": 4, "completed": 1, "current_model": "", "failed_count": 0 } } },
+      { "do": "POST /api/lm/stop-example-images", "status": 400, "body": { "success": false, "code": "not_running" } },
+      { "do": "POST /api/lm/resume-example-images", "status": 400, "body": { "success": false, "code": "not_running" } }
+    ]
+  },
+  "rate_limited": {
+    "_note": "optimize false, model_types [\"lora\"], show_only_sfw true so the job is alpha then beta.",
+    "wait_and_repeat": {
+      "provider": ["alpha_1_429", "alpha_1_original", "beta_0_original"],
+      "expect": "after the 429 the status is running with last_error `Rate limited by the image host; waiting 7 s.`; the second request starts 7 s of fake time later; the job ends completed with failed_count 0"
+    },
+    "give_up": {
+      "provider": ["alpha_1_429", "alpha_1_429", "alpha_1_429", "alpha_1_429", "alpha_1_429"],
+      "expect": "the job ends as error; is_downloading false; completed 0; beta is never requested"
+    }
+  },
+  "idle_status": {
+    "request": { "method": "GET", "path": "/api/lm/example-images-status?compact=1" },
+    "status": 200,
+    "exact": true,
+    "body": { "success": true, "is_downloading": false, "status": { "status": "idle", "total": 0, "completed": 0, "current_model": "", "errors": [], "last_error": "", "start_time": null, "end_time": null, "elapsed_seconds": 0, "failed_count": 0, "retryable_count": 0, "downloaded_files": 0, "optimize": false, "model_types": [] } }
+  }
+}

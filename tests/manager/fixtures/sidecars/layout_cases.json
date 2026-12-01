@@ -1,0 +1,207 @@
+{
+  "_source": "Computed by the rule: root key = <last segment of the root, characters outside [A-Za-z0-9._-] replaced by _, cut to 40>-<first 8 hex of SHA-256 over the UTF-8 comparison key of the root>. The comparison key is path_key() of manager/core/library.py: forward slashes, lower-cased on Windows, unchanged elsewhere. All sample data is invented; no value comes from a real library.",
+  "comparison_key_examples": [
+    {
+      "platform": "windows",
+      "root": "D:/Models/LoRAs",
+      "comparison_key": "d:/models/loras"
+    },
+    {
+      "platform": "posix",
+      "root": "/data/Models/LoRAs",
+      "comparison_key": "/data/Models/LoRAs"
+    }
+  ],
+  "cases": [
+    {
+      "platform": "windows",
+      "mode": "centralized",
+      "central": "E:/meta",
+      "library": "loras",
+      "root": "D:/models/loras",
+      "model": "D:/models/loras/alpha.safetensors",
+      "root_key": "loras-ca01f48a",
+      "companion_dir": "E:/meta/loras/loras-ca01f48a",
+      "sidecar": "E:/meta/loras/loras-ca01f48a/alpha.metadata.json",
+      "preview_target_for_.webp": "E:/meta/loras/loras-ca01f48a/alpha.webp"
+    },
+    {
+      "platform": "windows",
+      "mode": "centralized",
+      "central": "E:/meta",
+      "library": "loras",
+      "root": "D:/models/loras",
+      "model": "D:/models/loras/char/sub/alpha.v2.safetensors",
+      "root_key": "loras-ca01f48a",
+      "companion_dir": "E:/meta/loras/loras-ca01f48a/char/sub",
+      "sidecar": "E:/meta/loras/loras-ca01f48a/char/sub/alpha.v2.metadata.json",
+      "preview_target_for_.webp": "E:/meta/loras/loras-ca01f48a/char/sub/alpha.v2.webp"
+    },
+    {
+      "platform": "windows",
+      "mode": "centralized",
+      "central": "E:/meta",
+      "library": "loras",
+      "root": "D:/Models/LoRAs",
+      "model": "D:/Models/LoRAs/alpha.safetensors",
+      "root_key": "LoRAs-ca01f48a",
+      "companion_dir": "E:/meta/loras/LoRAs-ca01f48a",
+      "sidecar": "E:/meta/loras/LoRAs-ca01f48a/alpha.metadata.json",
+      "preview_target_for_.webp": "E:/meta/loras/LoRAs-ca01f48a/alpha.webp"
+    },
+    {
+      "platform": "posix",
+      "mode": "centralized",
+      "central": "/srv/meta",
+      "library": "loras",
+      "root": "/data/models/loras",
+      "model": "/data/models/loras/char/alpha.safetensors",
+      "root_key": "loras-ea977f82",
+      "companion_dir": "/srv/meta/loras/loras-ea977f82/char",
+      "sidecar": "/srv/meta/loras/loras-ea977f82/char/alpha.metadata.json",
+      "preview_target_for_.webp": "/srv/meta/loras/loras-ea977f82/char/alpha.webp"
+    },
+    {
+      "platform": "posix",
+      "mode": "centralized",
+      "central": "/srv/meta",
+      "library": "loras",
+      "root": "/data/Models/LoRAs",
+      "model": "/data/Models/LoRAs/alpha.safetensors",
+      "root_key": "LoRAs-07c511bd",
+      "companion_dir": "/srv/meta/loras/LoRAs-07c511bd",
+      "sidecar": "/srv/meta/loras/LoRAs-07c511bd/alpha.metadata.json",
+      "preview_target_for_.webp": "/srv/meta/loras/LoRAs-07c511bd/alpha.webp"
+    },
+    {
+      "platform": "windows",
+      "mode": "centralized",
+      "central": "E:/meta",
+      "library": "loras",
+      "root": "E:/other disk/loras",
+      "model": "E:/other disk/loras/alpha.safetensors",
+      "root_key": "loras-7970c788",
+      "companion_dir": "E:/meta/loras/loras-7970c788",
+      "sidecar": "E:/meta/loras/loras-7970c788/alpha.metadata.json",
+      "preview_target_for_.webp": "E:/meta/loras/loras-7970c788/alpha.webp"
+    },
+    {
+      "platform": "windows",
+      "mode": "centralized",
+      "central": "E:/meta",
+      "library": "loras",
+      "root": "D:/my models (new)/LoRA's",
+      "model": "D:/my models (new)/LoRA's/alpha.safetensors",
+      "root_key": "LoRA_s-dcfc2848",
+      "companion_dir": "E:/meta/loras/LoRA_s-dcfc2848",
+      "sidecar": "E:/meta/loras/LoRA_s-dcfc2848/alpha.metadata.json",
+      "preview_target_for_.webp": "E:/meta/loras/LoRA_s-dcfc2848/alpha.webp"
+    },
+    {
+      "platform": "windows",
+      "mode": "centralized",
+      "central": "E:/meta",
+      "library": "loras",
+      "root": "D:/models/xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+      "model": "D:/models/xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx/alpha.safetensors",
+      "root_key": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx-42e569cb",
+      "companion_dir": "E:/meta/loras/xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx-42e569cb",
+      "sidecar": "E:/meta/loras/xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx-42e569cb/alpha.metadata.json",
+      "preview_target_for_.webp": "E:/meta/loras/xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx-42e569cb/alpha.webp"
+    },
+    {
+      "platform": "windows",
+      "mode": "centralized",
+      "central": "E:/meta",
+      "library": "checkpoints",
+      "root": "D:/models/checkpoints",
+      "model": "D:/models/checkpoints/sdxl/base.safetensors",
+      "root_key": "checkpoints-51a5da03",
+      "companion_dir": "E:/meta/checkpoints/checkpoints-51a5da03/sdxl",
+      "sidecar": "E:/meta/checkpoints/checkpoints-51a5da03/sdxl/base.metadata.json",
+      "preview_target_for_.webp": "E:/meta/checkpoints/checkpoints-51a5da03/sdxl/base.webp"
+    },
+    {
+      "platform": "windows",
+      "mode": "centralized",
+      "central": "E:/meta",
+      "library": "other",
+      "root": "D:/models/upscale_models",
+      "model": "D:/models/upscale_models/4x-Sample.pth",
+      "root_key": "upscale_models-12affaf9",
+      "companion_dir": "E:/meta/other/upscale_models-12affaf9",
+      "sidecar": "E:/meta/other/upscale_models-12affaf9/4x-Sample.metadata.json",
+      "preview_target_for_.webp": "E:/meta/other/upscale_models-12affaf9/4x-Sample.webp"
+    },
+    {
+      "platform": "windows",
+      "mode": "alongside",
+      "central": null,
+      "library": "loras",
+      "root": "D:/models/loras",
+      "model": "D:/models/loras/char/alpha.safetensors",
+      "root_key": "loras-ca01f48a",
+      "companion_dir": "D:/models/loras/char",
+      "sidecar": "D:/models/loras/char/alpha.metadata.json",
+      "preview_target_for_.webp": "D:/models/loras/char/alpha.webp"
+    },
+    {
+      "platform": "posix",
+      "mode": "alongside",
+      "central": null,
+      "library": "loras",
+      "root": "/data/models/loras",
+      "model": "/data/models/loras/alpha.safetensors",
+      "root_key": "loras-ea977f82",
+      "companion_dir": "/data/models/loras",
+      "sidecar": "/data/models/loras/alpha.metadata.json",
+      "preview_target_for_.webp": "/data/models/loras/alpha.webp"
+    }
+  ],
+  "notes": [
+    "Row 1 and row 3 share a key on Windows (the roots differ only in case) and are the same root there; rows 4 and 5 differ on POSIX.",
+    "Rows 1 and 6 have the same last segment and different keys.",
+    "Foreign companions (<stem>.civitai.info and the like) and .part files are next to the model in every row."
+  ],
+  "default_central": {
+    "sidecar_storage_path": "",
+    "resolves_to": "{U}/moobox/sidecars",
+    "sidecar_storage_root_is_default": true
+  },
+  "refused_central_paths": [
+    {
+      "path": "meta",
+      "why": "relative"
+    },
+    {
+      "path": "D:/models/loras/meta",
+      "why": "inside a library root"
+    },
+    {
+      "path": "D:/models",
+      "why": "a parent of a library root"
+    },
+    {
+      "path": "D:/models/loras",
+      "why": "a library root"
+    },
+    {
+      "path": "{U}/moobox",
+      "why": "the manager's own folder"
+    },
+    {
+      "path": "D:/meta/../x",
+      "why": "parent segment"
+    },
+    {
+      "path": "{recipes root}/meta",
+      "why": "inside the recipes root"
+    }
+  ],
+  "accepted_central_paths": [
+    "E:/meta",
+    "{U}/moobox/sidecars",
+    "//nas/share/meta",
+    "{pack folder}/sidecars (sidecar_storage_root_in_repo true)"
+  ]
+}

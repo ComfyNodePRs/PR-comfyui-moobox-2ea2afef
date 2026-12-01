@@ -1,0 +1,277 @@
+{
+  "_source": "Written by hand. Requests are the ones the web app sends (ui/src/api/maintenance.ts before commit eecb922). All sample data is invented; no value comes from a real library.",
+  "_how": "URLs are written without /api/lm/. POST requests carry the header X-LM-Client: lm-ui unless `headers` says otherwise. {L} is the only loras root, {C} a checkpoints root, {U} the fake user folder (<user dir>), {H} the fake home folder. Bodies are compared key by key; extra keys are allowed; `body_exact` exactly.",
+  "check_order": [
+    "civitai_api_key",
+    "cache_health",
+    "filename_conflicts",
+    "sidecar_mirror_orphans",
+    "ui_version",
+    "library_folders",
+    "data_folder",
+    "downloads",
+    "metadata_archive"
+  ],
+  "cases": [
+    {
+      "name": "report of a healthy library without an API key",
+      "setup": "fixture library, scanned; no civitai_api_key",
+      "request": "doctor/diagnostics?clientVersion=1.0.0-abc1234",
+      "status": 200,
+      "body": {
+        "success": true,
+        "app_version": "1.0.0-abc1234",
+        "summary": {
+          "status": "warning",
+          "issue_count": 1
+        }
+      },
+      "checks": {
+        "civitai_api_key": "warning",
+        "cache_health": "ok",
+        "filename_conflicts": "ok",
+        "sidecar_mirror_orphans": "ok",
+        "ui_version": "ok",
+        "library_folders": "ok",
+        "data_folder": "ok",
+        "downloads": "ok",
+        "metadata_archive": "ok"
+      },
+      "provider": [],
+      "afterwards": "manager.db, settings.json and every library file are byte-identical"
+    },
+    {
+      "name": "checked_at is ISO 8601 UTC with Z and whole seconds",
+      "request": "doctor/diagnostics",
+      "status": 200,
+      "body_matches": {
+        "summary.checked_at": "^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}Z$"
+      }
+    },
+    {
+      "name": "clientVersion longer than 64 characters is cut, not refused",
+      "request": "doctor/diagnostics?clientVersion=xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+      "status": 200
+    },
+    {
+      "name": "unreadable database",
+      "setup": "manager.db replaced by 100 random bytes",
+      "request": "doctor/diagnostics",
+      "status": 500,
+      "body": {
+        "success": false,
+        "code": "storage_error"
+      }
+    },
+    {
+      "name": "repair-cache",
+      "setup": "one model file deleted by hand, one stored item text corrupted",
+      "request": {
+        "method": "POST",
+        "url": "doctor/repair-cache",
+        "body": {}
+      },
+      "status": 200,
+      "body": {
+        "success": true,
+        "repaired": [
+          {
+            "label": "LoRAs"
+          },
+          {
+            "label": "Checkpoints"
+          },
+          {
+            "label": "Embeddings"
+          },
+          {
+            "label": "Recipes"
+          }
+        ],
+        "failures": []
+      },
+      "afterwards": "the deleted model has no row, the corrupted row is rebuilt, the hashes table is unchanged, no file below a library root changed"
+    },
+    {
+      "name": "repair-cache when one library fails",
+      "setup": "the checkpoints root raises a permission error on listing",
+      "request": {
+        "method": "POST",
+        "url": "doctor/repair-cache",
+        "body": {}
+      },
+      "status": 200,
+      "body": {
+        "success": true,
+        "failures": [
+          {
+            "label": "Checkpoints"
+          }
+        ]
+      }
+    },
+    {
+      "name": "repair-cache when nothing could be rebuilt",
+      "setup": "the database is read-only",
+      "request": {
+        "method": "POST",
+        "url": "doctor/repair-cache",
+        "body": {}
+      },
+      "status": 500,
+      "body": {
+        "success": false,
+        "code": "storage_error",
+        "repaired": []
+      }
+    },
+    {
+      "name": "repair-cache from a foreign page",
+      "request": {
+        "method": "POST",
+        "url": "doctor/repair-cache",
+        "body": {},
+        "headers": {
+          "Sec-Fetch-Site": "cross-site",
+          "Origin": "https://evil.example"
+        }
+      },
+      "status": 403,
+      "body": {
+        "success": false,
+        "code": "csrf_blocked"
+      }
+    },
+    {
+      "name": "resolve-filename-conflicts",
+      "setup": "conflict_cases.json#two folders",
+      "request": {
+        "method": "POST",
+        "url": "doctor/resolve-filename-conflicts",
+        "body": {}
+      },
+      "status": 200,
+      "body": {
+        "success": true,
+        "count": 1,
+        "renamed": [
+          {
+            "old_path": "{L}/b/style.safetensors",
+            "new_path": "{L}/b/style-9f2c.safetensors",
+            "new_filename": "style-9f2c.safetensors"
+          }
+        ],
+        "skipped": []
+      }
+    },
+    {
+      "name": "resolve-filename-conflicts with full syntax is a no-op",
+      "setup": "conflict_cases.json#two folders; lora_syntax_format full",
+      "request": {
+        "method": "POST",
+        "url": "doctor/resolve-filename-conflicts",
+        "body": {}
+      },
+      "status": 200,
+      "body_exact": {
+        "success": true,
+        "count": 0,
+        "renamed": [],
+        "skipped": []
+      }
+    },
+    {
+      "name": "resolve-filename-conflicts from a foreign page",
+      "request": {
+        "method": "POST",
+        "url": "doctor/resolve-filename-conflicts",
+        "body": {},
+        "headers": {
+          "Sec-Fetch-Site": "cross-site",
+          "Origin": "https://evil.example"
+        }
+      },
+      "status": 403,
+      "body": {
+        "success": false,
+        "code": "csrf_blocked"
+      }
+    },
+    {
+      "name": "export-bundle",
+      "request": {
+        "method": "POST",
+        "url": "doctor/export-bundle",
+        "body": {
+          "summary": {
+            "status": "ok",
+            "issue_count": 0,
+            "checked_at": "2026-12-01T10:00:00Z"
+          },
+          "diagnostics": [],
+          "frontend_logs": [],
+          "client_context": {
+            "url": "http://127.0.0.1:8188/lm-ui/doctor",
+            "user_agent": "TestBrowser/1.0",
+            "language": "en",
+            "app_version": "1.0.0-abc1234"
+          }
+        }
+      },
+      "status": 200,
+      "headers": {
+        "Content-Type": "application/zip",
+        "Cache-Control": "no-store"
+      },
+      "header_matches": {
+        "Content-Disposition": "^attachment; filename=\"moobox-lm-doctor-\\d{8}-\\d{6}\\.zip\"$"
+      },
+      "zip": "bundle_cases.json#members"
+    },
+    {
+      "name": "export-bundle with an empty object",
+      "request": {
+        "method": "POST",
+        "url": "doctor/export-bundle",
+        "body": {}
+      },
+      "status": 200
+    },
+    {
+      "name": "export-bundle with a list body",
+      "request": {
+        "method": "POST",
+        "url": "doctor/export-bundle",
+        "body": []
+      },
+      "status": 400,
+      "body": {
+        "code": "invalid_parameter"
+      }
+    },
+    {
+      "name": "export-bundle larger than 1 MiB",
+      "request": {
+        "method": "POST",
+        "url": "doctor/export-bundle",
+        "body": {
+          "frontend_logs": [
+            "<1.2 MiB of text>"
+          ]
+        }
+      },
+      "status": 413,
+      "body": {
+        "code": "too_large"
+      }
+    },
+    {
+      "name": "GET forms of the POST routes do not exist",
+      "request": "doctor/repair-cache",
+      "status": 405,
+      "body": {
+        "code": "method_not_allowed"
+      }
+    }
+  ]
+}

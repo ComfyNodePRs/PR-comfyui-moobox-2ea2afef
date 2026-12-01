@@ -1,0 +1,86 @@
+{
+  "_source": "Written by hand. The download URL form (host civitai.com, path /api/download/models/<versionId>, query fileId=<id>, a redirect to a signed URL on another host, Authorization only for the Civitai host) is the one. Hosts other than civitai.com are invented. What a real workflow download of Civitai contains is not verified.",
+  "_how": "Files of tree.json. Every case is POST /api/lm/workflows/restore with {file_path}. The fake transport answers the listed `exchanges` in order and fails the test on any other request or on a request header named in `must_not_send`. `body_json_of` = the UTF-8 JSON text of that document of tree.json; `body_zip` = a ZIP with those members (`json_of` or `text`); `body_text` literal. After a 200 the file must equal `file_equals` and the answer's sha256 must be the SHA-256 of its new bytes; after any other status the workflow file's bytes are unchanged and no temporary file is left in {W} or in the manager's temp folder. Sidecar and preview bytes never change.",
+  "cases": [
+    { "name": "bare JSON behind a redirect, without an API key",
+      "file_path": "{W}/portrait.json",
+      "exchanges": [
+        { "request": { "method": "GET", "url": "https://civitai.com/api/download/models/501?fileId=9001", "must_not_send": ["Authorization"] }, "response": { "status": 307, "headers": { "Location": "https://files.example.invalid/portrait.json?sig=abc" } } },
+        { "request": { "method": "GET", "url": "https://files.example.invalid/portrait.json?sig=abc", "must_not_send": ["Authorization", "Cookie"] }, "response": { "status": 200, "headers": { "Content-Type": "application/json" }, "body_json_of": "documents.small" } }
+      ],
+      "status": 200, "body": { "success": true, "sha256": "<sha256:{W}/portrait.json>" },
+      "file_equals": { "{W}/portrait.json": "documents.small" },
+      "list_item": { "file_path": "{W}/portrait.json", "node_count": 1, "node_classes": ["VAELoader"], "model_name": "Portrait flow" } },
+    { "name": "the API key goes to the Civitai host only",
+      "settings": { "civitai_api_key": "k123" },
+      "file_path": "{W}/portrait.json",
+      "exchanges": [
+        { "request": { "method": "GET", "url": "https://civitai.com/api/download/models/501?fileId=9001", "headers": { "Authorization": "Bearer k123" } }, "response": { "status": 302, "headers": { "Location": "https://files.example.invalid/x" } } },
+        { "request": { "method": "GET", "url": "https://files.example.invalid/x", "must_not_send": ["Authorization"] }, "response": { "status": 200, "body_json_of": "documents.small" } }
+      ],
+      "status": 200 },
+    { "name": "ZIP with one workflow among other files",
+      "file_path": "{W}/sub/zipflow.json",
+      "exchanges": [
+        { "request": { "method": "GET", "url": "https://civitai.com/api/download/models/502?fileId=9002" }, "response": { "status": 200, "headers": { "Content-Type": "application/zip" }, "body_zip": [{ "name": "readme.txt", "text": "hi" }, { "name": "flows/any-name.json", "json_of": "documents.portrait" }, { "name": "flows/settings.json", "text": "{\"a\": 1}" }] } }
+      ],
+      "status": 200, "file_equals": { "{W}/sub/zipflow.json": "documents.portrait" } },
+    { "name": "ZIP with two workflows, one has the file's stem",
+      "file_path": "{W}/sub/zipflow.json",
+      "exchanges": [
+        { "request": { "method": "GET", "url": "https://civitai.com/api/download/models/502?fileId=9002" }, "response": { "status": 200, "body_zip": [{ "name": "a.json", "json_of": "documents.api_flow" }, { "name": "pack/ZipFlow.json", "json_of": "documents.portrait" }] } }
+      ],
+      "status": 200, "file_equals": { "{W}/sub/zipflow.json": "documents.portrait" },
+      "note": "The stem compares without regard to case." },
+    { "name": "ZIP with two workflows and no matching name",
+      "file_path": "{W}/sub/zipflow.json",
+      "exchanges": [
+        { "request": { "method": "GET", "url": "https://civitai.com/api/download/models/502?fileId=9002" }, "response": { "status": 200, "body_zip": [{ "name": "a.json", "json_of": "documents.api_flow" }, { "name": "b.json", "json_of": "documents.portrait" }] } }
+      ],
+      "status": 502, "body_exact": { "success": false, "error": "download_failed", "code": "download_failed", "message": "<text>" } },
+    { "name": "ZIP without a workflow",
+      "file_path": "{W}/sub/zipflow.json",
+      "exchanges": [
+        { "request": { "method": "GET", "url": "https://civitai.com/api/download/models/502?fileId=9002" }, "response": { "status": 200, "body_zip": [{ "name": "readme.txt", "text": "hi" }] } }
+      ],
+      "status": 502, "body": { "error": "download_failed" } },
+    { "name": "a login page instead of the file",
+      "file_path": "{W}/portrait.json",
+      "exchanges": [
+        { "request": { "method": "GET", "url": "https://civitai.com/api/download/models/501?fileId=9001" }, "response": { "status": 200, "headers": { "Content-Type": "text/html" }, "body_text": "<!doctype html><html><body>Sign in</body></html>" } }
+      ],
+      "status": 502, "body": { "error": "download_failed" } },
+    { "name": "the host answers 404",
+      "file_path": "{W}/portrait.json",
+      "exchanges": [
+        { "request": { "method": "GET", "url": "https://civitai.com/api/download/models/501?fileId=9001" }, "response": { "status": 404, "body_text": "{\"error\":\"Not found\"}" } }
+      ],
+      "status": 502, "body": { "error": "download_failed" } },
+    { "name": "the connection fails",
+      "file_path": "{W}/portrait.json",
+      "exchanges": [
+        { "request": { "method": "GET", "url": "https://civitai.com/api/download/models/501?fileId=9001" }, "response": { "network_error": true } }
+      ],
+      "status": 502, "body": { "error": "download_failed" } },
+    { "name": "a redirect to plain http is not followed",
+      "file_path": "{W}/portrait.json",
+      "exchanges": [
+        { "request": { "method": "GET", "url": "https://civitai.com/api/download/models/501?fileId=9001" }, "response": { "status": 302, "headers": { "Location": "http://files.example.invalid/x" } } }
+      ],
+      "status": 502, "body": { "error": "download_failed" } },
+    { "name": "a file over 64 MiB is not read",
+      "file_path": "{W}/portrait.json",
+      "exchanges": [
+        { "request": { "method": "GET", "url": "https://civitai.com/api/download/models/501?fileId=9001" }, "response": { "status": 200, "headers": { "Content-Length": "67108865" }, "body_text": "{}" } }
+      ],
+      "status": 502, "body": { "error": "download_failed" } },
+    { "name": "no sidecar", "file_path": "{W}/nosource.json", "exchanges": [], "status": 400, "body_exact": { "success": false, "error": "no_source", "code": "no_source", "message": "<text>" } },
+    { "name": "a version without a file entry", "file_path": "{W}/nofile.json", "exchanges": [], "status": 400, "body": { "error": "no_source" } },
+    { "name": "not a workflow of the library", "file_path": "{W}/notes.json", "exchanges": [], "status": 404, "body": { "error": "not_a_workflow" } },
+    { "name": "works without ComfyUI", "standalone": true, "file_path": "{W}/portrait.json",
+      "exchanges": [
+        { "request": { "method": "GET", "url": "https://civitai.com/api/download/models/501?fileId=9001" }, "response": { "status": 200, "body_json_of": "documents.small" } }
+      ],
+      "status": 200 }
+  ]
+}

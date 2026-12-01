@@ -1,0 +1,93 @@
+{
+  "_source": "Written by hand. State for every case: updates_library.json (files, store, settings, `now`) unless `state` changes it. `provider` names exchanges of civitai_models_bulk.json that the fake transport answers, in order; any other outbound request fails the test. `body` is the whole answer, `body_contains` a subset; `<ref:...>` points into updates_library.json. `then` are follow-up requests against the state the case left behind. Status codes for 429 / 503 / cancelled follow what the UI branches on (ui/src/composables/useUpdates.ts, ui/tests/updatesPhase2.test.ts, ui/tests/libraryScopes.test.ts) and what the extension reads (ext tests/compat.test.ts).",
+  "cases": [
+    { "name": "overview_ok", "request": { "method": "GET", "path": "/api/lm/loras/updates/overview" }, "provider": [], "status": 200, "body": "<ref:expect_overview>" },
+    { "name": "overview_empty_library", "state": { "files": [], "store": { "models": [], "ignored_models": [], "ignored_versions": [] } },
+      "request": { "method": "GET", "path": "/api/lm/checkpoints/updates/overview" }, "provider": [], "status": 200,
+      "body": { "success": true, "modelType": "checkpoint", "settings": { "hideEarlyAccessUpdates": false, "hidePaidUpdates": false }, "totals": { "likely": 0, "possible": 0, "hidden": 0, "groups": 0, "upToDate": 0 }, "models": { "local": 0, "tracked": 0, "checked": 0, "untracked": 0, "neverChecked": 0 }, "unchecked": 0, "oldestCheckedAt": null, "newestCheckedAt": null, "groups": [] } },
+    { "name": "overview_library_without_updates", "request": { "method": "GET", "path": "/api/lm/other/updates/overview" }, "provider": [], "status": 404, "body_contains": { "success": false, "code": "not_found" } },
+    { "name": "old_versions_ok", "request": { "method": "GET", "path": "/api/lm/loras/updates/old-versions" }, "provider": [], "status": 200, "body": "<ref:expect_old_versions>" },
+    { "name": "versions_ok", "request": { "method": "GET", "path": "/api/lm/loras/updates/versions/700" }, "provider": [], "status": 200, "body": "<ref:expect_versions_700>" },
+    { "name": "versions_unknown_model", "request": { "method": "GET", "path": "/api/lm/loras/updates/versions/424242" }, "provider": [], "status": 200, "body": { "success": true, "record": null } },
+    { "name": "versions_bad_id", "request": { "method": "GET", "path": "/api/lm/loras/updates/versions/abc" }, "provider": [], "status": 400, "body_contains": { "success": false, "code": "invalid_parameter" } },
+
+    { "name": "refresh_one_model", "request": { "method": "POST", "path": "/api/lm/loras/updates/refresh", "json": { "force": false, "modelIds": [600] } }, "provider": ["bulk_600"], "status": 200,
+      "body": { "success": true, "status": "completed", "checked": 1, "skipped": 0, "failed": 0, "missing": [], "records": [ { "modelId": 600, "modelName": "Unchecked", "hasUpdate": true, "shouldIgnore": false, "lastCheckedAt": 1796040000 } ] },
+      "then": [
+        { "request": { "method": "GET", "path": "/api/lm/loras/updates/overview" }, "body_contains": { "totals": { "likely": 4, "possible": 1, "hidden": 2, "groups": 7, "upToDate": 1 }, "models": { "local": 8, "tracked": 8, "checked": 8, "untracked": 0, "neverChecked": 0 }, "unchecked": 0, "newestCheckedAt": "2026-11-30T12:00:00Z" } },
+        { "request": { "method": "POST", "path": "/api/lm/loras/updates/refresh", "json": { "force": false, "modelIds": [600] } }, "provider": [], "body_contains": { "checked": 0, "skipped": 1, "records": [ { "modelId": 600, "modelName": "Unchecked", "hasUpdate": true, "shouldIgnore": false, "lastCheckedAt": 1796040000 } ] } },
+        { "request": { "method": "POST", "path": "/api/lm/loras/updates/refresh", "json": { "force": true, "modelIds": [600] } }, "provider": ["bulk_600"], "body_contains": { "checked": 1, "skipped": 0 } }
+      ] },
+    { "name": "refresh_folder_scope", "request": { "method": "POST", "path": "/api/lm/loras/updates/refresh", "json": { "force": false, "folder_path": "new" } }, "provider": ["bulk_600"], "status": 200, "body_contains": { "success": true, "status": "completed", "checked": 1, "skipped": 0 } },
+    { "name": "refresh_folder_scope_fresh", "state": { "now": "2026-11-30T11:30:00Z" }, "request": { "method": "POST", "path": "/api/lm/loras/updates/refresh", "json": { "force": false, "folder_path": "chars\\" } }, "provider": [], "status": 200,
+      "_note": "Backslashes and a trailing slash are normalised. 30 minutes earlier model 700 is still fresh (checked 23.5 h ago): nothing is asked, the record is still reported.",
+      "body": { "success": true, "status": "completed", "checked": 0, "skipped": 1, "failed": 0, "missing": [], "records": [ { "modelId": 700, "modelName": "Eldreda", "hasUpdate": true, "shouldIgnore": false, "lastCheckedAt": 1795953600 } ] } },
+    { "name": "refresh_fresh_is_skipped", "state": { "now": "2026-11-30T11:30:00Z" }, "request": { "method": "POST", "path": "/api/lm/loras/updates/refresh", "json": { "force": false, "modelIds": [100] } }, "provider": [], "status": 200,
+      "body": { "success": true, "status": "completed", "checked": 0, "skipped": 1, "failed": 0, "missing": [], "records": [ { "modelId": 100, "modelName": "Ink Style", "hasUpdate": true, "shouldIgnore": false, "lastCheckedAt": 1795953600 } ] } },
+    { "name": "refresh_stale_at_exactly_24h", "request": { "method": "POST", "path": "/api/lm/loras/updates/refresh", "json": { "force": false, "modelIds": [100] } }, "provider": ["bulk_100"], "status": 200, "body_contains": { "checked": 1, "skipped": 0 },
+      "then": [ { "request": { "method": "GET", "path": "/api/lm/loras/updates/versions/100" }, "body_contains": { "record": { "modelId": 100, "hasUpdate": true, "lastCheckedAt": 1796040000 } } } ] },
+    { "name": "refresh_ignored_model_is_skipped", "request": { "method": "POST", "path": "/api/lm/loras/updates/refresh", "json": { "force": true, "modelIds": [400] } }, "provider": [], "status": 200, "body": { "success": true, "status": "completed", "checked": 0, "skipped": 1, "failed": 0, "missing": [], "records": [] } },
+    { "name": "refresh_model_not_in_library", "request": { "method": "POST", "path": "/api/lm/loras/updates/refresh", "json": { "force": false, "modelIds": [424242, 900] } }, "provider": [], "status": 200, "_note": "424242 has no file; 900 has only an excluded file.", "body": { "success": true, "status": "completed", "checked": 0, "skipped": 0, "failed": 0, "missing": [], "records": [] } },
+    { "name": "refresh_missing_model_recent", "request": { "method": "POST", "path": "/api/lm/loras/updates/refresh", "json": { "force": false, "modelIds": [800] } }, "provider": [], "status": 200, "_note": "Marked missing one day ago: asked again only after 30 days.", "body_contains": { "checked": 0, "skipped": 1, "missing": [] } },
+    { "name": "refresh_missing_model", "state": { "store_patch": { "models": [ { "model_id": 800, "checked_at": "2026-10-01T12:00:00Z" } ] } },
+      "request": { "method": "POST", "path": "/api/lm/loras/updates/refresh", "json": { "force": false, "modelIds": [800] } }, "provider": ["bulk_800_empty", "model_800_404"], "status": 200,
+      "body": { "success": true, "status": "completed", "checked": 1, "skipped": 0, "failed": 0, "missing": [800], "records": [] } },
+    { "name": "refresh_rate_limited", "request": { "method": "POST", "path": "/api/lm/loras/updates/refresh", "json": { "force": false, "modelIds": [600] } }, "provider": ["bulk_600_429", "bulk_600_429", "bulk_600_429", "bulk_600_429", "bulk_600_429"], "status": 429,
+      "headers": { "Retry-After": "30" }, "body": { "success": false, "error": "Civitai is limiting requests; the check stopped. Models checked so far keep their results.", "code": "rate_limited", "retry_after": 30, "retryAfter": 30, "checked": 0 },
+      "then": [ { "request": { "method": "GET", "path": "/api/lm/loras/updates/overview" }, "body_contains": { "unchecked": 1 } } ] },
+    { "name": "refresh_recovers_after_one_429", "request": { "method": "POST", "path": "/api/lm/loras/updates/refresh", "json": { "force": false, "modelIds": [600] } }, "provider": ["bulk_600_429", "bulk_600"], "status": 200, "_note": "The run waits 30 s of fake time, then repeats the request.", "body_contains": { "status": "completed", "checked": 1 } },
+    { "name": "refresh_offline", "request": { "method": "POST", "path": "/api/lm/loras/updates/refresh", "json": { "force": false, "modelIds": [600] } }, "provider": ["<connection error>", "<connection error>", "<connection error>", "<connection error>", "<connection error>"], "status": 503, "body_contains": { "success": false, "code": "source_unavailable", "checked": 0 } },
+    { "name": "refresh_server_error", "request": { "method": "POST", "path": "/api/lm/loras/updates/refresh", "json": { "force": false, "modelIds": [600] } }, "provider": ["bulk_600_500", "bulk_600_500", "bulk_600_500", "bulk_600_500", "bulk_600_500"], "status": 502, "body_contains": { "success": false, "code": "source_error" } },
+    { "name": "refresh_bad_answer", "request": { "method": "POST", "path": "/api/lm/loras/updates/refresh", "json": { "force": false, "modelIds": [600] } }, "provider": ["bulk_600_not_a_list"], "status": 502, "body_contains": { "success": false, "code": "source_error" } },
+    { "name": "refresh_cancelled", "request": { "method": "POST", "path": "/api/lm/loras/updates/refresh", "json": { "force": false, "modelIds": [600] } }, "provider": ["bulk_600_429"], "during": { "when": "the run waits for the cooldown", "request": { "method": "POST", "path": "/api/lm/loras/cancel-task", "json": {} } }, "status": 200,
+      "body": { "success": false, "status": "cancelled", "message": "Update check stopped. Models checked so far keep their results.", "checked": 0 } },
+    { "name": "refresh_empty_body", "state": { "files": [] }, "request": { "method": "POST", "path": "/api/lm/loras/updates/refresh", "json": {} }, "provider": [], "status": 200, "_note": "`force` defaults to false; scope = the whole library, which is empty here.",
+      "body": { "success": true, "status": "completed", "checked": 0, "skipped": 0, "failed": 0, "missing": [], "records": [] } },
+    { "name": "refresh_bad_model_ids", "request": { "method": "POST", "path": "/api/lm/loras/updates/refresh", "json": { "force": false, "modelIds": ["x"] } }, "provider": [], "status": 400, "body_contains": { "code": "invalid_parameter" } },
+    { "name": "refresh_bad_force", "request": { "method": "POST", "path": "/api/lm/loras/updates/refresh", "json": { "force": "yes" } }, "provider": [], "status": 400, "body_contains": { "code": "invalid_parameter" } },
+    { "name": "refresh_bad_folder", "request": { "method": "POST", "path": "/api/lm/loras/updates/refresh", "json": { "force": false, "folder_path": "../x" } }, "provider": [], "status": 400, "body_contains": { "code": "invalid_folder" } },
+    { "name": "refresh_other_library", "request": { "method": "POST", "path": "/api/lm/other/updates/refresh", "json": { "force": false } }, "provider": [], "status": 404, "body_contains": { "code": "not_found" } },
+
+    { "name": "ignore_version", "request": { "method": "POST", "path": "/api/lm/loras/updates/ignore-version", "json": { "modelId": 500, "versionId": 5003, "shouldIgnore": true } }, "provider": [], "status": 200,
+      "body_contains": { "success": true, "record": { "modelId": 500, "hasUpdate": false, "shouldIgnore": false } },
+      "then": [
+        { "request": { "method": "GET", "path": "/api/lm/loras/updates/overview" }, "body_contains": { "totals": { "likely": 2, "possible": 1, "hidden": 3, "groups": 6, "upToDate": 1 } }, "_note": "Candidate 5003: isIgnored true, hiddenBecause [\"ignored\"]; line 500:illustrious tier hidden." },
+        { "request": { "method": "POST", "path": "/api/lm/loras/updates/ignore-version", "json": { "modelId": 500, "versionId": 5003, "shouldIgnore": false } }, "body_contains": { "success": true, "record": { "modelId": 500, "hasUpdate": true } } },
+        { "request": { "method": "GET", "path": "/api/lm/loras/updates/overview" }, "body": "<ref:expect_overview>" }
+      ] },
+    { "name": "ignore_model", "request": { "method": "POST", "path": "/api/lm/loras/updates/ignore", "json": { "modelId": 100, "shouldIgnore": true } }, "provider": [], "status": 200,
+      "body_contains": { "success": true, "record": { "modelId": 100, "hasUpdate": false, "shouldIgnore": true } },
+      "then": [
+        { "request": { "method": "GET", "path": "/api/lm/loras/updates/overview" }, "body_contains": { "totals": { "likely": 2, "possible": 1, "hidden": 3, "groups": 6, "upToDate": 1 } }, "_note": "Line 100:illustrious: isIgnored true, tier hidden, both candidates isIgnored true with \"ignored\" first in hiddenBecause." },
+        { "request": { "method": "POST", "path": "/api/lm/loras/updates/refresh", "json": { "force": true, "modelIds": [100] } }, "provider": [], "body_contains": { "checked": 0, "skipped": 1 } }
+      ] },
+    { "name": "restore_model_keeps_version_ignores", "state": { "store_patch": { "ignored_models": [400, 500] } }, "request": { "method": "POST", "path": "/api/lm/loras/updates/ignore", "json": { "modelId": 500, "shouldIgnore": false } }, "provider": [], "status": 200,
+      "body_contains": { "success": true, "record": { "modelId": 500, "shouldIgnore": false, "hasUpdate": true } }, "_note": "Version 5002 stays ignored: the two lists are independent." },
+    { "name": "ignore_is_idempotent", "request": { "method": "POST", "path": "/api/lm/loras/updates/ignore", "json": { "modelId": 400, "shouldIgnore": true } }, "provider": [], "status": 200, "body_contains": { "success": true, "record": { "modelId": 400, "shouldIgnore": true } } },
+    { "name": "ignore_unknown_model", "request": { "method": "POST", "path": "/api/lm/loras/updates/ignore", "json": { "modelId": 424242, "shouldIgnore": true } }, "provider": [], "status": 200, "body": { "success": true, "record": null }, "_note": "Stored all the same; it applies once the model is in the library." },
+    { "name": "ignore_version_missing_field", "request": { "method": "POST", "path": "/api/lm/loras/updates/ignore-version", "json": { "modelId": 500, "shouldIgnore": true } }, "provider": [], "status": 400, "body_contains": { "code": "invalid_parameter" } },
+    { "name": "ignore_missing_flag", "request": { "method": "POST", "path": "/api/lm/loras/updates/ignore", "json": { "modelId": 500 } }, "provider": [], "status": 400, "body_contains": { "code": "invalid_parameter" } },
+    { "name": "ignore_bad_json", "request": { "method": "POST", "path": "/api/lm/loras/updates/ignore", "text": "{" }, "provider": [], "status": 400, "body_contains": { "code": "invalid_parameter" } },
+
+    { "name": "status_remote", "request": { "method": "GET", "path": "/api/lm/model-versions-status?modelId=100" }, "provider": ["model_100"], "status": 200, "_note": "The stored list is 24 h old, older than the 1 h window. thumbnailUrl is the first images[] url of any type.",
+      "body": { "success": true, "modelId": 100, "modelName": "Ink Style", "modelType": "lora", "supported": true, "cached": false, "stale": false, "source": "remote",
+        "versions": [
+          { "id": 1003, "name": "v2.0 fp8", "thumbnailUrl": "https://image.civitai.com/example/1003.jpeg", "inLibrary": false, "hasBeenDownloaded": false },
+          { "id": 1002, "name": "v2.0", "thumbnailUrl": "https://image.civitai.com/example/1002.mp4", "inLibrary": false, "hasBeenDownloaded": false },
+          { "id": 1001, "name": "v1.0", "thumbnailUrl": null, "inLibrary": true, "hasBeenDownloaded": false }
+        ] },
+      "then": [
+        { "request": { "method": "GET", "path": "/api/lm/model-versions-status?modelId=100" }, "provider": [], "body_contains": { "cached": true, "stale": false, "source": "cache" } },
+        { "request": { "method": "GET", "path": "/api/lm/model-versions-status?modelId=100&refresh=1" }, "provider": ["model_100"], "body_contains": { "cached": false, "stale": false, "source": "remote" } },
+        { "request": { "method": "GET", "path": "/api/lm/loras/updates/overview" }, "body_contains": { "newestCheckedAt": "2026-11-30T12:00:00Z" }, "_note": "The answer also refreshed the update record of model 100." }
+      ] },
+    { "name": "status_stale_when_civitai_fails", "request": { "method": "GET", "path": "/api/lm/model-versions-status?modelId=100" }, "provider": ["model_100_429"], "status": 200, "body_contains": { "success": true, "modelId": 100, "cached": true, "stale": true, "source": "cache" } },
+    { "name": "status_rate_limited_without_cache", "request": { "method": "GET", "path": "/api/lm/model-versions-status?modelId=12345" }, "provider": ["model_12345_429"], "status": 429, "headers": { "Retry-After": "42" },
+      "body_contains": { "success": false, "code": "rate_limited", "cached": false, "retry_after": 42, "retryAfter": 42 } },
+    { "name": "status_not_found", "request": { "method": "GET", "path": "/api/lm/model-versions-status?modelId=12345" }, "provider": ["model_12345_404"], "status": 404, "body_contains": { "success": false, "code": "source_not_found", "cached": false } },
+    { "name": "status_unsupported_type", "request": { "method": "GET", "path": "/api/lm/model-versions-status?modelId=950" }, "provider": ["model_950_vae"], "status": 200,
+      "body": { "success": true, "modelId": 950, "modelName": "Some VAE", "modelType": "VAE", "supported": false, "reason": "Civitai type VAE", "cached": false, "stale": false, "source": "remote", "versions": [ { "id": 9501, "name": "v1", "thumbnailUrl": null, "inLibrary": false, "hasBeenDownloaded": false } ] } },
+    { "name": "status_bad_id", "request": { "method": "GET", "path": "/api/lm/model-versions-status?modelId=x" }, "provider": [], "status": 400, "body_contains": { "success": false, "code": "invalid_parameter" } },
+    { "name": "status_missing_id", "request": { "method": "GET", "path": "/api/lm/model-versions-status" }, "provider": [], "status": 400, "body_contains": { "success": false, "code": "invalid_parameter" } }
+  ]
+}

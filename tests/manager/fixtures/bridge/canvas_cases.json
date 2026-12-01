@@ -1,0 +1,233 @@
+{
+  "_source": "Written by hand (the MooBox canvas code in web/bridge.js and web/bridgestate.js, both new). Node definitions use the input shape ComfyUI's object_info gives the frontend ([type, options] per input; the classes and input names are ComfyUI's own, comfy: nodes.py and comfy_extras/nodes_upscale_model.py, and the MooBox ones of nodes.py). Graph and node property names are the ones the existing MooBox code reads (web/groups.js, web/previewstate.js, web/widgets.js). The API prompt shape is the one of comfy: server.py.",
+  "_how": "JavaScript tests with fakes, no ComfyUI. Fake api: {clientId, addEventListener, removeEventListener, fetchApi(path, options) that records the call and answers what the test queued (default {ok: true, json: {success: true}}), dispatch(type, detail)}. Fake app: {rootGraph, loadGraphData, loadApiJson (both recording)}. Build the fake graph from `graph`: a graph is {id, isRootGraph, extra, nodes, getNodeById, serialize, beforeChange, afterChange, setDirtyCanvas}; a node is {id, comfyClass, title, mode, properties, widgets, inputs, graph} and, for a holder, `subgraph` = the graph object named by `subgraph` (the same object for every holder). A widget is {name, value, options: {values}, callback (recording)}; `values_fn: true` makes options.values a function returning the list. An input is {name, link, widget: {name}} (widget absent for a plain socket). Feed every entry of `node_defs` to the bridge the way beforeRegisterNodeDef does before building reports. A LoRA handler is registered for MooBoxLoraLoader (it records its calls). Timers are fake.",
+  "node_defs": {
+    "CheckpointLoaderSimple": { "input": { "required": { "ckpt_name": [["sdxl.safetensors", "sub\\anime.safetensors", "Sub\\Twin.safetensors", "sub/twin.safetensors"], {}] } } },
+    "VAELoader": { "input": { "required": { "vae_name": [["pixel_space", "ae.safetensors"], {}] } } },
+    "UNETLoader": { "input": { "required": { "unet_name": [["flux.gguf"], {}], "weight_dtype": [["default", "fp8_e4m3fn"], {}] } } },
+    "UpscaleModelLoader": { "input": { "required": { "model_name": ["COMBO", { "options": ["4x.PTH"] }] } } },
+    "EmptyLoader": { "input": { "required": { "model_name": [[], {}] } } },
+    "KSampler": { "input": { "required": { "model": ["MODEL", {}], "seed": ["INT", { "default": 0 }], "sampler_name": [["euler", "dpmpp_2m"], {}], "scheduler": [["simple", "karras"], {}] } } },
+    "CLIPTextEncode": { "input": { "required": { "text": ["STRING", { "multiline": true, "dynamicPrompts": true }], "clip": ["CLIP", {}] } } },
+    "MooBoxPromptEncode": { "input": { "required": { "clip": ["CLIP", {}], "text": ["STRING", { "default": "", "multiline": true }] }, "optional": { "trigger_words": ["STRING", { "forceInput": true }], "negative_mode": [["text", "zero out"], {}], "negative_text": ["STRING", { "default": "", "multiline": true }] } } },
+    "MooBoxTagPrompt": { "input": { "required": { "tags": ["STRING", { "default": "", "widgetType": "MOOBOX_TAGS" }] } } },
+    "MooBoxLoraLoader": { "input": { "required": { "model": ["MODEL", {}], "loras": ["STRING", { "default": "[]", "widgetType": "MOOBOX_LORAS" }] }, "optional": { "clip": ["CLIP", {}], "loader": [["ComfyUI", "MooBox"], { "default": "ComfyUI" }], "family": [["Any", "SDXL", "Anima", "Krea 2", "MOSS", "Unknown"], { "default": "Any" }] } } },
+    "StringConstant": { "input": { "required": { "mode": [["a", "b"], {}], "value": ["STRING", { "default": "" }] } } }
+  },
+  "class_facts": {
+    "_how": "What the canvas derives per class: model_combos, every combo (all_combos) and text_inputs, in definition order.",
+    "CheckpointLoaderSimple": { "model_combos": ["ckpt_name"], "all_combos": ["ckpt_name"], "text_inputs": [] },
+    "VAELoader": { "model_combos": ["vae_name"], "all_combos": ["vae_name"], "text_inputs": [] },
+    "UNETLoader": { "model_combos": ["unet_name"], "all_combos": ["unet_name", "weight_dtype"], "text_inputs": [] },
+    "UpscaleModelLoader": { "model_combos": ["model_name"], "all_combos": ["model_name"], "text_inputs": [] },
+    "EmptyLoader": { "model_combos": [], "all_combos": ["model_name"], "text_inputs": [] },
+    "KSampler": { "model_combos": [], "all_combos": ["sampler_name", "scheduler"], "text_inputs": [] },
+    "CLIPTextEncode": { "model_combos": [], "all_combos": [], "text_inputs": ["text"] },
+    "MooBoxPromptEncode": { "model_combos": [], "all_combos": ["negative_mode"], "text_inputs": ["text", "negative_text"] },
+    "MooBoxTagPrompt": { "model_combos": [], "all_combos": [], "text_inputs": [] },
+    "MooBoxLoraLoader": { "model_combos": [], "all_combos": ["loader", "family"], "text_inputs": [] },
+    "StringConstant": { "model_combos": [], "all_combos": ["mode"], "text_inputs": [] }
+  },
+  "graph": {
+    "id": "root-graph-id",
+    "isRootGraph": true,
+    "extra": {},
+    "nodes": [
+      { "id": 1, "comfyClass": "CheckpointLoaderSimple", "title": "Load Checkpoint", "mode": 0, "properties": {}, "widgets": [{ "name": "ckpt_name", "value": "sdxl.safetensors" }], "inputs": [] },
+      { "id": 2, "comfyClass": "CLIPTextEncode", "title": "Positive", "mode": 0, "properties": {}, "widgets": [{ "name": "text", "value": "a cat" }], "inputs": [{ "name": "clip", "link": 3 }, { "name": "text", "link": null, "widget": { "name": "text" } }] },
+      { "id": 3, "comfyClass": "CLIPTextEncode", "title": "Negative", "mode": 0, "properties": {}, "widgets": [{ "name": "text", "value": "" }], "inputs": [{ "name": "clip", "link": 4 }, { "name": "text", "link": 9, "widget": { "name": "text" } }] },
+      { "id": 4, "comfyClass": "KSampler", "title": "KSampler", "mode": 0, "properties": {}, "widgets": [{ "name": "seed", "value": 1 }, { "name": "sampler_name", "value": "euler" }, { "name": "scheduler", "value": "simple" }], "inputs": [] },
+      { "id": 5, "comfyClass": "MooBoxLoraLoader", "title": "LoRA Loader (MooBox)", "mode": 0, "properties": {}, "widgets": [{ "name": "loras", "value": "[]" }, { "name": "loader", "value": "ComfyUI" }, { "name": "family", "value": "Any" }], "inputs": [] },
+      { "id": 6, "comfyClass": "MooBoxTagPrompt", "title": "Tags", "mode": 0, "properties": { "moobox_send": "prompt" }, "widgets": [{ "name": "tags", "value": "1girl" }], "inputs": [] },
+      { "id": 7, "comfyClass": "MooBoxLoraLoader", "title": "Preview", "mode": 4, "properties": { "moobox_send": "exclude" }, "widgets": [{ "name": "loras", "value": "[]" }, { "name": "loader", "value": "ComfyUI" }, { "name": "family", "value": "Any" }], "inputs": [] },
+      { "id": 8, "comfyClass": "sg-1", "title": "Detail", "mode": 0, "properties": {}, "widgets": [], "inputs": [], "subgraph": "sg-1" },
+      { "id": 9, "comfyClass": "sg-1", "title": "Detail 2", "mode": 0, "properties": {}, "widgets": [], "inputs": [], "subgraph": "sg-1" },
+      { "id": 10, "comfyClass": "VAELoader", "title": "Load VAE", "mode": 0, "properties": {}, "widgets": [{ "name": "vae_name", "value": "ae.safetensors" }], "inputs": [{ "name": "vae_name", "link": 12, "widget": { "name": "vae_name" } }] },
+      { "id": 11, "comfyClass": "UpscaleModelLoader", "title": "Upscaler", "mode": 0, "properties": {}, "widgets": [{ "name": "model_name", "value": "4x.PTH", "values_fn": true }], "inputs": [] },
+      { "id": 12, "comfyClass": "EmptyLoader", "title": "Empty", "mode": 0, "properties": {}, "widgets": [{ "name": "model_name", "value": "" }], "inputs": [] },
+      { "id": 13, "comfyClass": "MooBoxPromptEncode", "title": "Prompt", "mode": 0, "properties": {}, "widgets": [{ "name": "text", "value": "" }, { "name": "negative_mode", "value": "text" }, { "name": "negative_text", "value": "" }], "inputs": [{ "name": "text", "link": null, "widget": { "name": "text" } }] },
+      { "id": 14, "comfyClass": "StringConstant", "title": "Extra words", "mode": 0, "properties": { "moobox_send": "prompt" }, "widgets": [{ "name": "mode", "value": "a" }, { "name": "value", "value": "" }], "inputs": [] }
+    ],
+    "subgraphs": {
+      "sg-1": {
+        "id": "sg-1",
+        "name": "Detailer",
+        "nodes": [
+          { "id": 5, "comfyClass": "MooBoxLoraLoader", "title": "Detail LoRAs", "mode": 0, "properties": {}, "widgets": [{ "name": "loras", "value": "[]" }, { "name": "loader", "value": "ComfyUI" }, { "name": "family", "value": "Any" }], "inputs": [] },
+          { "id": 2, "comfyClass": "UNETLoader", "title": "Load Diffusion Model", "mode": 0, "properties": {}, "widgets": [{ "name": "unet_name", "value": "flux.gguf" }, { "name": "weight_dtype", "value": "default" }], "inputs": [] }
+        ]
+      }
+    },
+    "_widget_options": "A combo widget's options.values is the option list of its class definition in node_defs."
+  },
+  "report": {
+    "_how": "With api.clientId = \"tab-a\", no tracked workflow and no workflow name, the body posted to /lm/register-nodes must equal this; `nodes` is compared as a set (order free), each node exactly.",
+    "body": {
+      "client_id": "tab-a",
+      "workflow": null,
+      "workflow_name": "",
+      "nodes": [
+        { "id": 1, "graph_id": null, "graph_name": null, "title": "Load Checkpoint", "comfy_class": "CheckpointLoaderSimple", "mode": 0, "exclude_send": false, "marker_role": null, "capabilities": { "supports_lora": false, "widget_names": ["ckpt_name"], "has_text_widget": false, "text_widget_connected": false } },
+        { "id": 2, "graph_id": null, "graph_name": null, "title": "Positive", "comfy_class": "CLIPTextEncode", "mode": 0, "exclude_send": false, "marker_role": null, "capabilities": { "supports_lora": false, "widget_names": [], "has_text_widget": true, "text_widget_connected": false } },
+        { "id": 3, "graph_id": null, "graph_name": null, "title": "Negative", "comfy_class": "CLIPTextEncode", "mode": 0, "exclude_send": false, "marker_role": null, "capabilities": { "supports_lora": false, "widget_names": [], "has_text_widget": true, "text_widget_connected": true } },
+        { "id": 5, "graph_id": null, "graph_name": null, "title": "LoRA Loader (MooBox)", "comfy_class": "MooBoxLoraLoader", "mode": 0, "exclude_send": false, "marker_role": null, "capabilities": { "supports_lora": true, "widget_names": [], "has_text_widget": false, "text_widget_connected": false } },
+        { "id": 6, "graph_id": null, "graph_name": null, "title": "Tags", "comfy_class": "MooBoxTagPrompt", "mode": 0, "exclude_send": false, "marker_role": "send_prompt_target", "capabilities": { "supports_lora": false, "widget_names": [], "has_text_widget": false, "text_widget_connected": false } },
+        { "id": 7, "graph_id": null, "graph_name": null, "title": "Preview", "comfy_class": "MooBoxLoraLoader", "mode": 4, "exclude_send": true, "marker_role": null, "capabilities": { "supports_lora": true, "widget_names": [], "has_text_widget": false, "text_widget_connected": false } },
+        { "id": 11, "graph_id": null, "graph_name": null, "title": "Upscaler", "comfy_class": "UpscaleModelLoader", "mode": 0, "exclude_send": false, "marker_role": null, "capabilities": { "supports_lora": false, "widget_names": ["model_name"], "has_text_widget": false, "text_widget_connected": false } },
+        { "id": 13, "graph_id": null, "graph_name": null, "title": "Prompt", "comfy_class": "MooBoxPromptEncode", "mode": 0, "exclude_send": false, "marker_role": null, "capabilities": { "supports_lora": false, "widget_names": [], "has_text_widget": true, "text_widget_connected": false } },
+        { "id": 14, "graph_id": null, "graph_name": null, "title": "Extra words", "comfy_class": "StringConstant", "mode": 0, "exclude_send": false, "marker_role": "send_prompt_target", "capabilities": { "supports_lora": false, "widget_names": [], "has_text_widget": false, "text_widget_connected": false } },
+        { "id": 5, "graph_id": "sg-1", "graph_name": "Detailer", "title": "Detail LoRAs", "comfy_class": "MooBoxLoraLoader", "mode": 0, "exclude_send": false, "marker_role": null, "capabilities": { "supports_lora": true, "widget_names": [], "has_text_widget": false, "text_widget_connected": false } },
+        { "id": 2, "graph_id": "sg-1", "graph_name": "Detailer", "title": "Load Diffusion Model", "comfy_class": "UNETLoader", "mode": 0, "exclude_send": false, "marker_role": null, "capabilities": { "supports_lora": false, "widget_names": ["unet_name"], "has_text_widget": false, "text_widget_connected": false } }
+      ]
+    },
+    "not_reported": {
+      "4": "KSampler: sampler and scheduler lists are no model combos",
+      "8, 9": "the two nodes that hold the subgraph; its definition is walked once",
+      "10": "the only model combo is linked",
+      "12": "an empty option list is no model combo"
+    }
+  },
+  "report_timing": [
+    { "name": "burst", "do": "dispatch graphChanged three times within 100 ms after the first report was accepted and node 2's title changed", "expect": "no request before 300 ms after the last dispatch, then exactly one POST /lm/register-nodes" },
+    { "name": "unchanged", "do": "dispatch graphChanged with nothing changed and let 300 ms pass", "expect": "no request" },
+    { "name": "focus and reconnected always post", "do": "dispatch the window's focus event, let 300 ms pass; dispatch reconnected, let 300 ms pass", "expect": "one request each, with the same body as before" },
+    { "name": "no client id yet", "do": "create the bridge with api.clientId empty and let 1 s pass; then set clientId and dispatch status", "expect": "no request before the status event; one request 300 ms after it; a later status event causes none" },
+    { "name": "failed post", "do": "queue a rejected fetch for the next request, trigger a report, let 5 s pass", "expect": "one request, no retry; the next graphChanged posts again even though the content is unchanged" },
+    { "name": "in flight", "do": "leave a request unanswered, change a title and dispatch graphChanged twice", "expect": "no second request until the first is answered, then exactly one more" },
+    { "name": "manager not available", "do": "the health probe answered 404", "expect": "no register-nodes and no usage/record request at all" },
+    { "name": "dispose", "do": "call dispose() with a timer pending", "expect": "the fake api and the fake window have no listener left, the timer is cleared, a later dispatch causes no request" }
+  ],
+  "marker_menu": {
+    "labels": { "entry": "Mark as", "prompt": "Send Prompt Target", "exclude": "Not a Send Target", "on_suffix": " (on)" },
+    "cases": [
+      { "node": 2, "expect_options": ["Send Prompt Target", "Not a Send Target"] },
+      { "node": 6, "expect_options": ["Send Prompt Target (on)", "Not a Send Target"] },
+      { "node": 7, "expect_options": ["Send Prompt Target", "Not a Send Target (on)"] },
+      { "node": 2, "choose": "prompt", "expect_property": "prompt", "expect": "beforeChange and afterChange were called once each and a report is scheduled" },
+      { "node": 6, "choose": "prompt", "expect_property": null, "note": "null = the key moobox_send is gone from properties" },
+      { "node": 6, "choose": "exclude", "expect_property": "exclude" },
+      { "node": 7, "choose": "exclude", "expect_property": null }
+    ]
+  },
+  "lora_code": [
+    { "name": "root and subgraph target, unknown node, node without handler",
+      "event": { "request_id": "r1", "targets": [{ "node_id": 5, "graph_id": null }, { "node_id": 5, "graph_id": "sg-1" }, { "node_id": 99, "graph_id": null }, { "node_id": 1, "graph_id": null }, { "node_id": 5, "graph_id": "sg-9" }], "code": "<lora:a:1>", "mode": "append" },
+      "handler_calls": [{ "node": "5", "code": "<lora:a:1>", "mode": "append" }, { "node": "sg-1:5", "code": "<lora:a:1>", "mode": "append" }],
+      "reply": { "path": "/lm/bridge/reply", "method": "POST", "body": { "request_id": "r1", "client_id": "tab-a", "results": [
+        { "node_id": 5, "graph_id": null, "success": true },
+        { "node_id": 5, "graph_id": "sg-1", "success": true },
+        { "node_id": 99, "graph_id": null, "success": false, "error": "Node not found." },
+        { "node_id": 1, "graph_id": null, "success": false, "error": "This node takes no LoRA code." },
+        { "node_id": 5, "graph_id": "sg-9", "success": false, "error": "Node not found." }
+      ] } } },
+    { "name": "a handler that throws fails its node only",
+      "handler_throws_for": "5", "handler_error": "boom",
+      "event": { "request_id": "r2", "targets": [{ "node_id": 5, "graph_id": null }, { "node_id": 5, "graph_id": "sg-1" }], "code": "<lora:a:1>", "mode": "replace" },
+      "reply": { "body": { "request_id": "r2", "client_id": "tab-a", "results": [{ "node_id": 5, "graph_id": null, "success": false, "error": "boom" }, { "node_id": 5, "graph_id": "sg-1", "success": true }] } } }
+  ],
+  "set_widget": {
+    "_how": "Each case is one moobox_lm.widget event {action: \"set_widget\"} for one target on a fresh graph; `value_after` is the widget's value afterwards (absent: unchanged), `callback` the argument its callback got (absent: not called), `result` the one result of the reply.",
+    "cases": [
+      { "target": { "node_id": 1, "graph_id": null }, "widget_name": "ckpt_name", "value": "sub\\anime.safetensors", "value_after": "sub\\anime.safetensors", "callback": "sub\\anime.safetensors", "result": { "success": true } },
+      { "target": { "node_id": 1, "graph_id": null }, "widget_name": "ckpt_name", "value": "SUB/Anime.SAFETENSORS", "value_after": "sub\\anime.safetensors", "callback": "sub\\anime.safetensors", "result": { "success": true }, "note": "One option equals it after turning \\ into / and case-folding; the option's own spelling is written." },
+      { "target": { "node_id": 1, "graph_id": null }, "widget_name": "ckpt_name", "value": "missing.safetensors", "result": { "success": false, "error": "missing.safetensors is not in the list of ckpt_name." } },
+      { "target": { "node_id": 1, "graph_id": null }, "widget_name": "ckpt_name", "value": "sub\\twin.safetensors", "result": { "success": false, "error": "sub\\twin.safetensors is not in the list of ckpt_name." }, "note": "Two options match after folding and none exactly." },
+      { "target": { "node_id": 1, "graph_id": null }, "widget_name": "ckpt_name", "value": "sub/twin.safetensors", "value_after": "sub/twin.safetensors", "result": { "success": true }, "note": "An exact match wins over the folded ones." },
+      { "target": { "node_id": 11, "graph_id": null }, "widget_name": "model_name", "value": "4x.pth", "value_after": "4x.PTH", "result": { "success": true }, "note": "options.values is a function here." },
+      { "target": { "node_id": 2, "graph_id": "sg-1" }, "widget_name": "unet_name", "value": "flux.gguf", "value_after": "flux.gguf", "result": { "success": true } },
+      { "target": { "node_id": 10, "graph_id": null }, "widget_name": "vae_name", "value": "ae.safetensors", "result": { "success": false, "error": "No such setting on this node." }, "note": "The widget's socket is linked." },
+      { "target": { "node_id": 2, "graph_id": null }, "widget_name": "ckpt_name", "value": "sdxl.safetensors", "result": { "success": false, "error": "No such setting on this node." } },
+      { "target": { "node_id": 99, "graph_id": null }, "widget_name": "ckpt_name", "value": "sdxl.safetensors", "result": { "success": false, "error": "Node not found." } }
+    ]
+  },
+  "inject_text": {
+    "_how": "Each case is one moobox_lm.widget event {action: \"inject_text\"} for one target on a fresh graph; `text_before` replaces the prompt widget's value first; `widget` names the widget that must hold `text_after`.",
+    "cases": [
+      { "target": { "node_id": 13, "graph_id": null }, "value": "embedding:neg", "mode": "append", "widget": "text", "text_after": "embedding:neg", "result": { "success": true } },
+      { "target": { "node_id": 2, "graph_id": null }, "value": "embedding:neg", "mode": "append", "widget": "text", "text_after": "a cat, embedding:neg", "result": { "success": true } },
+      { "target": { "node_id": 2, "graph_id": null }, "text_before": "a cat, \n", "value": "embedding:neg", "mode": "append", "widget": "text", "text_after": "a cat, embedding:neg", "result": { "success": true } },
+      { "target": { "node_id": 2, "graph_id": null }, "text_before": "  \n ", "value": "embedding:neg", "mode": "append", "widget": "text", "text_after": "embedding:neg", "result": { "success": true } },
+      { "target": { "node_id": 2, "graph_id": null }, "text_before": "a cat, embedding:neg , dog", "value": "embedding:neg", "mode": "append", "widget": "text", "text_after": "a cat, embedding:neg , dog", "result": { "success": true }, "note": "Already one of the comma-separated items: nothing is written and no callback runs." },
+      { "target": { "node_id": 2, "graph_id": null }, "text_before": "embedding:negative", "value": "embedding:neg", "mode": "append", "widget": "text", "text_after": "embedding:negative, embedding:neg", "result": { "success": true } },
+      { "target": { "node_id": 2, "graph_id": null }, "value": "only this", "mode": "replace", "widget": "text", "text_after": "only this", "result": { "success": true } },
+      { "target": { "node_id": 6, "graph_id": null }, "value": "embedding:neg", "mode": "append", "widget": "tags", "text_after": "1girl, embedding:neg", "result": { "success": true }, "note": "Marked node: its first string widget that is no combo." },
+      { "target": { "node_id": 14, "graph_id": null }, "value": "embedding:neg", "mode": "append", "widget": "value", "text_after": "embedding:neg", "result": { "success": true }, "note": "Marked node: the combo `mode` holds a string too but is skipped." },
+      { "target": { "node_id": 3, "graph_id": null }, "value": "embedding:neg", "mode": "append", "result": { "success": false, "error": "This node has no free text field." }, "note": "The text widget's socket is linked." },
+      { "target": { "node_id": 1, "graph_id": null }, "value": "embedding:neg", "mode": "append", "result": { "success": false, "error": "This node has no free text field." } },
+      { "target": { "node_id": 5, "graph_id": null }, "value": "embedding:neg", "mode": "append", "result": { "success": false, "error": "This node has no free text field." }, "note": "Not marked: the JSON list of the loader is never treated as a prompt." }
+    ]
+  },
+  "open_workflow": [
+    { "name": "editor format with a library path",
+      "event": { "request_id": "o1", "workflow": { "nodes": [], "links": [] }, "format": "ui", "name": "Portrait flow", "file_path": "D:/wf/portrait.json", "sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa" },
+      "expect_call": { "function": "loadGraphData", "args": [{ "nodes": [], "links": [] }, true, true, "Portrait flow"] },
+      "marker_after": { "file_path": "D:/wf/portrait.json", "sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa", "dirty": false },
+      "reply": { "request_id": "o1", "client_id": "tab-a", "opened": true },
+      "then": "a report is scheduled and carries workflow = the marker" },
+    { "name": "API format",
+      "event": { "request_id": "o2", "workflow": { "1": { "class_type": "KSampler", "inputs": {} } }, "format": "api", "name": "api_flow", "file_path": "D:/wf/api_flow.json", "sha256": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb" },
+      "expect_call": { "function": "loadApiJson", "args": [{ "1": { "class_type": "KSampler", "inputs": {} } }, "api_flow"] },
+      "marker_after": { "file_path": "D:/wf/api_flow.json", "sha256": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb", "dirty": false },
+      "reply": { "request_id": "o2", "client_id": "tab-a", "opened": true } },
+    { "name": "a recipe's workflow is not tracked",
+      "event": { "request_id": "o3", "workflow": { "nodes": [], "links": [] }, "format": "ui", "name": "Recipe", "file_path": null, "sha256": null },
+      "expect_call": { "function": "loadGraphData" },
+      "marker_after": null,
+      "reply": { "request_id": "o3", "client_id": "tab-a", "opened": true } },
+    { "name": "the load throws",
+      "load_throws": "Unknown node type",
+      "event": { "request_id": "o4", "workflow": { "nodes": [], "links": [] }, "format": "ui", "name": "Broken", "file_path": "D:/wf/broken.json", "sha256": "cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc" },
+      "marker_after": null,
+      "reply": { "request_id": "o4", "client_id": "tab-a", "error": "Unknown node type" } }
+  ],
+  "dirty": {
+    "_how": "State S = the fake rootGraph after open_workflow case 1; rootGraph.serialize() returns {nodes: N, links: [], groups: [], definitions: {subgraphs: []}, extra: <the graph's extra>, revision: <a counter that grows with every call>}. Steps run in order.",
+    "steps": [
+      { "do": "dispatch graphChanged with detail = a serialisation with the same nodes, links, groups and definitions but other extra.ds and revision", "expect": { "dirty": false, "report_scheduled": false } },
+      { "do": "dispatch graphChanged with one node's widgets_values changed", "expect": { "dirty": true, "report_scheduled": true, "marker": { "file_path": "D:/wf/portrait.json", "dirty": true } } },
+      { "do": "dispatch graphChanged with yet another change", "expect": { "dirty": true, "serialisations_compared": 0, "note": "nothing is compared while dirty" } },
+      { "do": "dispatch moobox_lm.capture_workflow {request_id: c1, file_path: D:/wf/other.json}", "expect": { "reply": { "request_id": "c1", "client_id": "tab-a", "error": "not_open" }, "dirty": true } },
+      { "do": "dispatch moobox_lm.capture_workflow {request_id: c2, file_path: D:/wf/portrait.json}; the fake answers the reply with {success: true, saved: true, sha256: dddd...(64 d)}", "expect": { "reply_has": { "request_id": "c2", "client_id": "tab-a" }, "reply_workflow": "rootGraph.serialize() with the key moobox_lm removed from its extra; the graph's own extra still has it", "marker": { "file_path": "D:/wf/portrait.json", "sha256": "dddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd", "dirty": false }, "report_scheduled": true } },
+      { "do": "dispatch graphChanged with the serialisation of that moment", "expect": { "dirty": false, "note": "the baseline was taken again after the save" } },
+      { "do": "change a node, dispatch graphChanged, then capture_workflow c3 answered with {success: true, saved: false, error: \"no_changes\"}", "expect": { "marker": { "dirty": false, "sha256": "dddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd" } } },
+      { "do": "change a node, dispatch graphChanged, then capture_workflow c4 answered with HTTP 500", "expect": { "marker": { "dirty": true } } },
+      { "do": "replace rootGraph by one whose extra has no moobox_lm and call afterConfigureGraph", "expect": { "report_workflow": null } },
+      { "do": "replace rootGraph by one whose extra.moobox_lm is {file_path: D:/wf/portrait.json, sha256: <64 d>, dirty: true} and call afterConfigureGraph", "expect": { "report_workflow": { "file_path": "D:/wf/portrait.json", "dirty": true }, "note": "a workflow loaded as dirty stays dirty" } },
+      { "do": "dispatch moobox_lm.capture_workflow c5 while no workflow is tracked (extra.moobox_lm = 5)", "expect": { "reply": { "request_id": "c5", "client_id": "tab-a", "error": "not_open" } } }
+    ]
+  },
+  "usage": {
+    "_how": "For each case: dispatch execution_success with {prompt_id}. The fake answers GET /history/<prompt_id> with `history`. The bridge must then POST /lm/usage/record with exactly `body` (each list compared as a set), or make no POST when `body` is null.",
+    "cases": [
+      { "name": "every source of names",
+        "prompt_id": "p-1",
+        "history": { "p-1": { "prompt": [3, "p-1", {
+            "1": { "class_type": "CheckpointLoaderSimple", "inputs": { "ckpt_name": "sdxl\\base.safetensors" } },
+            "2": { "class_type": "MooBoxLoraLoader", "inputs": { "model": ["1", 0], "clip": ["1", 1], "loras": "[{\"name\":\"styles\\\\beta.safetensors\",\"strength\":0.8,\"active\":true},{\"name\":\"off.safetensors\",\"active\":false},{\"name\":\"alpha\"}]", "loader": "ComfyUI", "family": "Any" } },
+            "3": { "class_type": "LoraLoader", "inputs": { "lora_name": "alpha.safetensors", "strength_model": 1, "strength_clip": 1, "model": ["2", 0], "clip": ["2", 1] } },
+            "4": { "class_type": "CLIPTextEncode", "inputs": { "text": "embedding:first, a cat, (embedding:people/easy:1.2), embedding:neg\nembedding:neg notembedding:x", "clip": ["3", 1] } },
+            "5": { "class_type": "CLIPTextEncode", "inputs": { "text": ["9", 0], "clip": ["3", 1] } },
+            "6": { "class_type": "VAELoader", "inputs": { "vae_name": "ae.safetensors" } },
+            "7": { "class_type": "UpscaleModelLoader", "inputs": { "model_name": "4x.pth" } },
+            "8": { "class_type": "SomeOtherLoader", "inputs": { "model_name": "not-counted.safetensors" } },
+            "9": { "class_type": "DualCLIPLoader", "inputs": { "clip_name1": "clip_l.safetensors", "clip_name2": "t5.safetensors", "type": "flux" } },
+            "10": { "class_type": "ControlNetLoader", "inputs": { "control_net_name": "cn.safetensors" } },
+            "11": { "class_type": "UNETLoader", "inputs": { "unet_name": "flux.gguf", "weight_dtype": "default" } },
+            "13": { "class_type": "Odd", "inputs": { "lora_name": "", "ckpt_name": ["1", 0], "vae_name": 5 } },
+            "12:3": { "class_type": "LoraLoaderModelOnly", "inputs": { "lora_name": "alpha.safetensors", "strength_model": 0.5, "model": ["11", 0] } }
+          }, { "client_id": "tab-a" }, ["20"]], "outputs": {}, "status": { "status_str": "success", "completed": true } } },
+        "body": { "run_id": "p-1", "loras": ["styles\\beta.safetensors", "alpha", "alpha.safetensors"], "checkpoints": ["sdxl\\base.safetensors", "flux.gguf"], "embeddings": ["first", "people/easy", "neg"], "other": ["ae.safetensors", "4x.pth", "clip_l.safetensors", "t5.safetensors", "cn.safetensors"] } },
+      { "name": "a run without any model name is still reported",
+        "prompt_id": "p-2",
+        "history": { "p-2": { "prompt": [4, "p-2", { "1": { "class_type": "EmptyLatentImage", "inputs": { "width": 64, "height": 64, "batch_size": 1 } } }, {}, ["1"]], "outputs": {}, "status": {} } },
+        "body": { "run_id": "p-2", "loras": [], "checkpoints": [], "embeddings": [], "other": [] } },
+      { "name": "a loader list that is no JSON is skipped", "prompt_id": "p-3",
+        "history": { "p-3": { "prompt": [5, "p-3", { "2": { "class_type": "MooBoxLoraLoader", "inputs": { "loras": "not json" } } }, {}, []], "outputs": {}, "status": {} } },
+        "body": { "run_id": "p-3", "loras": [], "checkpoints": [], "embeddings": [], "other": [] } },
+      { "name": "the history has no such run", "prompt_id": "p-4", "history": {}, "body": null },
+      { "name": "the history request fails", "prompt_id": "p-5", "history_status": 500, "body": null },
+      { "name": "the same run twice", "prompt_id": "p-1", "repeat_of": "every source of names", "expect": "the second execution_success for p-1 causes neither a history request nor a POST" },
+      { "name": "an event without a prompt id", "detail": {}, "body": null }
+    ]
+  }
+}

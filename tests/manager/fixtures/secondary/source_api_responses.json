@@ -1,0 +1,526 @@
+{
+  "_source": "Provider answers. No token, cookie or personal value appears anywhere.",
+  "_how": "The fake transport answers a request only when method and URL equal an entry queued for the test. `headers` are response headers. `body_bytes: N` stands for N bytes of the repeating pattern 00..FF; `<sha256_of NAME body>` is computed by the test from those bytes.",
+  "huggingface": {
+    "tree_page_1": {
+      "verified": true,
+      "request": {
+        "method": "GET",
+        "url": "https://huggingface.co/api/models/user/repo/tree/main?recursive=true&limit=1000"
+      },
+      "status": 200,
+      "headers": {
+        "Link": "<https://huggingface.co/api/models/user/repo/tree/main?recursive=true&limit=1000&cursor=abc>; rel=\"next\""
+      },
+      "body": [
+        {
+          "type": "directory",
+          "oid": "1111111111111111111111111111111111111111",
+          "size": 0,
+          "path": "sub"
+        },
+        {
+          "type": "file",
+          "oid": "2222222222222222222222222222222222222222",
+          "size": 1519,
+          "path": ".gitattributes"
+        },
+        {
+          "type": "file",
+          "oid": "3333333333333333333333333333333333333333",
+          "size": 4012,
+          "path": "README.md"
+        },
+        {
+          "type": "file",
+          "oid": "4444444444444444444444444444444444444444",
+          "size": 135,
+          "path": "small.safetensors",
+          "lfs": {
+            "oid": "<sha256_of small.safetensors body>",
+            "size": 1048576,
+            "pointerSize": 135
+          },
+          "xetHash": "ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff"
+        },
+        {
+          "type": "file",
+          "oid": "5555555555555555555555555555555555555555",
+          "size": 0,
+          "path": "empty.safetensors"
+        }
+      ],
+      "from": "live GET 2026-12-01 (one request, no credentials): https://huggingface.co/api/models/openai-community/gpt2/tree/main?recursive=true&limit=3 answered 200; entry keys type (file or directory), oid, size, path, lfs {oid, size, pointerSize} and an extra xetHash; the Link header carries an absolute next URL with a cursor"
+    },
+    "tree_page_2": {
+      "verified": true,
+      "request": {
+        "method": "GET",
+        "url": "https://huggingface.co/api/models/user/repo/tree/main?recursive=true&limit=1000&cursor=abc"
+      },
+      "status": 200,
+      "headers": {},
+      "body": [
+        {
+          "type": "file",
+          "oid": "6666666666666666666666666666666666666666",
+          "size": 136,
+          "path": "sub/big.gguf",
+          "lfs": {
+            "oid": "<sha256_of sub/big.gguf body>",
+            "size": 4194304,
+            "pointerSize": 136
+          },
+          "xetHash": "ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff"
+        },
+        {
+          "type": "file",
+          "oid": "7777777777777777777777777777777777777777",
+          "size": 2048,
+          "path": "sub/config.json"
+        }
+      ],
+      "from": "live GET 2026-12-01 (one request, no credentials): https://huggingface.co/api/models/openai-community/gpt2/tree/main?recursive=true&limit=3 answered 200; entry keys type (file or directory), oid, size, path, lfs {oid, size, pointerSize} and an extra xetHash; the Link header carries an absolute next URL with a cursor"
+    },
+    "expected_listing": [
+      {
+        "filename": "sub/big.gguf",
+        "size": 4194304
+      },
+      {
+        "filename": "small.safetensors",
+        "size": 1048576
+      }
+    ],
+    "resolve_redirect": {
+      "verified": true,
+      "from": "hf_hub_url in https://huggingface.co/docs/huggingface_hub/package_reference/file_download ; statuses 200/302/307 and the Range request header in openapi.md",
+      "request": {
+        "method": "GET",
+        "url": "https://huggingface.co/user/repo/resolve/main/small.safetensors"
+      },
+      "status": 302,
+      "headers": {
+        "Location": "https://cdn.example-storage.test/blob/abc?sig=SIGNED"
+      },
+      "_note": "The Location host is test data. The follow-up request must carry no Authorization header; the signed URL must not be stored or logged."
+    },
+    "resolve_file": {
+      "request": {
+        "method": "GET",
+        "url": "https://cdn.example-storage.test/blob/abc?sig=SIGNED"
+      },
+      "status": 200,
+      "headers": {
+        "Content-Length": "1048576",
+        "Content-Type": "application/octet-stream"
+      },
+      "body_bytes": 1048576
+    },
+    "resolve_gated": {
+      "request": {
+        "method": "GET",
+        "url": "https://huggingface.co/org/gated/resolve/main/model.safetensors"
+      },
+      "status": 401,
+      "headers": {},
+      "body": {
+        "error": "Access to model org/gated is restricted."
+      }
+    },
+    "not_found": {
+      "verified": true,
+      "from": "https://huggingface.co/docs/huggingface_hub/package_reference/utilities (the repository-not-found example answers 401 without a token)",
+      "request": {
+        "method": "GET",
+        "url": "https://huggingface.co/api/models/user/none/tree/main?recursive=true&limit=1000"
+      },
+      "status": 401,
+      "headers": {},
+      "body": {
+        "error": "Invalid username or password."
+      }
+    },
+    "not_found_with_token": {
+      "request": {
+        "method": "GET",
+        "url": "https://huggingface.co/api/models/user/none/tree/main?recursive=true&limit=1000"
+      },
+      "status": 404,
+      "headers": {},
+      "body": {
+        "error": "Repository not found"
+      }
+    },
+    "gated_with_token": {
+      "verified": true,
+      "from": "same page, the gated-repository example (403)",
+      "request": {
+        "method": "GET",
+        "url": "https://huggingface.co/api/models/org/gated/tree/main?recursive=true&limit=1000"
+      },
+      "status": 403,
+      "headers": {},
+      "body": {
+        "error": "Access to model org/gated is restricted and you are not in the authorized list."
+      }
+    },
+    "rate_limited": {
+      "verified": true,
+      "from": "https://huggingface.co/docs/hub/rate-limits (header templates; the numbers are test data)",
+      "request": {
+        "method": "GET",
+        "url": "https://huggingface.co/api/models/user/repo/tree/main?recursive=true&limit=1000"
+      },
+      "status": 429,
+      "headers": {
+        "RateLimit": "\"api\";r=0;t=42",
+        "RateLimit-Policy": "\"fixed window\";\"api\";q=500;w=300"
+      },
+      "body": {
+        "error": "Too Many Requests"
+      }
+    }
+  },
+  "modelscope": {
+    "files": {
+      "verified": true,
+      "request": {
+        "method": "GET",
+        "url": "https://modelscope.cn/api/v1/models/user/repo/repo/files?Revision=master&Recursive=True"
+      },
+      "status": 200,
+      "headers": {},
+      "body": {
+        "Code": 200,
+        "Success": true,
+        "Message": "success",
+        "RequestId": "r-1",
+        "Data": {
+          "Files": [
+            {
+              "Name": "a.safetensors",
+              "Path": "a.safetensors",
+              "Size": 2097152,
+              "Type": "blob",
+              "Sha256": "<sha256_of a.safetensors body>",
+              "IsLFS": true,
+              "Revision": "master",
+              "CommitMessage": "'add model files'",
+              "CommittedDate": 1659628298,
+              "CommitterName": "modelscope",
+              "InCheck": false,
+              "Mode": "33188"
+            },
+            {
+              "Name": "sub",
+              "Path": "sub",
+              "Size": 0,
+              "Type": "tree",
+              "CommitMessage": "'add model files'",
+              "CommittedDate": 1659628298,
+              "CommitterName": "modelscope",
+              "InCheck": false,
+              "Mode": "16384",
+              "Revision": "c266b7f87a558ff2bdb139067869198f65ff4899"
+            },
+            {
+              "Name": "configuration.json",
+              "Path": "configuration.json",
+              "Size": 73,
+              "Type": "blob",
+              "Sha256": "",
+              "IsLFS": false,
+              "CommitMessage": "'add model files'",
+              "CommittedDate": 1659628298,
+              "CommitterName": "modelscope",
+              "InCheck": false,
+              "Mode": "33188",
+              "Revision": "c266b7f87a558ff2bdb139067869198f65ff4899"
+            }
+          ],
+          "IsVisual": 0,
+          "LatestCommitter": {}
+        }
+      },
+      "from": "live GET 2026-12-01 (one request, no credentials): https://modelscope.cn/api/v1/models/damo/nlp_structbert_backbone_base_std/repo/files?Revision=master&Recursive=True answered 200; envelope Code, Success, Message, RequestId, Data {Files, IsVisual, LatestCommitter}; entries Name, Path (full path), Size, Type blob or tree, Sha256, IsLFS and extras CommitMessage, CommittedDate, CommitterName, InCheck, Mode, Revision"
+    },
+    "expected_listing": [
+      {
+        "filename": "a.safetensors",
+        "size": 2097152
+      }
+    ],
+    "download": {
+      "verified": true,
+      "from": "modelscope/hub/file_download.py: '{endpoint}/api/v1/models/{model_id}/repo?Revision={revision}&FilePath={file_path}', Range resume",
+      "request": {
+        "method": "GET",
+        "url": "https://modelscope.cn/api/v1/models/user/repo/repo?Revision=master&FilePath=a.safetensors"
+      },
+      "status": 200,
+      "headers": {
+        "Content-Length": "2097152"
+      },
+      "body_bytes": 2097152
+    },
+    "not_accessible": {
+      "verified": true,
+      "from": "modelscope/hub/errors.py (404: does not exist or is not accessible; 403: sign-in missing or invalid)",
+      "request": {
+        "method": "GET",
+        "url": "https://modelscope.cn/api/v1/models/user/private/repo/files?Revision=master&Recursive=True"
+      },
+      "status": 403,
+      "headers": {},
+      "body": {
+        "Code": 403,
+        "Success": false,
+        "Message": "forbidden"
+      }
+    }
+  },
+  "openmodeldb": {
+    "index": {
+      "verified": true,
+      "from": "https://openmodeldb.info/api/v1/models.json (an object keyed by model id); record keys from src/lib/schema.ts; the two real records from data/models/4x-UltraSharp.json and data/models/4x-AnimeSharp.json of github.com/OpenModelDB/open-model-database. `2x-Direct-Example` and `1x-Two-Files` are made up for the direct-URL rules. Re-checked by a live GET 2026-12-01 (one request, no credentials): the first record (16x-ESRGAN) has name, author, license, tags, description, date, architecture, size (list), scale, inputChannels, outputChannels, resources [platform, type, size, sha256, urls] and images []; a Range request is answered 206.",
+      "request": {
+        "method": "GET",
+        "url": "https://openmodeldb.info/api/v1/models.json"
+      },
+      "status": 200,
+      "headers": {
+        "Content-Type": "application/json"
+      },
+      "body": {
+        "4x-UltraSharp": {
+          "name": "UltraSharp",
+          "author": "kim2091",
+          "license": "CC-BY-NC-SA-4.0",
+          "tags": [
+            "general-upscaler"
+          ],
+          "description": "Universal upscaler.",
+          "date": "2021-10-27",
+          "architecture": "esrgan",
+          "size": [
+            "64nf",
+            "23nb"
+          ],
+          "scale": 4,
+          "inputChannels": 3,
+          "outputChannels": 3,
+          "trainingIterations": 150000,
+          "trainingEpochs": 480,
+          "trainingHRSize": 128,
+          "pretrainedModelG": "4x-UniScale-Balanced",
+          "resources": [
+            {
+              "platform": "pytorch",
+              "type": "pth",
+              "size": 66961958,
+              "sha256": "a5812231fc936b42af08a5edba784195495d303d5b3248c24489ef0c4021fe01",
+              "urls": [
+                "https://mega.nz/folder/qZRBmaIY#nIG8KyWFcGNTuMX_XNbJ_g"
+              ]
+            }
+          ],
+          "images": [
+            {
+              "type": "paired",
+              "LR": "https://images2.imgbox.com/d6/fa/WGe1fTCQ_o.png",
+              "SR": "https://images2.imgbox.com/d6/fa/WGe1fTCQ_o.png"
+            },
+            {
+              "type": "standalone",
+              "url": "https://images2.imgbox.com/96/8b/zV0opQlz_o.png"
+            }
+          ],
+          "_note": "tags, description and the SR URL are shortened test values; the other values are the published ones."
+        },
+        "4x-AnimeSharp": {
+          "name": "AnimeSharp",
+          "author": "kim2091",
+          "license": "CC-BY-NC-SA-4.0",
+          "tags": [
+            "anime"
+          ],
+          "description": "Interpolation between 4x-UltraSharp and 4x-TextSharp-v0.5.",
+          "date": "2021-12-28",
+          "architecture": "esrgan",
+          "size": [
+            "64nf",
+            "23nb"
+          ],
+          "scale": 4,
+          "inputChannels": 3,
+          "outputChannels": 3,
+          "dataset": "Custom",
+          "trainingHRSize": 128,
+          "resources": [
+            {
+              "platform": "pytorch",
+              "type": "pth",
+              "size": 67010245,
+              "sha256": "e7a7de2dafd7331c1992862bbbcd9e9712a9f9f8e6303f0aaa59b4341d359bab",
+              "urls": [
+                "https://mega.nz/folder/rdpkjZzC#eUXPed_vntJKLrB0wpeJ-w"
+              ]
+            }
+          ],
+          "images": [],
+          "thumbnail": {
+            "type": "paired",
+            "LR": "/thumbs/efc7477cef7a1e4d1bddfbf5.jpg",
+            "SR": "/thumbs/efc7477cef7a1e4d1bddfbf5.jpg"
+          },
+          "_note": "the thumbnail object is test data in the published shape; the published record has four paired images instead."
+        },
+        "2x-Direct-Example": {
+          "name": "Direct Example",
+          "author": [
+            "someone",
+            "other"
+          ],
+          "license": "CC0-1.0",
+          "tags": [
+            "photo"
+          ],
+          "description": "Made-up record.",
+          "date": "2024-01-02",
+          "architecture": "compact",
+          "size": null,
+          "scale": 2,
+          "inputChannels": 3,
+          "outputChannels": 3,
+          "resources": [
+            {
+              "platform": "pytorch",
+              "type": "safetensors",
+              "size": 1048576,
+              "sha256": "<sha256_of 2x-Direct-Example.safetensors body>",
+              "urls": [
+                "https://drive.google.com/file/d/xyz",
+                "https://github.com/someone/models/releases/download/v1/2x-Direct-Example.safetensors"
+              ]
+            },
+            {
+              "platform": "onnx",
+              "type": "onnx",
+              "size": 2000,
+              "sha256": "00",
+              "urls": [
+                "https://github.com/someone/models/releases/download/v1/2x-Direct-Example.onnx"
+              ]
+            }
+          ],
+          "images": []
+        },
+        "1x-Two-Files": {
+          "name": "Two Files",
+          "author": "someone",
+          "license": null,
+          "tags": [],
+          "description": "",
+          "date": "2024-03-04",
+          "architecture": "esrgan",
+          "size": null,
+          "scale": 1,
+          "inputChannels": 3,
+          "outputChannels": 3,
+          "resources": [
+            {
+              "platform": "pytorch",
+              "type": "pth",
+              "size": 300,
+              "sha256": "aa",
+              "urls": [
+                "https://huggingface.co/someone/x/resolve/main/a.pth"
+              ]
+            },
+            {
+              "platform": "pytorch",
+              "type": "pth",
+              "size": 900,
+              "sha256": "bb",
+              "urls": [
+                "https://objectstorage.us-phoenix-1.oraclecloud.com/n/ns/b/open-modeldb-files/o/b.pth"
+              ]
+            }
+          ],
+          "images": []
+        }
+      }
+    },
+    "expected_listings": {
+      "4x-UltraSharp": [],
+      "4x-AnimeSharp": [],
+      "2x-Direct-Example": [
+        {
+          "filename": "2x-Direct-Example.safetensors",
+          "size": 1048576
+        }
+      ],
+      "1x-Two-Files": [
+        {
+          "filename": "1x-Two-Files_2.pth",
+          "size": 900
+        },
+        {
+          "filename": "1x-Two-Files.pth",
+          "size": 300
+        }
+      ],
+      "9x-Unknown": "404 source_not_found"
+    },
+    "direct_url_cases": [
+      {
+        "url": "https://github.com/a/b/releases/download/v1/m.pth",
+        "direct": true
+      },
+      {
+        "url": "https://github.com/a/b/blob/main/m.pth",
+        "direct": false
+      },
+      {
+        "url": "https://huggingface.co/a/b/resolve/main/m.pth",
+        "direct": true
+      },
+      {
+        "url": "https://huggingface.co/a/b/blob/main/m.pth",
+        "direct": false
+      },
+      {
+        "url": "https://objectstorage.us-phoenix-1.oraclecloud.com/n/ns/b/bucket/o/m.pth",
+        "direct": true
+      },
+      {
+        "url": "http://github.com/a/b/releases/download/v1/m.pth",
+        "direct": false
+      },
+      {
+        "url": "https://mega.nz/file/abc#key",
+        "direct": false
+      },
+      {
+        "url": "https://drive.google.com/file/d/abc",
+        "direct": false
+      },
+      {
+        "url": "https://1drv.ms/u/abc",
+        "direct": false
+      }
+    ],
+    "direct_file": {
+      "request": {
+        "method": "GET",
+        "url": "https://github.com/someone/models/releases/download/v1/2x-Direct-Example.safetensors"
+      },
+      "status": 200,
+      "headers": {
+        "Content-Length": "1048576"
+      },
+      "body_bytes": 1048576
+    }
+  }
+}

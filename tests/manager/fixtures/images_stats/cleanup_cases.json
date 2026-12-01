@@ -1,0 +1,118 @@
+{
+  "_source": "Written by hand on the example root of tree.json. The result keys and the example values of `first` mirror the object the test mocks (ui/tests/exampleCleanup.test.ts); the counts are those of this fixture.",
+  "_how": "Request of every case: POST /api/lm/cleanup-example-image-folders with the JSON body {}. `setup` runs after tree.json was built and scanned. Children of {X} in tree.json: {a64} (files, model alpha), {b64} (empty, model beta), {964} (one file, no model), the file .download_progress.json. `tree_after` lists the direct children of the named folders; `...` is not used: the lists are complete.",
+  "cases": [
+    {
+      "name": "first",
+      "setup": "create {X}/misc/readme.txt (a folder that is not a hash)",
+      "status": 200,
+      "exact": true,
+      "body": {
+        "success": true, "partial_success": false,
+        "checked_folders": 3, "moved_empty_folders": 1, "moved_orphaned_folders": 1,
+        "skipped_non_hash": 1, "move_failures": 0, "errors": [],
+        "deleted_root": "{X}/_deleted", "moved_total": 2
+      },
+      "tree_after": {
+        "{X}": [".download_progress.json", "_deleted", "{a64}", "misc"],
+        "{X}/_deleted": ["{964}", "{b64}"],
+        "{X}/_deleted/{964}": ["image_0.jpeg"],
+        "{X}/_deleted/{b64}": [],
+        "{X}/misc": ["readme.txt"],
+        "{X}/{a64}": [".lm-examples-complete", "custom_abc12345.png", "image_0.jpeg", "image_10.jpeg", "image_2.mp4", "notes.txt"]
+      },
+      "_note": "{b64} is moved although beta exists: it is empty. {a64} stays: it has files and a model. The number of regular files under {X} is the same before and after (9)."
+    },
+    {
+      "name": "second",
+      "after": "first",
+      "status": 200,
+      "exact": true,
+      "body": {
+        "success": true, "partial_success": false,
+        "checked_folders": 1, "moved_empty_folders": 0, "moved_orphaned_folders": 0,
+        "skipped_non_hash": 1, "move_failures": 0, "errors": [],
+        "deleted_root": "{X}/_deleted", "moved_total": 0
+      }
+    },
+    {
+      "name": "folder_with_only_dot_files_is_empty",
+      "setup": "create {X}/{c64}/.lm-examples-complete (gamma exists)",
+      "status": 200,
+      "body": { "success": true, "checked_folders": 4, "moved_empty_folders": 2, "moved_orphaned_folders": 1, "skipped_non_hash": 0, "moved_total": 3 }
+    },
+    {
+      "name": "folder_of_an_excluded_model_is_kept",
+      "setup": "create {X}/{d64}/image_0.jpeg (hidden is excluded but still a model)",
+      "status": 200,
+      "body": { "checked_folders": 4, "moved_empty_folders": 1, "moved_orphaned_folders": 1, "moved_total": 2 },
+      "tree_after": { "{X}/{d64}": ["image_0.jpeg"] }
+    },
+    {
+      "name": "hash_folder_in_upper_case",
+      "setup": "create {X}/{A64}/image_0.jpeg ({A64} = 64 times `A`). Skip on file systems that fold case: there it is the folder {a64}.",
+      "status": 200,
+      "body": { "checked_folders": 4, "moved_empty_folders": 1, "moved_orphaned_folders": 1, "skipped_non_hash": 0, "moved_total": 2 },
+      "_note": "64 hex characters in any case are a hash folder; it is compared lower-cased, alpha has that hash, the folder has a file: kept.",
+      "tree_after": { "{X}/{A64}": ["image_0.jpeg"] }
+    },
+    {
+      "name": "name_taken_in_deleted",
+      "setup": "create {X}/_deleted/{964}/old.txt",
+      "status": 200,
+      "body": { "success": true, "moved_orphaned_folders": 1, "moved_total": 2, "move_failures": 0 },
+      "tree_after": {
+        "{X}/_deleted": ["{964}", "{964}-2", "{b64}"],
+        "{X}/_deleted/{964}": ["old.txt"],
+        "{X}/_deleted/{964}-2": ["image_0.jpeg"]
+      }
+    },
+    {
+      "name": "partial",
+      "setup": "the test makes the move of {964} fail with a permission error (patch the mover; do not rely on the platform)",
+      "status": 200,
+      "body": {
+        "success": false, "partial_success": true, "error": "1 folders could not be moved.",
+        "checked_folders": 3, "moved_empty_folders": 1, "moved_orphaned_folders": 0,
+        "skipped_non_hash": 0, "move_failures": 1, "errors": ["{964}: <text>"],
+        "deleted_root": "{X}/_deleted", "moved_total": 1
+      },
+      "tree_after": { "{X}": [".download_progress.json", "_deleted", "{964}", "{a64}"] }
+    },
+    {
+      "name": "nothing_moved_and_failures",
+      "setup": "the test makes every move fail",
+      "status": 500,
+      "body": {
+        "success": false, "partial_success": false, "code": "io_error", "error_code": "io_error", "error": "2 folders could not be moved.",
+        "checked_folders": 3, "moved_empty_folders": 0, "moved_orphaned_folders": 0, "move_failures": 2, "moved_total": 0, "deleted_root": "{X}/_deleted"
+      }
+    },
+    {
+      "name": "library_never_scanned",
+      "setup": "build tree.json but do not run the first scan (save example_images_path = {X} first)",
+      "status": 409,
+      "body": { "success": false, "code": "library_not_scanned", "error_code": "library_not_scanned" },
+      "tree_after": { "{X}": [".download_progress.json", "{964}", "{a64}", "{b64}"] }
+    },
+    {
+      "name": "busy_while_downloading",
+      "setup": "start the library-wide job with its first exchange held by a gate (job_sequence.json `controls`)",
+      "status": 409,
+      "body": { "success": false, "code": "busy", "error_code": "busy" }
+    },
+    {
+      "name": "root_is_gone",
+      "setup": "rename {X} away after the setting was saved",
+      "status": 400,
+      "body": { "success": false, "code": "path_not_found", "error_code": "path_not_found", "error": "The example images folder does not exist." }
+    },
+    {
+      "name": "disabled_other_library_holds_no_models",
+      "setup": "enable_other_models stays false; create {X}/{364}/image_0.jpeg where {364} = 64 times `3` and a vae file with that sha256 exists under ComfyUI's vae folder",
+      "status": 200,
+      "body": { "moved_orphaned_folders": 2 },
+      "_note": "A disabled library is not scanned, so its models do not protect a folder."
+    }
+  ]
+}

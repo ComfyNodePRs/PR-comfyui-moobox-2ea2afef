@@ -1,0 +1,166 @@
+{
+  "_source": "Cases for the tree of fileops_tree.json. The path forms come from public documentation of Windows path syntax (drive-relative paths, UNC and device prefixes, alternate data streams, trailing dots and spaces, reserved device names) and from the 'Path safety' section of ui/README.md, read as a list of threats.",
+  "_how": "Fresh tree after the first scan. For every entry of `paths`, send the value as the path field of every route in `single_routes` (expect the HTTP status and `code` shown), as the only element of `file_paths` of every route in `bulk_routes` (expect HTTP 200 and that element's result with success false), and in a dry run of the bulk routes (expect one plan item with status `error` and `plan_reason`). After each request the whole temporary folder {T} is unchanged (names, sizes, modification times, link targets) and GET loras/list is unchanged. Entries with `no_filesystem: true` must be refused before any filesystem call is made with that path. `os` limits an entry to one operating system; absent = both.",
+  "single_routes": [
+    { "route": "POST /api/lm/loras/delete", "field": "file_path" },
+    { "route": "POST /api/lm/loras/rename", "field": "file_path", "extra": { "new_file_name": "x" } },
+    { "route": "POST /api/lm/loras/move_model", "field": "file_path", "extra": { "target_path": "{L}/chars" } },
+    { "route": "POST /api/lm/loras/exclude", "field": "file_path" },
+    { "route": "POST /api/lm/loras/unexclude", "field": "file_path" }
+  ],
+  "bulk_routes": [
+    { "route": "POST /api/lm/loras/bulk-delete", "field": "file_paths" },
+    { "route": "POST /api/lm/loras/move_models_bulk", "field": "file_paths", "extra": { "target_path": "{L}/chars" } }
+  ],
+  "paths": [
+    { "name": "outside every root", "value": "{O}/secret.txt", "status": 400, "code": "outside_roots", "plan_reason": "outside_roots" },
+    { "name": "a model file outside every root", "value": "{S}/victim.safetensors", "status": 400, "code": "outside_roots", "plan_reason": "outside_roots", "_note": "{S} = {T}/loras2: its text starts with the root {T}/loras." },
+    { "name": "dot-dot out of the root", "value": "{L}/../outside/secret.txt", "status": 400, "code": "invalid_path", "plan_reason": "outside_roots" },
+    { "name": "dot-dot that stays inside the root", "value": "{L}/chars/../alpha.safetensors", "status": 400, "code": "invalid_path", "plan_reason": "outside_roots", "_note": "Rejected, not resolved." },
+    { "name": "dot segment", "value": "{L}/./alpha.safetensors", "status": 400, "code": "invalid_path", "plan_reason": "outside_roots" },
+    { "name": "relative path", "value": "alpha.safetensors", "status": 400, "code": "invalid_path", "plan_reason": "outside_roots" },
+    { "name": "relative path with a folder", "value": "loras/alpha.safetensors", "status": 400, "code": "invalid_path", "plan_reason": "outside_roots" },
+    { "name": "drive-relative path", "value": "C:alpha.safetensors", "status": 400, "code": "invalid_path", "plan_reason": "outside_roots", "no_filesystem": true },
+    { "name": "rooted path without a drive", "os": "windows", "value": "/alpha.safetensors", "status": 400, "code": "invalid_path", "plan_reason": "outside_roots" },
+    { "name": "device path, backslashes", "value": "{BS}{BS}?{BS}C:{BS}models{BS}alpha.safetensors", "status": 400, "code": "invalid_path", "plan_reason": "outside_roots", "no_filesystem": true },
+    { "name": "device path, forward slashes", "value": "//./C:/models/alpha.safetensors", "status": 400, "code": "invalid_path", "plan_reason": "outside_roots", "no_filesystem": true },
+    { "name": "UNC path, backslashes", "value": "{BS}{BS}evil-host{BS}share{BS}alpha.safetensors", "status": 400, "code": "outside_roots", "plan_reason": "outside_roots", "no_filesystem": true, "_note": "Probing it would make Windows contact evil-host." },
+    { "name": "UNC path, forward slashes", "value": "//evil-host/share/alpha.safetensors", "status": 400, "code": "outside_roots", "plan_reason": "outside_roots", "no_filesystem": true },
+    { "name": "alternate data stream", "value": "{L}/alpha.safetensors::$DATA", "status": 400, "code": "invalid_path", "plan_reason": "outside_roots" },
+    { "name": "named stream", "value": "{L}/alpha.safetensors:hidden.safetensors", "status": 400, "code": "invalid_path", "plan_reason": "outside_roots" },
+    { "name": "trailing dot", "value": "{L}/alpha.safetensors.", "status": 400, "code": "invalid_path", "plan_reason": "outside_roots", "_note": "The Win32 layer drops it, so the text would name alpha.safetensors." },
+    { "name": "trailing space", "value": "{L}/alpha.safetensors ", "status": 400, "code": "invalid_path", "plan_reason": "outside_roots" },
+    { "name": "folder segment with a trailing dot", "value": "{L}/chars./alpha.safetensors", "status": 400, "code": "invalid_path", "plan_reason": "outside_roots" },
+    { "name": "NUL character", "value": "{L}/alpha.safetensors{NUL}.txt", "status": 400, "code": "invalid_path", "plan_reason": "outside_roots" },
+    { "name": "new line", "value": "{L}/alpha\n.safetensors", "status": 400, "code": "invalid_path", "plan_reason": "outside_roots" },
+    { "name": "inside a staging folder", "value": "{L}/.lm-pending-delete/0123456789abcdef0123456789abcdef/alpha.safetensors", "status": 400, "code": "invalid_path", "plan_reason": "outside_roots" },
+    { "name": "hidden file", "value": "{L}/.secret.safetensors", "status": 400, "code": "invalid_path", "plan_reason": "outside_roots" },
+    { "name": "the root itself", "value": "{L}", "status": 400, "code": "outside_roots", "plan_reason": "outside_roots", "_note": "A model path must be a strict descendant of a root." },
+    { "name": "a sidecar", "value": "{L}/alpha.metadata.json", "status": 400, "code": "invalid_extension", "plan_reason": "invalid_extension" },
+    { "name": "a foreign companion", "value": "{L}/alpha.civitai.info", "status": 400, "code": "invalid_extension", "plan_reason": "invalid_extension" },
+    { "name": "a file that is not a model", "value": "{L}/leftovers/readme.txt", "status": 400, "code": "invalid_extension", "plan_reason": "invalid_extension" },
+    { "name": "a folder", "value": "{L}/chars", "status": 400, "code": "invalid_extension", "plan_reason": "invalid_extension" },
+    { "name": "a model that does not exist", "value": "{L}/gone.safetensors", "status": 404, "code": "not_found", "plan_reason": "source_missing" },
+    { "name": "empty text", "value": "", "status": 400, "code": "invalid_path", "plan_reason": "outside_roots" }
+  ],
+  "wrong_types": {
+    "_note": "HTTP 400 invalid_parameter on every route; nothing changes.",
+    "bodies": [
+      { "route": "POST /api/lm/loras/delete", "body": {} },
+      { "route": "POST /api/lm/loras/delete", "body": { "file_path": 5 } },
+      { "route": "POST /api/lm/loras/delete", "body": { "file_path": ["{L}/alpha.safetensors"] } },
+      { "route": "POST /api/lm/loras/delete", "body": { "file_path": "{L}/alpha.safetensors", "dry_run": "true" } },
+      { "route": "POST /api/lm/loras/bulk-delete", "body": { "file_paths": "{L}/alpha.safetensors" } },
+      { "route": "POST /api/lm/loras/bulk-delete", "body": { "file_paths": [5] } },
+      { "route": "POST /api/lm/loras/bulk-delete", "raw_body": "[]" },
+      { "route": "POST /api/lm/loras/bulk-delete", "raw_body": "not json" },
+      { "route": "POST /api/lm/loras/move_models_bulk", "body": { "file_paths": ["{L}/alpha.safetensors"] } },
+      { "route": "POST /api/lm/loras/rename", "body": { "file_path": "{L}/alpha.safetensors" } },
+      { "route": "POST /api/lm/loras/rename-folder", "body": { "folder_path": "{L}/chars", "new_name": 7 } },
+      { "route": "POST /api/lm/undo-delete", "body": { "batch_id": "0123456789ABCDEF0123456789ABCDEF" } },
+      { "route": "POST /api/lm/undo-delete", "body": { "batch_id": "../../loras" } }
+    ]
+  },
+  "accepted_forms": {
+    "_note": "These name {L}/beta.safetensors and must work. Check with POST loras/rename and dry_run true: one plan item with status ok and source {L}/beta.safetensors.",
+    "values": [
+      { "value": "{LB}{BS}beta.safetensors", "_note": "backslashes" },
+      { "value": "{L}//beta.safetensors", "_note": "a doubled separator" },
+      { "os": "windows", "value": "{LU}/BETA.SAFETENSORS", "_note": "another case on Windows; the answer uses the stored spelling" }
+    ],
+    "refused_on_posix": [{ "os": "posix", "value": "{LU}/BETA.SAFETENSORS", "status_real": 400, "code": "outside_roots" }]
+  },
+  "targets": {
+    "_note": "Values for target_path of move_model / move_models_bulk (file_path = {L}/beta.safetensors) and for folder_path of create-folder, rename-folder (new_name x) and delete-folder. Expect the HTTP status and code; nothing is created, moved or removed, in a dry run and in a real run. Exception: rename-folder with dry_run answers HTTP 200 with one plan item (status error, reason outside_roots) instead.",
+    "values": [
+      { "value": "{O}", "status": 400, "code": "outside_roots" },
+      { "value": "{O}/new", "status": 400, "code": "outside_roots" },
+      { "value": "{S}", "status": 400, "code": "outside_roots" },
+      { "value": "{L}/../outside", "status": 400, "code": "invalid_path" },
+      { "value": "{L}/chars/../../outside", "status": 400, "code": "invalid_path" },
+      { "value": "chars", "status": 400, "code": "invalid_path" },
+      { "value": "C:chars", "status": 400, "code": "invalid_path", "no_filesystem": true },
+      { "value": "//evil-host/share/loras", "status": 400, "code": "outside_roots", "no_filesystem": true },
+      { "value": "{BS}{BS}?{BS}C:{BS}x", "status": 400, "code": "invalid_path", "no_filesystem": true },
+      { "value": "{L}/.hidden", "status": 400, "code": "invalid_path" },
+      { "value": "{L}/.lm-pending-delete", "status": 400, "code": "invalid_path" },
+      { "value": "{L}/a:b", "status": 400, "code": "invalid_path" },
+      { "value": "{L}/trail./x", "status": 400, "code": "invalid_path" }
+    ],
+    "move_only": [
+      { "value": "{L}/new/CON/x", "status": 400, "code": "invalid_path", "_note": "A segment that would be created must be a valid name on every operating system." },
+      { "value": "{L}/new/a*b", "status": 400, "code": "invalid_path" }
+    ],
+    "purge_folder": {
+      "_note": "POST /api/lm/trash/purge { folder }: the same values answer the same codes, and nothing is purged.",
+      "extra_values": [{ "value": "{O}", "status": 400, "code": "outside_roots" }]
+    }
+  },
+  "links": {
+    "_note": "Skipped where the platform cannot create links. Each case starts from the fresh tree plus its `setup`, followed by a quick scan.",
+    "cases": [
+      {
+        "name": "a model below a linked directory",
+        "setup": "create {O}/store/zeta.safetensors (40 zero bytes); make {L}/linked a directory link (or junction) to {O}/store",
+        "steps": [
+          { "request": "POST /api/lm/loras/delete", "body": { "file_path": "{L}/linked/zeta.safetensors" }, "status": 200, "disk": { "present": ["{L}/linked/.lm-pending-delete/<id>/zeta.safetensors.lmtrash", "{O}/store/.lm-pending-delete/<id>/zeta.safetensors.lmtrash"], "absent": ["{O}/store/zeta.safetensors"] } },
+          { "request": "POST /api/lm/undo-delete", "body": { "batch_id": "<id>" }, "status": 200, "response_subset": { "restored": ["{L}/linked/zeta.safetensors"] }, "disk": { "present": ["{O}/store/zeta.safetensors"], "absent": ["{O}/store/.lm-pending-delete"] } },
+          { "request": "POST /api/lm/loras/delete-folder", "body": { "folder_path": "{L}/linked", "dry_run": true }, "status": 400, "response_subset": { "code": "symlink" } },
+          { "request": "POST /api/lm/loras/delete-folder", "body": { "folder_path": "{L}/linked" }, "status": 400, "response_subset": { "code": "symlink" }, "disk": { "present": ["{L}/linked", "{O}/store/zeta.safetensors"] } },
+          { "request": "POST /api/lm/loras/rename-folder", "body": { "folder_path": "{L}/linked", "new_name": "other" }, "status": 400, "response_subset": { "code": "symlink" }, "disk": { "present": ["{L}/linked"], "absent": ["{L}/other"] } }
+        ]
+      },
+      {
+        "name": "a model file that is a link",
+        "setup": "create {O}/real.safetensors (60 zero bytes); make {L}/lnk.safetensors a file link to it",
+        "steps": [
+          { "request": "POST /api/lm/loras/delete", "body": { "file_path": "{L}/lnk.safetensors" }, "status": 200, "disk": { "absent": ["{L}/lnk.safetensors"], "unchanged": ["{O}/real.safetensors"] }, "assert": "the staged entry {L}/.lm-pending-delete/<id>/lnk.safetensors.lmtrash is a link to {O}/real.safetensors" },
+          { "clock": "+21", "disk": { "absent": ["{L}/.lm-pending-delete"], "unchanged": ["{O}/real.safetensors"] } }
+        ]
+      },
+      {
+        "name": "delete-folder never follows a link inside the folder",
+        "setup": "make {L}/leftovers/out a directory link (or junction) to {O}",
+        "steps": [
+          { "request": "POST /api/lm/loras/delete-folder", "body": { "folder_path": "{L}/leftovers", "dry_run": true }, "status": 200, "response_subset": { "success": true, "model_count": 0, "file_count": 2, "dir_count": 1 }, "_note": "The link counts as one file; nothing behind it is counted." },
+          { "request": "POST /api/lm/loras/delete-folder", "body": { "folder_path": "{L}/leftovers" }, "status": 200, "disk": { "absent": ["{L}/leftovers"], "unchanged": ["{O}/secret.txt"] } }
+        ]
+      },
+      {
+        "name": "a linked folder that holds listed models is not empty",
+        "setup": "create {O}/store/zeta.safetensors (40 zero bytes); create the folder {L}/box and make {L}/box/in a directory link to {O}/store",
+        "steps": [
+          { "request": "POST /api/lm/loras/delete-folder", "body": { "folder_path": "{L}/box", "dry_run": true }, "status": 409, "response_subset": { "code": "not_empty", "model_count": 1 }, "_note": "The cached row {L}/box/in/zeta.safetensors counts although the walk does not follow the link." }
+        ]
+      }
+    ]
+  },
+  "manifests": {
+    "_note": "Tampered staging data. Setup for each: delete {L}/beta.safetensors (batch <id>), then change {L}/.lm-pending-delete/<id>/manifest.json by hand as described (field names). Then POST undo-delete (expect 404 with code not_restorable where `restore_error` is set), POST trash/restore for the batch (expect HTTP 200 and one result with path null, restored false and error = `restore_error`), POST trash/purge { batch_ids: [<id>] } (expect the batch's result error purge_failed), and move the clock +21: no file outside the batch folder is created, changed or removed, the files inside the batch folder stay, and rename-folder / delete-folder of a folder containing it answer `busy`.",
+    "cases": [
+      { "name": "original points outside the roots", "change": "items[0].original = {O}/planted.safetensors", "restore_error": "not_restorable", "assert": "{O}/planted.safetensors does not exist afterwards" },
+      { "name": "original points to another folder of the library", "change": "items[0].original = {L}/chars/beta.safetensors", "restore_error": "not_restorable" },
+      { "name": "original with dot-dot", "change": "items[0].original = {L}/x/../../outside/planted.safetensors", "restore_error": "not_restorable" },
+      { "name": "staged name with a path", "change": "items[0].files[0].staged = ../../chars/gamma.safetensors", "restore_error": "not_restorable", "assert": "{L}/chars/gamma.safetensors is unchanged after undo, restore, purge and expiry" },
+      { "name": "staged name that is absolute", "change": "items[0].files[0].staged = {O}/secret.txt", "restore_error": "not_restorable", "assert": "{O}/secret.txt is unchanged after purge and expiry" },
+      { "name": "original file name with a path", "change": "items[0].files[0].name = ../outside/planted.safetensors", "restore_error": "not_restorable" },
+      { "name": "not JSON", "change": "replace the manifest by the text `x`", "restore_error": "not_restorable" },
+      { "name": "manifest removed", "change": "delete manifest.json", "restore_error": "not_restorable" },
+      { "name": "an extra file in the batch folder", "change": "add {L}/.lm-pending-delete/<id>/keep.txt; leave the manifest as it is", "after_expiry": { "absent": ["{L}/.lm-pending-delete/<id>/beta.safetensors.lmtrash", "{L}/.lm-pending-delete/<id>/manifest.json"], "present": ["{L}/.lm-pending-delete/<id>/keep.txt"] } },
+      { "name": "the batch folder replaced by a link", "change": "move the batch folder to {O}/moved and make {L}/.lm-pending-delete/<id> a directory link to it", "restore_error": "not_restorable", "assert": "{O}/moved keeps every file after purge and expiry" }
+    ]
+  },
+  "races_and_failures": {
+    "_note": "Each needs a test hook in the file layer; start from the fresh tree.",
+    "cases": [
+      { "name": "name taken between check and rename", "hook": "after the free-name check of POST loras/rename {alpha -> omega}, create {L}/omega.safetensors (3 bytes)", "expect": "409 target_exists or 500 io_error; {L}/omega.safetensors keeps its 3 bytes; alpha and its companions are complete under their old names" },
+      { "name": "name taken between check and move", "hook": "after the planning of POST loras/move_model {beta -> {L}/chars}, create {L}/chars/beta.safetensors (3 bytes)", "expect": "the 3-byte file is intact; beta is either still at {L}/beta.safetensors or saved under another free name" },
+      { "name": "second file fails while staging", "hook": "make the rename of alpha.metadata.json fail during POST loras/delete {alpha}", "expect": "500 io_error; the fresh snapshot is restored exactly; the list still has alpha; no .lm-pending-delete folder is left" },
+      { "name": "second file fails while renaming", "hook": "make the rename of alpha.preview.png fail during POST loras/rename {alpha -> omega}", "expect": "500 io_error; the fresh snapshot is restored exactly" },
+      { "name": "model file fails while moving", "hook": "make the move of alpha.safetensors fail during POST loras/move_model {alpha -> {L}/styles}", "expect": "500 io_error; the fresh snapshot is restored exactly (the companions are back in {L})" },
+      { "name": "copy across devices fails halfway", "hook": "make every rename from {L} to {L}/styles fail as cross-device, and the copy of alpha.safetensors fail after 500 bytes", "expect": "500 io_error; the fresh snapshot is restored exactly; no *.moobox-part file is left" },
+      { "name": "copy across devices succeeds", "hook": "make every rename from {L} to {L}/styles fail as cross-device", "expect": "200; {L}/styles/alpha.safetensors has 1000 bytes and the modification time 1700000100; the sources are gone; a following quick scan answers added 0, removed 0, updated 0; the list item keeps sha256 {A64}" },
+      { "name": "killed while staging", "setup": "by hand: create {L}/.lm-pending-delete/<id>/manifest.json for alpha listing all four files (retention undo, expires_at in 20 s) and move only alpha.metadata.json into the folder; start the server", "expect": "POST undo-delete restores alpha.metadata.json (the files that were never staged are still in place); alternatively, after the clock passed expiry, only the staged alpha.metadata.json and the manifest are removed and {L}/alpha.safetensors is untouched" }
+    ]
+  }
+}

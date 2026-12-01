@@ -1,0 +1,156 @@
+{
+  "_source": "GET agent/status over one run of two models ({L}/a.safetensors is linked to Hugging Face and gets filled; {L}/b.safetensors has nothing empty). All sample data is invented; no value comes from a real library.",
+  "sequence": [
+    {
+      "when": "before any run",
+      "body_exact": {
+        "success": 0,
+        "running": false,
+        "skill": "",
+        "status": "idle",
+        "processed": 0,
+        "total": 0,
+        "skipped": 0,
+        "current_path": "",
+        "summary": "",
+        "error": "",
+        "errors": [],
+        "updated_paths": [],
+        "llm_configured": true
+      }
+    },
+    {
+      "when": "right after POST agent/execute/enrich_hf_metadata",
+      "body": {
+        "running": true,
+        "skill": "enrich_hf_metadata",
+        "status": "started",
+        "processed": 0,
+        "total": 2
+      }
+    },
+    {
+      "when": "while the first model is in work",
+      "body": {
+        "running": true,
+        "status": "processing",
+        "processed": 0,
+        "total": 2,
+        "current_path": "{L}/a.safetensors"
+      }
+    },
+    {
+      "when": "after the first model",
+      "body": {
+        "running": true,
+        "status": "processing",
+        "processed": 1,
+        "success": 1,
+        "updated_paths": [
+          "{L}/a.safetensors"
+        ]
+      }
+    },
+    {
+      "when": "at the end",
+      "body": {
+        "running": false,
+        "skill": "enrich_hf_metadata",
+        "status": "completed",
+        "processed": 2,
+        "total": 2,
+        "success": 1,
+        "skipped": 1,
+        "current_path": "",
+        "error": "",
+        "errors": [],
+        "updated_paths": [
+          "{L}/a.safetensors"
+        ],
+        "summary": "1 model updated, 1 skipped, 0 failed."
+      }
+    }
+  ],
+  "stopped_run": {
+    "when": "the provider answered 401 on the first model",
+    "body": {
+      "running": false,
+      "status": "error",
+      "processed": 0,
+      "success": 0,
+      "error": "The AI provider refused the API key."
+    }
+  },
+  "llm_configured_cases": [
+    {
+      "settings": {
+        "llm_provider": "openai",
+        "llm_model": "",
+        "llm_api_key": "sk-TEST"
+      },
+      "llm_configured": false
+    },
+    {
+      "settings": {
+        "llm_provider": "openai",
+        "llm_model": "some-model",
+        "llm_api_key": ""
+      },
+      "llm_configured": false
+    },
+    {
+      "settings": {
+        "llm_provider": "openai",
+        "llm_model": "some-model",
+        "llm_api_key": "sk-TEST"
+      },
+      "llm_configured": true,
+      "resolved_base": "https://api.openai.com/v1"
+    },
+    {
+      "settings": {
+        "llm_provider": "ollama",
+        "llm_model": "local-model",
+        "llm_api_key": ""
+      },
+      "llm_configured": true,
+      "resolved_base": "http://localhost:11434/v1"
+    },
+    {
+      "settings": {
+        "llm_provider": "custom",
+        "llm_model": "m",
+        "llm_api_base": ""
+      },
+      "llm_configured": false
+    },
+    {
+      "settings": {
+        "llm_provider": "custom",
+        "llm_model": "m",
+        "llm_api_base": "http://127.0.0.1:1234/v1/"
+      },
+      "llm_configured": true,
+      "resolved_base": "http://127.0.0.1:1234/v1"
+    },
+    {
+      "settings": {
+        "llm_provider": "groq",
+        "llm_model": "m",
+        "llm_api_key": "k",
+        "llm_api_base": "https://proxy.example/v1"
+      },
+      "llm_configured": true,
+      "resolved_base": "https://proxy.example/v1"
+    }
+  ],
+  "presets": {
+    "openai": "https://api.openai.com/v1",
+    "ollama": "http://localhost:11434/v1",
+    "deepseek": "https://api.deepseek.com/v1",
+    "groq": "https://api.groq.com/openai/v1",
+    "openrouter": "https://openrouter.ai/api/v1",
+    "google": "https://generativelanguage.googleapis.com/v1beta/openai",
+    "opencode-go": "https://opencode.ai/zen/go/v1"
+  }
+}

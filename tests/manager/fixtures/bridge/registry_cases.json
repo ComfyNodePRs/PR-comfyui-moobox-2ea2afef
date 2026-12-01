@@ -1,0 +1,126 @@
+{
+  "_source": "Written by hand. Node fields are the ones ui/src/utils/workflow.ts reads; key forms as ui/tests/features.test.ts. POST register-nodes is new (its only caller is the MooBox canvas code).",
+  "_how": "One server per case with the fake transport. Steps run in order. `connected` sets the transport's set of sids. `post` = POST /api/lm/register-nodes with that body (`report` names an entry of `reports`; `client_id` overrides its client_id); the fake clock advances 1 second after every step. `get` = GET /api/lm/<path>. `status` is 200 unless given. `standalone: true` builds the server without a transport. `body` is compared by containment, `body_exact` exactly. <nodes:NAME> = the object that maps every node of that report to its key (\"<id>\" or \"<graph_id>:<id>\").",
+  "node_template": { "graph_id": null, "graph_name": null, "mode": 0, "exclude_send": false, "marker_role": null, "capabilities": { "supports_lora": false, "widget_names": [], "has_text_widget": false, "text_widget_connected": false } },
+  "_node_template_note": "Every node below is this template with the listed keys replaced (capabilities are replaced key by key).",
+  "reports": {
+    "tab_a": {
+      "client_id": "tab-a",
+      "workflow": null,
+      "workflow_name": "Portrait",
+      "nodes": [
+        { "id": 7, "title": "LoRA Loader (MooBox)", "comfy_class": "MooBoxLoraLoader", "capabilities": { "supports_lora": true } },
+        { "id": 5, "graph_id": "5a5a5a5a-0000-4000-8000-000000000001", "graph_name": "Detailer", "title": "Detail LoRAs", "comfy_class": "MooBoxLoraLoader", "capabilities": { "supports_lora": true } },
+        { "id": 9, "title": "Load Checkpoint", "comfy_class": "CheckpointLoaderSimple", "capabilities": { "widget_names": ["ckpt_name"] } },
+        { "id": 10, "title": "Excluded", "comfy_class": "MooBoxLoraLoader", "exclude_send": true, "capabilities": { "supports_lora": true } },
+        { "id": 11, "title": "Bypassed", "comfy_class": "MooBoxLoraLoader", "mode": 4, "capabilities": { "supports_lora": true } },
+        { "id": 12, "title": "Positive", "comfy_class": "CLIPTextEncode", "capabilities": { "has_text_widget": true } },
+        { "id": 13, "title": "Negative", "comfy_class": "CLIPTextEncode", "capabilities": { "has_text_widget": true, "text_widget_connected": true } },
+        { "id": 14, "title": "Tags", "comfy_class": "MooBoxTagPrompt", "marker_role": "send_prompt_target" },
+        { "id": 15, "title": "Load VAE", "comfy_class": "VAELoader", "capabilities": { "widget_names": ["vae_name"] } },
+        { "id": 16, "title": "Preview LoRAs", "comfy_class": "MooBoxLoraLoader", "capabilities": { "supports_lora": true } }
+      ]
+    },
+    "tab_b": {
+      "client_id": "tab-b",
+      "workflow": { "file_path": "{W}/portrait.json", "sha256": "{c64}", "dirty": true },
+      "workflow_name": "",
+      "nodes": [
+        { "id": 7, "title": "Other tab loader", "comfy_class": "MooBoxLoraLoader", "capabilities": { "supports_lora": true } }
+      ]
+    },
+    "tab_c_clean": {
+      "client_id": "tab-c",
+      "workflow": { "file_path": "{W}/portrait.json", "sha256": "{c64}", "dirty": false },
+      "nodes": []
+    },
+    "empty": { "client_id": "tab-a", "workflow": null, "nodes": [] }
+  },
+  "expected_keys": {
+    "tab_a": ["7", "5a5a5a5a-0000-4000-8000-000000000001:5", "9", "10", "11", "12", "13", "14", "15", "16"],
+    "tab_b": ["7"]
+  },
+  "cases": [
+    { "name": "standalone", "standalone": true, "steps": [
+        { "get": "get-registry", "status": 503, "body_exact": { "success": false, "error": "Standalone Mode Active", "code": "standalone" } },
+        { "post": { "report": "tab_a" }, "status": 400, "body": { "success": false, "error": "Standalone Mode Active" } },
+        { "get": "workflows/comfyui-state", "body_exact": { "success": true, "states": [] } }
+      ] },
+    { "name": "nothing reported", "steps": [
+        { "connected": ["tab-a"] },
+        { "get": "get-registry", "status": 200, "body_exact": { "success": false, "error": "Empty Registry", "code": "empty_registry" } }
+      ] },
+    { "name": "a report of a tab that is not connected is ignored", "steps": [
+        { "connected": [] },
+        { "post": { "report": "tab_a" }, "body_exact": { "success": true, "node_count": 10 } },
+        { "get": "get-registry", "status": 200, "body": { "success": false, "error": "Empty Registry" } },
+        { "connected": ["tab-a"] },
+        { "get": "get-registry", "body": { "success": true, "data": { "node_count": 10, "tab_count": 1, "client_id": "tab-a", "workflow_name": "Portrait" } } }
+      ] },
+    { "name": "a report without nodes is an empty registry", "steps": [
+        { "connected": ["tab-a"] },
+        { "post": { "report": "empty" }, "body": { "node_count": 0 } },
+        { "get": "get-registry", "status": 200, "body": { "success": false, "error": "Empty Registry" } }
+      ] },
+    { "name": "one tab", "steps": [
+        { "connected": ["tab-a"] },
+        { "post": { "report": "tab_a" } },
+        { "get": "get-registry", "body_exact": { "success": true, "data": { "nodes": "<nodes:tab_a>", "node_count": 10, "tab_count": 1, "client_id": "tab-a", "workflow_name": "Portrait" } } }
+      ] },
+    { "name": "the newest report wins and a new post moves the target", "steps": [
+        { "connected": ["tab-a", "tab-b"] },
+        { "post": { "report": "tab_a" } },
+        { "post": { "report": "tab_b" } },
+        { "get": "get-registry", "body_exact": { "success": true, "data": { "nodes": "<nodes:tab_b>", "node_count": 1, "tab_count": 2, "client_id": "tab-b", "workflow_name": "" } } },
+        { "post": { "report": "tab_a" } },
+        { "get": "get-registry", "body": { "data": { "node_count": 10, "tab_count": 2, "client_id": "tab-a" } } },
+        { "connected": ["tab-b"] },
+        { "get": "get-registry", "body": { "data": { "node_count": 1, "tab_count": 1, "client_id": "tab-b" } } }
+      ] },
+    { "name": "a report replaces the previous one whole", "steps": [
+        { "connected": ["tab-a"] },
+        { "post": { "report": "tab_a" } },
+        { "post": { "report": "tab_b", "client_id": "tab-a" } },
+        { "get": "get-registry", "body": { "data": { "node_count": 1, "client_id": "tab-a" } } }
+      ] },
+    { "name": "a bad report is refused and the old one stays", "steps": [
+        { "connected": ["tab-a"] },
+        { "post": { "report": "tab_a" } },
+        { "post": { "body": { "client_id": "tab-a", "workflow": null, "nodes": [{ "id": "seven", "title": "x", "comfy_class": "X", "mode": 0, "exclude_send": false, "marker_role": null, "graph_id": null, "graph_name": null, "capabilities": { "supports_lora": true, "widget_names": [], "has_text_widget": false, "text_widget_connected": false } }] } }, "status": 400, "body": { "code": "invalid_parameter" } },
+        { "post": { "body": { "client_id": "tab a!", "workflow": null, "nodes": [] } }, "status": 400, "body": { "code": "invalid_parameter" } },
+        { "post": { "body": { "client_id": "tab-a", "workflow": null, "nodes": [{ "id": 1, "title": "x", "comfy_class": "X", "mode": 0, "exclude_send": false, "marker_role": "something_else", "graph_id": null, "graph_name": null, "capabilities": { "supports_lora": false, "widget_names": [], "has_text_widget": false, "text_widget_connected": false } }] } }, "status": 400 },
+        { "post": { "body": { "client_id": "tab-a", "workflow": { "file_path": "{W}/portrait.json", "sha256": "xyz", "dirty": false }, "nodes": [] } }, "status": 400 },
+        { "post": { "body": { "client_id": "tab-a", "nodes": "none" } }, "status": 400 },
+        { "get": "get-registry", "body": { "data": { "node_count": 10 } } }
+      ] },
+    { "name": "limits", "steps": [
+        { "connected": ["tab-a"] },
+        { "post": { "generate": "2001 nodes of the template with ids 0..2000, comfy_class X, title x" }, "status": 400 },
+        { "post": { "generate": "a body of more than 1,048,576 bytes" }, "status": 413, "body": { "code": "too_large" } },
+        { "post_many": "17 valid reports with client ids t01..t17, in that order", "then_connected": ["t01", "t02", "t17"] },
+        { "get": "get-registry", "body": { "data": { "tab_count": 2, "client_id": "t17" } }, "note": "t01 was the oldest of 17 and was dropped; t02 and t17 are left of the three connected ones." }
+      ] },
+    { "name": "comfyui-state lists the connected tabs that hold a workflow", "steps": [
+        { "connected": ["tab-a", "tab-b", "tab-c"] },
+        { "post": { "report": "tab_a" } },
+        { "post": { "report": "tab_b" } },
+        { "post": { "report": "tab_c_clean" } },
+        { "get": "workflows/comfyui-state", "body_exact": { "success": true, "states": [
+            { "client_id": "tab-b", "file_path": "{W}/portrait.json", "sha256": "{c64}", "dirty": true },
+            { "client_id": "tab-c", "file_path": "{W}/portrait.json", "sha256": "{c64}", "dirty": false }
+          ] }, "order_free": "states" },
+        { "connected": ["tab-a", "tab-c"] },
+        { "get": "workflows/comfyui-state", "body": { "states": [{ "client_id": "tab-c", "dirty": false }] }, "exact_length": { "states": 1 } }
+      ] },
+    { "name": "comfyui-state is empty while the library is off", "settings": { "enable_workflows": false }, "steps": [
+        { "connected": ["tab-b"] },
+        { "post": { "report": "tab_b" } },
+        { "get": "workflows/comfyui-state", "body_exact": { "success": true, "states": [] } }
+      ] },
+    { "name": "cross-site posts are refused", "steps": [
+        { "connected": ["tab-a"] },
+        { "post": { "report": "tab_a" }, "headers": { "Origin": "https://evil.example", "Sec-Fetch-Site": "cross-site", "X-LM-Client": null }, "status": 403, "body": { "code": "csrf_blocked" } },
+        { "get": "get-registry", "status": 200, "body": { "success": false, "error": "Empty Registry" } }
+      ] }
+  ]
+}

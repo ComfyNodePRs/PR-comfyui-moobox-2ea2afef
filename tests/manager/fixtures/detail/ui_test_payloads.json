@@ -1,0 +1,40 @@
+{
+  "_source": "Every entry is taken from the tests (file given per entry): the requests they assert and the answers their mocked backends give.",
+  "requests_asserted": [
+    { "from": "ui/tests/api.test.ts", "method": "POST", "url": "/api/lm/checkpoints/save-metadata", "body": { "file_path": "C:/m.safetensors", "notes": "hi" } },
+    { "from": "ui/tests/drawer.test.ts", "method": "POST", "url": "/api/lm/loras/save-metadata", "_note": "an edited model name; the drawer then shows model_name 'Alpha 2'" },
+    { "from": "ui/tests/libraryExtras.test.ts", "method": "POST", "url": "/api/lm/loras/save-metadata", "body": { "file_path": "{file_path}", "quantization": "fp8" } },
+    { "from": "ui/tests/libraryExtras.test.ts", "method": "POST", "url": "/api/lm/loras/save-metadata", "body": { "file_path": "{file_path}", "quantization": null } },
+    { "from": "ui/tests/libraryExtras.test.ts", "method": "POST", "url": "/api/lm/loras/save-metadata", "body": { "file_path": "{file_path}", "skip_metadata_refresh": true } },
+    { "from": "ui/tests/libraryExtras.test.ts", "method": "POST", "url": "/api/lm/loras/save-metadata", "body": { "file_path": "{file_path}", "skip_metadata_refresh": false } },
+    { "from": "ui/tests/libraryExtras.test.ts", "method": "POST", "url": "/api/lm/loras/save-metadata", "body": { "file_path": "{file_path}", "civitai": { "trainedWords": ["common", "rare"] } } },
+    { "from": "ui/tests/modelTools.test.ts", "method": "POST", "url": "/api/lm/checkpoints/save-metadata", "body": { "file_path": "D:/c/a.safetensors", "preview_nsfw_level": 8 } },
+    { "from": "ui/tests/modelActions.test.ts", "method": "POST", "url": "/api/lm/checkpoints/bulk-save-metadata", "body": { "file_paths": ["a", "b"], "updates": {}, "add_tags": ["x", "y"] } },
+    { "from": "ui/tests/modelActions.test.ts", "method": "POST", "url": "/api/lm/checkpoints/bulk-save-metadata", "body": { "file_paths": ["a"], "updates": { "favorite": true, "base_model": "Flux.1 D", "preview_nsfw_level": 4 } }, "_note": "without tags the body has no add_tags key" },
+    { "from": "ui/tests/modelActions.test.ts", "method": "POST", "url": "/api/lm/loras/bulk-save-metadata", "body": { "file_paths": ["D:/loras/a.safetensors", "D:/loras/b.safetensors"], "updates": {}, "add_tags": ["x"] } },
+    { "from": "ui/tests/libraryExtras.test.ts", "method": "POST", "url": "/api/lm/checkpoints/bulk-save-metadata", "body": { "file_paths": ["{file_path}"], "updates": { "skip_metadata_refresh": true } } },
+    { "from": "ui/tests/modelTools.test.ts", "method": "POST", "url": "/api/lm/loras/replace-preview", "multipart_fields_in_order": ["preview_file", "model_path", "nsfw_level"], "fields": { "preview_file": "a file named p.png of type image/png", "model_path": "D:/loras/a.safetensors", "nsfw_level": "4" }, "_note": "no JSON Content-Type header; the browser sets the multipart boundary" },
+    { "from": "ui/tests/modelTools.test.ts", "method": "POST", "url": "/api/lm/checkpoints/set-preview-from-url", "body": { "model_path": "D:/c/a.safetensors", "image_url": "https://img/x.jpeg", "nsfw_level": 2 }, "_note": "shape only; the host `img` is refused" },
+    { "from": "ui/tests/libraryExtras.test.ts", "method": "GET", "url": "/api/lm/trained-words?file_path={Q:file_path}" },
+    { "from": "mb/tests/widgets.test.mjs", "method": "GET", "urls": ["/lm/loras/details?name=styles%2Falpha%20%26%20beta", "/lm/loras/block-weight-schema?name=styles%2Falpha%20%26%20beta", "/lm/loras/get-notes?name=styles%2Falpha%20%26%20beta"], "_note": "for the loader row `styles/alpha & beta.safetensors`" },
+    { "from": "mb/tests/widgets.test.mjs", "method": "GET", "urls": ["/lm/loras/active-filters", "/lm/loras/details?name=styles%2Fink"] }
+  ],
+  "answers_mocked": [
+    { "from": "ui/tests/drawer.test.ts", "route": "loras/metadata", "answer": { "success": true, "metadata": { "id": 50, "modelId": 5, "images": [{ "url": "https://img.test/1.png", "meta": { "prompt": "first prompt" } }, { "url": "https://img.test/2.png", "meta": { "prompt": "second prompt" } }], "model": { "description": "<p>About the model</p>" } } } },
+    { "from": "ui/tests/libraryExtras.test.ts", "route": "loras/save-metadata", "answer": { "success": true, "quantization": "FP8", "quantization_source": "manual" } },
+    { "from": "ui/tests/libraryExtras.test.ts", "route": "loras/save-metadata", "answer": { "success": true, "quantization": "Q4_K_M", "quantization_source": "content" } },
+    { "from": "ui/tests/modelActions.test.ts", "route": "loras/bulk-save-metadata", "answer": { "success": true, "updated": 1, "failed": 1, "cancelled": false, "results": [{ "file_path": "D:/loras/b.safetensors", "success": false, "error": "Model file no longer exists" }] } },
+    { "from": "ui/tests/activity.test.ts", "route": "loras/bulk-save-metadata", "_note": "the answer the helper at these lines builds for a chunk of 3 paths cancelled after 1: `updated + failed` paths were handled in order, `results` holds only the failures", "answer": { "success": true, "updated": 1, "failed": 0, "cancelled": true, "results": [] } },
+    { "from": "ui/tests/libraryExtras.test.ts", "route": "trained-words", "answer": { "success": true, "trained_words": [["rare", 2], ["common", 40]], "class_tokens": "sks" }, "_note": "the UI sorts by count itself; the backend answers count descending" },
+    { "from": "ui/tests/libraryExtras.test.ts", "route": "trained-words", "answer": { "success": true, "trained_words": [], "class_tokens": null } },
+    { "from": "ui/tests/libraryExtras.test.ts", "route": "trained-words", "status": 400, "answer": { "success": false, "error": "File must be a safetensors file" } },
+    { "from": "ui/tests/sidecarStorage.test.ts", "route": "sidecars/open-location", "_note": "another route with the same answer type as open-file-location (OpenFolderResult)", "answer": { "success": true, "mode": "clipboard", "path": "D:/central" } },
+    { "from": "mb/tests/widgets.test.mjs", "route": "loras/details", "answer": { "success": true, "metadata": { "model_name": "Alpha Style", "base_model": "SDXL 1.0", "preview_url": "/previews/alpha.png", "civitai": { "trainedWords": ["alpha, ink,", " bold "] }, "usage_tips": "{\"strength\": 0.8, \"clip_skip\": 2}", "description": "<p>Bold <b>lines</b> &amp; ink</p><script>x</script>" } } },
+    { "from": "mb/tests/widgets.test.mjs", "route": "loras/get-notes", "answer": { "success": true, "notes": "  Use at 0.7\n  with ink  " } },
+    { "from": "mb/tests/widgets.test.mjs", "route": "loras/block-weight-schema", "answer": { "success": true, "schema": { "kind": "unet", "groups": ["IN"], "blocks": [{ "id": "IN01", "group": "IN", "index": 1 }, { "id": "IN02", "group": "IN", "index": 2 }] } }, "_note": "the shape the widget can show; the manager answers an empty `blocks` list because no data source exists" },
+    { "from": "mb/tests/widgets.test.mjs", "route": "loras/block-weight-schema", "answer": { "success": true, "schema": { "blocks": [] } } },
+    { "from": "mb/tests/widgets.test.mjs", "route": "loras/active-filters", "answer": { "success": true, "filters": { "activeFolder": "styles", "recursiveSearch": true, "filters": {} } }, "_note": "the manager answers `filters: {}`" },
+    { "from": "mb/tests/widgets.test.mjs", "route": "loras/details", "answer": { "success": true, "metadata": { "model_name": "Ink Style", "base_model": "SDXL 1.0", "preview_url": "/previews/ink.png", "civitai": { "trainedWords": ["ink, bold"] }, "usage_tips": "{\"strength\": 0.8}" } } },
+    { "from": "mb/tests/state.test.mjs", "route": "loras/details", "_note": "`usage_tips` may be a JSON text or an object; missing fields fall back in the widget", "answer": { "success": true, "metadata": { "usage_tips": "{\"strength\": \"0.75\", \"strength_min\": 0.5, \"strength_max\": 1, \"clip_skip\": 2}", "civitai": { "trainedWords": ["ink"] } } } }
+  ]
+}

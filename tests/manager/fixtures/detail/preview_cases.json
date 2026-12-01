@@ -1,0 +1,166 @@
+{
+  "_source": "The multipart field names and their order are the ones ui/tests/modelTools.test.ts pins.",
+  "_how": "Every case starts from a fresh copy of tests/manager/fixtures/library/library_tree.json built in {L} and scanned once. `content` describes the bytes: `image` = made by the test with Pillow (format, width, height, optional `exif_orientation`, optional `frames` for an animation); `hex` = these bytes, followed by `pad` zero bytes when given; `text` = UTF-8 text. An upload is POST /api/lm/loras/replace-preview as multipart with the parts preview_file (the content), model_path, nsfw_level (left out when the case has no `nsfw_level`). A URL case is POST /api/lm/loras/set-preview-from-url with a JSON body; the test replaces the resolver and the connector, so `resolves_to` is the address the host name gets and `serves` is what a local server answers. `status` is 200 unless given. {L} = the root with forward slashes; {Q:<path>} = <path> percent-encoded with no safe characters; {V} = any decimal integer. After a refused case no file below {L} changed and the manager's temp folder is empty.",
+  "contents": {
+    "png_900x600": { "image": "PNG", "width": 900, "height": 600 },
+    "png_rgba_100x50": { "image": "PNG", "width": 100, "height": 50, "mode": "RGBA", "_note": "half transparent" },
+    "jpeg_300x200_rotated": { "image": "JPEG", "width": 300, "height": 200, "exif_orientation": 6 },
+    "webp_still_64": { "image": "WEBP", "width": 64, "height": 64 },
+    "webp_animated": { "image": "WEBP", "width": 32, "height": 32, "frames": 2 },
+    "gif_1x1": { "hex": "47494638396101000100800000000000ffffff21f90401000000002c00000000010001000002024401003b" },
+    "mp4": { "hex": "00000018667479706d703432000000006d70343269736f6d", "pad": 64 },
+    "webm": { "hex": "1a45dfa3", "pad": 64 },
+    "svg": { "text": "<svg xmlns=\"http://www.w3.org/2000/svg\"><script>alert(1)</script></svg>" },
+    "html": { "text": "<!doctype html><title>x</title>" },
+    "empty": { "hex": "" },
+    "png_signature_only": { "hex": "89504e470d0a1a0a", "pad": 64 },
+    "png_too_large": { "hex": "89504e470d0a1a0a", "pad": 20000001, "_note": "over the 20 MB image limit by size alone" }
+  },
+  "uploads": [
+    {
+      "name": "PNG becomes WebP at 480 px; both old previews go",
+      "model": "beta2.safetensors", "content": "png_900x600", "nsfw_level": "4",
+      "answer": { "success": true, "preview_url": "/api/lm/previews?path={Q:{L}/beta2.webp}&v={V}", "preview_nsfw_level": 4 },
+      "written": { "path": "beta2.webp", "format": "WEBP", "width": 480, "height": 320, "exif": false },
+      "removed": ["beta2.png", "beta2.preview.png"],
+      "sidecar": "beta2.metadata.json", "patch": { "preview_url": "{L}/beta2.webp", "preview_nsfw_level": 4 },
+      "_note": "the list item shows the new preview_url and level without a scan; a quick scan afterwards answers updated 0; GET of the answered preview_url serves image/webp"
+    },
+    {
+      "name": "no level means 0; EXIF orientation is applied; small images are not enlarged",
+      "model": "beta2.safetensors", "content": "jpeg_300x200_rotated",
+      "answer": { "success": true, "preview_url": "/api/lm/previews?path={Q:{L}/beta2.webp}&v={V}", "preview_nsfw_level": 0 },
+      "written": { "path": "beta2.webp", "format": "WEBP", "width": 200, "height": 300, "exif": false },
+      "removed": ["beta2.png", "beta2.preview.png"],
+      "sidecar": "beta2.metadata.json", "patch": { "preview_url": "{L}/beta2.webp", "preview_nsfw_level": 0 }
+    },
+    {
+      "name": "transparency is kept",
+      "model": "styles/9lives.pt", "content": "png_rgba_100x50", "nsfw_level": "1",
+      "answer": { "success": true, "preview_url": "/api/lm/previews?path={Q:{L}/styles/9lives.webp}&v={V}", "preview_nsfw_level": 1 },
+      "written": { "path": "styles/9lives.webp", "format": "WEBP", "width": 100, "height": 50, "has_alpha": true },
+      "removed": [],
+      "sidecar": "styles/9lives.metadata.json", "equals": { "preview_url": "{L}/styles/9lives.webp", "preview_nsfw_level": 1 }
+    },
+    {
+      "name": "the target name already exists",
+      "model": "alpha.safetensors", "content": "webp_still_64", "nsfw_level": "2",
+      "answer": { "success": true, "preview_url": "/api/lm/previews?path={Q:{L}/alpha.webp}&v={V}", "preview_nsfw_level": 2 },
+      "written": { "path": "alpha.webp", "format": "WEBP", "width": 64, "height": 64 },
+      "removed": [],
+      "sidecar": "alpha.metadata.json", "patch": { "preview_url": "{L}/alpha.webp", "preview_nsfw_level": 2 },
+      "_note": "the stale stored preview_url (X:/stale/place/alpha.webp) is replaced by the real path"
+    },
+    {
+      "name": "GIF is kept byte for byte",
+      "model": "styles/ink.safetensors", "content": "gif_1x1", "nsfw_level": "0",
+      "answer": { "success": true, "preview_url": "/api/lm/previews?path={Q:{L}/styles/ink.gif}&v={V}", "preview_nsfw_level": 0 },
+      "written": { "path": "styles/ink.gif", "same_bytes": true },
+      "removed": ["styles/ink.jpeg"],
+      "sidecar": "styles/ink.metadata.json", "patch": { "preview_url": "{L}/styles/ink.gif", "preview_nsfw_level": 0 }
+    },
+    {
+      "name": "animated WebP is kept byte for byte",
+      "model": "styles/ink.safetensors", "content": "webp_animated", "nsfw_level": "1",
+      "written": { "path": "styles/ink.webp", "same_bytes": true },
+      "removed": ["styles/ink.jpeg"]
+    },
+    {
+      "name": "MP4 is kept byte for byte",
+      "model": "beta2.safetensors", "content": "mp4", "nsfw_level": "16",
+      "answer": { "success": true, "preview_url": "/api/lm/previews?path={Q:{L}/beta2.mp4}&v={V}", "preview_nsfw_level": 16 },
+      "written": { "path": "beta2.mp4", "same_bytes": true },
+      "removed": ["beta2.png", "beta2.preview.png"]
+    },
+    {
+      "name": "WebM is kept byte for byte",
+      "model": "beta2.safetensors", "content": "webm", "nsfw_level": "32",
+      "written": { "path": "beta2.webm", "same_bytes": true },
+      "removed": ["beta2.png", "beta2.preview.png"]
+    },
+    {
+      "name": "the type comes from the bytes, not from the name",
+      "model": "beta2.safetensors", "content": "gif_1x1", "upload_name": "photo.png", "upload_type": "image/png", "nsfw_level": "0",
+      "written": { "path": "beta2.gif", "same_bytes": true },
+      "removed": ["beta2.png", "beta2.preview.png"]
+    },
+    {
+      "name": "parts in the reverse order",
+      "model": "beta2.safetensors", "content": "png_900x600", "nsfw_level": "4", "part_order": ["nsfw_level", "model_path", "preview_file"],
+      "written": { "path": "beta2.webp", "format": "WEBP", "width": 480, "height": 320 },
+      "removed": ["beta2.png", "beta2.preview.png"]
+    }
+  ],
+  "upload_refusals": [
+    { "name": "SVG", "model": "beta2.safetensors", "content": "svg", "upload_name": "x.png", "upload_type": "image/png", "status": 400, "code": "unsupported_media" },
+    { "name": "HTML", "model": "beta2.safetensors", "content": "html", "status": 400, "code": "unsupported_media" },
+    { "name": "empty file", "model": "beta2.safetensors", "content": "empty", "status": 400, "code": "unsupported_media" },
+    { "name": "a PNG signature without an image", "model": "beta2.safetensors", "content": "png_signature_only", "status": 400, "code": "unsupported_media" },
+    { "name": "too large", "model": "beta2.safetensors", "content": "png_too_large", "status": 413, "code": "too_large" },
+    { "name": "level outside the set", "model": "beta2.safetensors", "content": "png_900x600", "nsfw_level": "3", "status": 400, "code": "invalid_parameter" },
+    { "name": "level not a number", "model": "beta2.safetensors", "content": "png_900x600", "nsfw_level": "R", "status": 400, "code": "invalid_parameter" },
+    { "name": "no model_path part", "content": "png_900x600", "status": 400, "code": "invalid_parameter" },
+    { "name": "no preview_file part", "model": "beta2.safetensors", "status": 400, "code": "invalid_parameter" },
+    { "name": "unknown model", "model": "nope.safetensors", "content": "png_900x600", "status": 404, "code": "not_found" },
+    { "name": "model file deleted after the scan", "before": "delete {L}/beta2.safetensors", "model": "beta2.safetensors", "content": "png_900x600", "status": 409, "code": "file_missing" },
+    { "name": "JSON body instead of multipart", "json_body": { "model_path": "{L}/beta2.safetensors" }, "status": 400, "code": "invalid_parameter" }
+  ],
+  "url_refusals": [
+    { "image_url": "http://image.civitai.com/a.jpeg", "_note": "not https", "status": 400, "code": "forbidden_url" },
+    { "image_url": "file:///etc/passwd", "status": 400, "code": "forbidden_url" },
+    { "image_url": "https://example.com/a.jpeg", "_note": "host not allowed", "status": 400, "code": "forbidden_url" },
+    { "image_url": "https://img/x.jpeg", "_note": "the placeholder host of ui/tests/modelTools.test.ts", "status": 400, "code": "forbidden_url" },
+    { "image_url": "https://civitai.com.evil.test/a.jpeg", "status": 400, "code": "forbidden_url" },
+    { "image_url": "https://evilcivitai.com/a.jpeg", "_note": "suffix without a dot boundary", "status": 400, "code": "forbidden_url" },
+    { "image_url": "https://user:pw@image.civitai.com/a.jpeg", "status": 400, "code": "forbidden_url" },
+    { "image_url": "https://image.civitai.com:8443/a.jpeg", "status": 400, "code": "forbidden_url" },
+    { "image_url": "https://127.0.0.1/a.jpeg", "status": 400, "code": "forbidden_url" },
+    { "image_url": "https://image.civitai.com/a.jpeg", "resolves_to": "127.0.0.1", "status": 400, "code": "forbidden_url" },
+    { "image_url": "https://image.civitai.com/a.jpeg", "resolves_to": "10.0.0.5", "status": 400, "code": "forbidden_url" },
+    { "image_url": "https://image.civitai.com/a.jpeg", "resolves_to": "169.254.169.254", "status": 400, "code": "forbidden_url" },
+    { "image_url": "https://image.civitai.com/a.jpeg", "resolves_to": "100.64.0.1", "status": 400, "code": "forbidden_url" },
+    { "image_url": "https://image.civitai.com/a.jpeg", "resolves_to": "::1", "status": 400, "code": "forbidden_url" },
+    { "image_url": "https://image.civitai.com/a.jpeg", "resolves_to": "::ffff:10.0.0.1", "status": 400, "code": "forbidden_url" },
+    { "image_url": "https://image.civitai.com/a.jpeg", "resolves_to": ["93.184.216.34", "10.0.0.5"], "_note": "one private address among several", "status": 400, "code": "forbidden_url" },
+    { "image_url": "https://image.civitai.com/a.jpeg", "resolves_to": "93.184.216.34", "serves": { "status": 302, "location": "https://example.com/a.jpeg" }, "_note": "redirect to a host that is not allowed", "status": 400, "code": "forbidden_url" },
+    { "image_url": "https://image.civitai.com/a.jpeg", "resolves_to": "93.184.216.34", "serves": { "status": 302, "location": "http://image.civitai.com/a.jpeg" }, "status": 400, "code": "forbidden_url" },
+    { "image_url": "https://image.civitai.com/a.jpeg", "resolves_to": "93.184.216.34", "serves": { "redirects": 4 }, "_note": "more than 3 redirects", "status": 502, "code": "download_failed" },
+    { "image_url": "https://image.civitai.com/a.jpeg", "resolves_to": "93.184.216.34", "serves": { "status": 404 }, "status": 502, "code": "download_failed" },
+    { "image_url": "https://image.civitai.com/a.jpeg", "resolves_to": "93.184.216.34", "serves": { "error": "connection reset" }, "status": 502, "code": "download_failed" },
+    { "image_url": "https://image.civitai.com/a.jpeg", "resolves_to": "93.184.216.34", "serves": { "status": 200, "content": "html" }, "status": 400, "code": "unsupported_media" },
+    { "image_url": "https://image.civitai.com/a.jpeg", "resolves_to": "93.184.216.34", "serves": { "status": 200, "content": "png_too_large" }, "status": 413, "code": "too_large" },
+    { "image_url": "", "status": 400, "code": "forbidden_url" },
+    { "image_url": 5, "status": 400, "code": "invalid_parameter" },
+    { "image_url": "https://image.civitai.com/a.jpeg", "nsfw_level": "4", "_note": "the level must be a JSON integer here", "status": 400, "code": "invalid_parameter" }
+  ],
+  "url_ok": [
+    {
+      "name": "an allowed host",
+      "model": "beta2.safetensors", "image_url": "https://image.civitai.com/x/y/width=450/1.jpeg", "nsfw_level": 2,
+      "resolves_to": "93.184.216.34", "serves": { "status": 200, "content": "png_900x600" },
+      "answer": { "success": true, "preview_url": "/api/lm/previews?path={Q:{L}/beta2.webp}&v={V}", "preview_nsfw_level": 2 },
+      "written": { "path": "beta2.webp", "format": "WEBP", "width": 480, "height": 320 },
+      "removed": ["beta2.png", "beta2.preview.png"],
+      "request_headers_absent": ["Cookie", "Authorization"],
+      "_note": "the URL ends in .jpeg and serves a PNG: the bytes decide"
+    },
+    {
+      "name": "a redirect inside the allowed hosts",
+      "model": "beta2.safetensors", "image_url": "https://civitai.com/a.jpeg", "nsfw_level": 1,
+      "resolves_to": "93.184.216.34", "serves": { "status": 302, "location": "https://image.civitai.com/b.jpeg", "then": { "status": 200, "content": "gif_1x1" } },
+      "written": { "path": "beta2.gif", "same_bytes": true },
+      "removed": ["beta2.png", "beta2.preview.png"]
+    },
+    {
+      "name": "a host named by the model's own metadata",
+      "add_files": [
+        { "path": "own.safetensors", "size": 10 },
+        { "path": "own.metadata.json", "json": { "civitai": { "images": [{ "url": "https://i.slow.pics/abc.png", "type": "image" }] } } }
+      ],
+      "model": "own.safetensors", "image_url": "https://i.slow.pics/abc.png", "nsfw_level": 1,
+      "resolves_to": "93.184.216.34", "serves": { "status": 200, "content": "png_900x600" },
+      "written": { "path": "own.webp", "format": "WEBP", "width": 480, "height": 320 },
+      "_note": "the same URL for beta2.safetensors is 400 forbidden_url; so is https://i.slow.pics/other.png for own.safetensors"
+    }
+  ]
+}

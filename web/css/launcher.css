@@ -1,0 +1,12 @@
+/* The MooBox LM mark (ui/src/components/BrandMark.vue) as a mask, so it takes the text colour of ComfyUI's theme.
+   The mask only uses the stroke's alpha; its colour is never shown. */
+.mb-logo {
+  display: inline-block;
+  flex: none;
+  width: 22px;
+  height: 22px;
+  background-color: currentColor;
+  mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='1.75' stroke-linejoin='round'%3E%3Cpath d='M3 9 5.5 4 9 7h6l3.5-3L21 9v10a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1z'/%3E%3Cpath d='M9 13h.01M15 13h.01' stroke-linecap='round' stroke-width='2.4'/%3E%3C/svg%3E") center / contain no-repeat;
+}
+.mb-launcher .mb-logo { width: 16px; height: 16px; }
+.mb-launcher { display: flex; align-items: center; justify-content: center; gap: 6px; }

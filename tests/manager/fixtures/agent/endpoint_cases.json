@@ -1,0 +1,313 @@
+{
+  "_source": "Written by hand. Requests are the ones the web app sends (ui/src/api/endpoints.ts, ui/src/api/maintenance.ts before commit eecb922). Chat: chat_stream_cases.json. All sample data is invented; no value comes from a real library.",
+  "_how": "URLs are written without /api/lm/. POST requests carry the header X-LM-Client: lm-ui unless `headers` says otherwise. {L} is the only loras root, {C} a checkpoints root, {U} the fake user folder (<user dir>), {H} the fake home folder. Bodies are compared key by key; extra keys are allowed; `body_exact` exactly. The LLM is a fake transport that replays llm_api_responses.json. Settings unless said: llm_provider openai, llm_model some-model, llm_api_key sk-TEST.",
+  "cases": [
+    {
+      "name": "status before any run",
+      "request": "agent/status",
+      "status": 200,
+      "body_exact": {
+        "success": 0,
+        "running": false,
+        "skill": "",
+        "status": "idle",
+        "processed": 0,
+        "total": 0,
+        "skipped": 0,
+        "current_path": "",
+        "summary": "",
+        "error": "",
+        "errors": [],
+        "updated_paths": [],
+        "llm_configured": true
+      }
+    },
+    {
+      "name": "status without an LLM",
+      "settings": {
+        "llm_model": ""
+      },
+      "request": "agent/status",
+      "status": 200,
+      "body": {
+        "status": "idle",
+        "llm_configured": false
+      }
+    },
+    {
+      "name": "execute answers at once",
+      "request": {
+        "method": "POST",
+        "url": "agent/execute/enrich_hf_metadata",
+        "body": {
+          "model_paths": [
+            "{L}/a.safetensors",
+            "{L}/b.safetensors"
+          ]
+        }
+      },
+      "status": 200,
+      "body_exact": {
+        "success": true,
+        "status": "started",
+        "skill": "enrich_hf_metadata",
+        "model_count": 2
+      }
+    },
+    {
+      "name": "execute while a run is active",
+      "setup": "a run is held by the test",
+      "request": {
+        "method": "POST",
+        "url": "agent/execute/enrich_hf_metadata",
+        "body": {
+          "model_paths": [
+            "{L}/a.safetensors"
+          ]
+        }
+      },
+      "status": 409,
+      "body": {
+        "success": false,
+        "code": "busy",
+        "error": "A skill run is already in progress"
+      }
+    },
+    {
+      "name": "execute without an LLM",
+      "settings": {
+        "llm_api_key": ""
+      },
+      "request": {
+        "method": "POST",
+        "url": "agent/execute/enrich_hf_metadata",
+        "body": {
+          "model_paths": [
+            "{L}/a.safetensors"
+          ]
+        }
+      },
+      "status": 400,
+      "body": {
+        "success": false,
+        "code": "llm_not_configured",
+        "error": "LLM provider is not configured."
+      }
+    },
+    {
+      "name": "unknown skill",
+      "request": {
+        "method": "POST",
+        "url": "agent/execute/format_disk",
+        "body": {
+          "model_paths": [
+            "{L}/a.safetensors"
+          ]
+        }
+      },
+      "status": 404,
+      "body": {
+        "code": "unknown_skill"
+      }
+    },
+    {
+      "name": "empty path list",
+      "request": {
+        "method": "POST",
+        "url": "agent/execute/enrich_hf_metadata",
+        "body": {
+          "model_paths": []
+        }
+      },
+      "status": 400,
+      "body": {
+        "code": "invalid_parameter"
+      }
+    },
+    {
+      "name": "501 paths",
+      "request": {
+        "method": "POST",
+        "url": "agent/execute/enrich_hf_metadata",
+        "body": {
+          "model_paths": "<501 strings>"
+        }
+      },
+      "status": 400,
+      "body": {
+        "code": "invalid_parameter"
+      }
+    },
+    {
+      "name": "execute from a foreign page",
+      "request": {
+        "method": "POST",
+        "url": "agent/execute/enrich_hf_metadata",
+        "body": {
+          "model_paths": [
+            "{L}/a.safetensors"
+          ]
+        },
+        "headers": {
+          "Sec-Fetch-Site": "cross-site",
+          "Origin": "https://evil.example"
+        }
+      },
+      "status": 403,
+      "body": {
+        "success": false,
+        "code": "csrf_blocked"
+      }
+    },
+    {
+      "name": "cancel",
+      "setup": "a run over 3 models held in the first",
+      "request": {
+        "method": "POST",
+        "url": "agent/cancel",
+        "body": {}
+      },
+      "status": 200,
+      "then": {
+        "request": "agent/status",
+        "body": {
+          "running": false,
+          "status": "completed",
+          "processed": 1
+        }
+      }
+    },
+    {
+      "name": "provider-models asks the saved provider",
+      "request": "llm/provider-models",
+      "status": 200,
+      "body_exact": {
+        "success": true,
+        "models": {
+          "openai": [
+            "model-a",
+            "model-b"
+          ]
+        }
+      },
+      "llm_requests": [
+        {
+          "method": "GET",
+          "url": "https://api.openai.com/v1/models"
+        }
+      ]
+    },
+    {
+      "name": "provider-models inside 300 s is answered from memory",
+      "after": "the case above",
+      "request": "llm/provider-models",
+      "status": 200,
+      "llm_requests": []
+    },
+    {
+      "name": "provider-models when the key is refused",
+      "llm": "errors.bad key",
+      "request": "llm/provider-models",
+      "status": 200,
+      "body": {
+        "success": true,
+        "models": {
+          "openai": []
+        },
+        "code": "llm_unauthorized"
+      },
+      "must_not_appear_in_answer_or_log": "sk-TEST"
+    },
+    {
+      "name": "llm/models for Ollama with a typed address",
+      "request": "llm/models?provider=ollama&api_base=http%3A%2F%2F192.168.1.5%3A11434%2Fv1",
+      "status": 200,
+      "body": {
+        "models": [
+          "local-model:latest",
+          "other:7b"
+        ]
+      },
+      "llm_requests": [
+        {
+          "method": "GET",
+          "url": "http://192.168.1.5:11434/api/tags",
+          "headers_absent": [
+            "Authorization"
+          ]
+        }
+      ]
+    },
+    {
+      "name": "llm/models for a custom server never sends the saved key to a typed address",
+      "request": "llm/models?provider=custom&api_base=https%3A%2F%2Fother.example%2Fv1",
+      "status": 200,
+      "llm_requests": [
+        {
+          "method": "GET",
+          "url": "https://other.example/v1/models",
+          "headers_absent": [
+            "Authorization"
+          ]
+        }
+      ]
+    },
+    {
+      "name": "llm/models with a provider that has a preset",
+      "request": "llm/models?provider=openai",
+      "status": 400,
+      "body": {
+        "code": "invalid_parameter"
+      }
+    },
+    {
+      "name": "llm/models with a non-http address",
+      "request": "llm/models?provider=custom&api_base=ftp%3A%2F%2Fx",
+      "status": 400,
+      "body": {
+        "code": "forbidden_url"
+      },
+      "llm_requests": []
+    },
+    {
+      "name": "llm/models with credentials in the address",
+      "request": "llm/models?provider=custom&api_base=http%3A%2F%2Fu%3Ap%40host%2Fv1",
+      "status": 400,
+      "body": {
+        "code": "forbidden_url"
+      }
+    },
+    {
+      "name": "llm/models from a foreign page makes no request",
+      "request": {
+        "method": "GET",
+        "url": "llm/models?provider=ollama",
+        "headers": {
+          "Sec-Fetch-Site": "cross-site",
+          "Origin": "https://evil.example"
+        }
+      },
+      "status": 403,
+      "body": {
+        "success": false,
+        "code": "csrf_blocked"
+      },
+      "llm_requests": []
+    },
+    {
+      "name": "llm/models when the server is down",
+      "llm": "connection_error",
+      "request": "llm/models?provider=ollama",
+      "status": 503,
+      "body": {
+        "code": "llm_unavailable"
+      }
+    },
+    {
+      "name": "tools",
+      "request": "agent/tools",
+      "status": 200,
+      "tools": "tools.json"
+    }
+  ]
+}

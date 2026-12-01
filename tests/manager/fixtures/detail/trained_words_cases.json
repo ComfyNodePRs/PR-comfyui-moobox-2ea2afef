@@ -1,0 +1,46 @@
+{
+  "_source": "Written from the public safetensors header format and the kohya sd-scripts training metadata keys; the `ui_test` case repeats the answer of ui/tests/libraryExtras.test.ts.",
+  "_how": "Library: tests/manager/fixtures/library/library_tree.json built in {L}, plus one file per case, then one scan. A case file is: the header length as an unsigned 64-bit little-endian integer, then the UTF-8 JSON of `{\"__metadata__\": <metadata>}` (`header` gives the whole header object instead; `raw` gives literal bytes as hex). No tensor data follows. `metadata` values are JSON texts: the fixture shows them as objects under `*_json` keys and the test serialises each to a string. Each case is GET /api/lm/trained-words?file_path={L}/<file>; `status` is 200 unless given.",
+  "ok": [
+    {
+      "file": "tw_two_folders.safetensors",
+      "metadata": {
+        "ss_tag_frequency_json": { "10_sks girl": { "sks": 40, "1girl": 40, "﻿solo ": 3 }, "5_extra": { "sks": 2, "rare": 2, "": 9, "bad": "x" } },
+        "ss_datasets_json": [{ "subsets": [{ "class_tokens": "sks" }, { "class_tokens": null }, { "class_tokens": "sks" }] }, { "subsets": [{ "class_tokens": " girl " }, {}] }]
+      },
+      "answer": { "success": true, "trained_words": [["sks", 42], ["1girl", 40], ["solo", 3], ["rare", 2]], "class_tokens": "sks, girl" },
+      "_note": "counts summed over folders; the U+FEFF and the spaces are trimmed; the empty tag and the non-numeric count are dropped"
+    },
+    {
+      "file": "tw_ui_test.safetensors",
+      "metadata": { "ss_tag_frequency_json": { "x": { "rare": 2, "common": 40 } }, "ss_datasets_json": [{ "subsets": [{ "class_tokens": "sks" }] }] },
+      "answer": { "success": true, "trained_words": [["common", 40], ["rare", 2]], "class_tokens": "sks" }
+    },
+    {
+      "file": "tw_tie.safetensors",
+      "metadata": { "ss_tag_frequency_json": { "d": { "b10": 5, "b9": 5, "a": 5 } } },
+      "answer": { "success": true, "trained_words": [["a", 5], ["b9", 5], ["b10", 5]], "class_tokens": null },
+      "_note": "equal counts: natural key of the tag"
+    },
+    { "file": "tw_no_metadata.safetensors", "header": {}, "answer": { "success": true, "trained_words": [], "class_tokens": null } },
+    { "file": "tw_other_keys.safetensors", "metadata": { "ss_output_name": "x", "modelspec.title": "x" }, "answer": { "success": true, "trained_words": [], "class_tokens": null } },
+    { "file": "tw_bad_json.safetensors", "metadata": { "ss_tag_frequency": "{not json", "ss_datasets": "5" }, "answer": { "success": true, "trained_words": [], "class_tokens": null } },
+    { "file": "tw_wrong_shape.safetensors", "metadata": { "ss_tag_frequency_json": ["a", "b"] }, "answer": { "success": true, "trained_words": [], "class_tokens": null } },
+    {
+      "file": "TW_UPPER.SAFETENSORS",
+      "metadata": { "ss_tag_frequency_json": { "d": { "x": 1 } } },
+      "answer": { "success": true, "trained_words": [["x", 1]], "class_tokens": null },
+      "_note": "the extension is compared case-insensitively"
+    }
+  ],
+  "errors": [
+    { "file": "styles/9lives.pt", "status": 400, "code": "invalid_parameter", "error": "File must be a safetensors file" },
+    { "file": "alpha.safetensors", "_note": "1000 zero bytes: a header length of 0", "status": 400, "code": "invalid_file" },
+    { "file": "tw_long.safetensors", "raw": "ffffffff000000007b7d", "_note": "the header length exceeds the file", "status": 400, "code": "invalid_file" },
+    { "file": "tw_array.safetensors", "raw": "02000000000000005b5d", "_note": "the header is `[]`", "status": 400, "code": "invalid_file" },
+    { "file": "tw_short.safetensors", "raw": "0200", "_note": "fewer than 8 bytes", "status": 400, "code": "invalid_file" },
+    { "file": "nope.safetensors", "status": 404, "code": "not_found" },
+    { "query": {}, "status": 400, "code": "invalid_parameter" },
+    { "file": "tw_two_folders.safetensors", "before": "delete the file after the scan", "status": 409, "code": "file_missing" }
+  ]
+}

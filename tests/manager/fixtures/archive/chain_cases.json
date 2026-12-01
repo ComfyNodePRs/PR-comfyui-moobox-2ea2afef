@@ -1,0 +1,217 @@
+{
+  "_source": "Who answers a hash lookup. `providers` gives each provider's outcome for the hash; `asked` the providers that must have been asked, in order; `source` the sidecar's metadata_source after the merge. All sample data is invented; no value comes from a real library.",
+  "_how": "The archive is usable, enabled and its gate is on unless the case says otherwise. enable_civarchive_api is true unless said.",
+  "cases": [
+    {
+      "name": "Civitai hit ends the chain",
+      "order": "civitai_archive_sqlite",
+      "providers": {
+        "civitai": "hit"
+      },
+      "asked": [
+        "civitai"
+      ],
+      "source": "civitai_api"
+    },
+    {
+      "name": "default order: CivArchive before the archive",
+      "order": "civitai_archive_sqlite",
+      "providers": {
+        "civitai": "miss",
+        "civarchive": "miss",
+        "archive_db": "hit"
+      },
+      "asked": [
+        "civitai",
+        "civarchive",
+        "archive_db"
+      ],
+      "source": "archive_db",
+      "civitai_deleted": true
+    },
+    {
+      "name": "default order: a CivArchive hit means the archive is not asked",
+      "order": "civitai_archive_sqlite",
+      "providers": {
+        "civitai": "miss",
+        "civarchive": "hit"
+      },
+      "asked": [
+        "civitai",
+        "civarchive"
+      ],
+      "source": "civarchive"
+    },
+    {
+      "name": "other order: the archive before CivArchive",
+      "order": "civitai_sqlite_archive",
+      "providers": {
+        "civitai": "miss",
+        "archive_db": "hit"
+      },
+      "asked": [
+        "civitai",
+        "archive_db"
+      ],
+      "source": "archive_db"
+    },
+    {
+      "name": "other order, archive miss",
+      "order": "civitai_sqlite_archive",
+      "providers": {
+        "civitai": "miss",
+        "archive_db": "miss",
+        "civarchive": "hit"
+      },
+      "asked": [
+        "civitai",
+        "archive_db",
+        "civarchive"
+      ],
+      "source": "civarchive"
+    },
+    {
+      "name": "CivArchive switched off",
+      "order": "civitai_archive_sqlite",
+      "settings": {
+        "enable_civarchive_api": false
+      },
+      "providers": {
+        "civitai": "miss",
+        "archive_db": "hit"
+      },
+      "asked": [
+        "civitai",
+        "archive_db"
+      ],
+      "source": "archive_db"
+    },
+    {
+      "name": "Civitai unavailable: straight to the archive",
+      "order": "civitai_archive_sqlite",
+      "providers": {
+        "civitai": "unavailable",
+        "archive_db": "hit"
+      },
+      "asked": [
+        "civitai",
+        "archive_db"
+      ],
+      "source": "archive_db",
+      "civitai_deleted": "unchanged"
+    },
+    {
+      "name": "Civitai unavailable and an archive miss: the original error",
+      "order": "civitai_archive_sqlite",
+      "providers": {
+        "civitai": "unavailable",
+        "archive_db": "miss"
+      },
+      "asked": [
+        "civitai",
+        "archive_db"
+      ],
+      "status": 503,
+      "code": "source_unavailable"
+    },
+    {
+      "name": "Civitai rate limited ends the chain",
+      "order": "civitai_archive_sqlite",
+      "providers": {
+        "civitai": "rate_limited"
+      },
+      "asked": [
+        "civitai"
+      ],
+      "status": 429,
+      "code": "rate_limited"
+    },
+    {
+      "name": "everything misses",
+      "order": "civitai_archive_sqlite",
+      "providers": {
+        "civitai": "miss",
+        "civarchive": "miss",
+        "archive_db": "miss"
+      },
+      "asked": [
+        "civitai",
+        "civarchive",
+        "archive_db"
+      ],
+      "status": 200,
+      "body": {
+        "success": false,
+        "code": "source_not_found",
+        "error": "Not found on Civitai, CivArchive or in the metadata archive."
+      }
+    },
+    {
+      "name": "setting off",
+      "settings": {
+        "enable_metadata_archive_db": false
+      },
+      "providers": {
+        "civitai": "miss",
+        "civarchive": "miss"
+      },
+      "asked": [
+        "civitai",
+        "civarchive"
+      ],
+      "body": {
+        "error": "Not found on Civitai or CivArchive."
+      }
+    },
+    {
+      "name": "setting on but no file",
+      "archive": "missing",
+      "providers": {
+        "civitai": "miss",
+        "civarchive": "miss"
+      },
+      "asked": [
+        "civitai",
+        "civarchive"
+      ]
+    },
+    {
+      "name": "gate off (fixture not verified)",
+      "gate": false,
+      "providers": {
+        "civitai": "miss",
+        "civarchive": "miss",
+        "archive_db": "hit"
+      },
+      "asked": [
+        "civitai",
+        "civarchive"
+      ]
+    },
+    {
+      "name": "relink falls back by version id",
+      "route": "relink-civitai",
+      "body": {
+        "model_id": 101,
+        "model_version_id": 2001
+      },
+      "providers": {
+        "civitai": "miss",
+        "archive_db": "hit"
+      },
+      "source": "archive_db"
+    },
+    {
+      "name": "relink falls back by model id",
+      "route": "relink-civitai",
+      "body": {
+        "model_id": 101
+      },
+      "providers": {
+        "civitai": "unavailable",
+        "archive_db": "hit"
+      },
+      "version_id_used": 2002
+    }
+  ]
+}

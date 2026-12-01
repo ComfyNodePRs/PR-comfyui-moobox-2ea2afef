@@ -1,0 +1,483 @@
+{
+  "_source": "One entry per state of a check, with the setup and the check object expected. Texts are exact. All sample data is invented; no value comes from a real library.",
+  "_how": "`check` is compared key by key with the entry of `diagnostics` that has this id. `requests` lists the outbound requests the fake transport must have seen for the case (empty = none).",
+  "civitai_api_key": [
+    {
+      "name": "no key",
+      "_unverified": "Unverified: that Civitai answers 401 for a bad key on this path",
+      "settings": {
+        "civitai_api_key": ""
+      },
+      "requests": [],
+      "check": {
+        "id": "civitai_api_key",
+        "status": "warning",
+        "summary": "No Civitai API key is set. Downloads of models that need an account will fail.",
+        "details": [],
+        "actions": [
+          {
+            "id": "open-settings"
+          }
+        ]
+      }
+    },
+    {
+      "name": "key accepted",
+      "settings": {
+        "civitai_api_key": "TESTKEY-0001"
+      },
+      "transport": {
+        "GET https://civitai.com/api/v1/models?limit=1": {
+          "status": 200,
+          "body": {
+            "items": []
+          }
+        }
+      },
+      "requests": [
+        {
+          "url": "https://civitai.com/api/v1/models?limit=1",
+          "headers": {
+            "Authorization": "Bearer TESTKEY-0001"
+          }
+        }
+      ],
+      "check": {
+        "status": "ok",
+        "summary": "The Civitai API key works.",
+        "actions": []
+      },
+      "must_not_appear_in_answer_or_log": "TESTKEY-0001"
+    },
+    {
+      "name": "second run inside 300 s makes no request",
+      "after": "key accepted, 120 s later",
+      "requests": [],
+      "check": {
+        "status": "ok"
+      }
+    },
+    {
+      "name": "key refused",
+      
+      "settings": {
+        "civitai_api_key": "TESTKEY-BAD"
+      },
+      "transport": {
+        "GET https://civitai.com/api/v1/models?limit=1": {
+          "status": 401,
+          "body": {
+            "error": "Unauthorized"
+          }
+        }
+      },
+      "check": {
+        "status": "error",
+        "summary": "Civitai refused the API key.",
+        "actions": [
+          {
+            "id": "open-settings"
+          }
+        ]
+      }
+    },
+    {
+      "name": "cooldown running",
+      "settings": {
+        "civitai_api_key": "TESTKEY-0001"
+      },
+      "setup": "a 429 cooldown for civitai.com with 40 s left",
+      "requests": [],
+      "check": {
+        "status": "ok",
+        "summary": "A Civitai API key is set; it could not be checked now (Civitai is rate limiting)."
+      }
+    },
+    {
+      "name": "no connection",
+      "settings": {
+        "civitai_api_key": "TESTKEY-0001"
+      },
+      "transport": {
+        "GET https://civitai.com/api/v1/models?limit=1": "connection_error"
+      },
+      "check": {
+        "status": "ok",
+        "summary": "A Civitai API key is set; it could not be checked now (Civitai could not be reached)."
+      }
+    }
+  ],
+  "cache_health": [
+    {
+      "name": "healthy",
+      "rows": {
+        "loras": {
+          "total": 200,
+          "invalid": 0
+        }
+      },
+      "check": {
+        "status": "ok",
+        "summary": "The model cache matches the disk.",
+        "details": [
+          {
+            "model_type": "lora",
+            "label": "LoRAs",
+            "status": "ok",
+            "message": "Healthy",
+            "corruption_rate": "0.0%"
+          }
+        ],
+        "actions": []
+      }
+    },
+    {
+      "name": "never scanned",
+      "rows": {
+        "embeddings": {
+          "total": 0,
+          "scanned_at": null
+        }
+      },
+      "detail": {
+        "model_type": "embedding",
+        "label": "Embeddings",
+        "status": "ok",
+        "message": "Not scanned yet"
+      },
+      "detail_absent_keys": [
+        "corruption_rate"
+      ]
+    },
+    {
+      "name": "4 % stale is a warning",
+      "rows": {
+        "loras": {
+          "total": 200,
+          "invalid": 8
+        }
+      },
+      "check": {
+        "status": "warning",
+        "summary": "8 cache entries are stale.",
+        "details": [
+          {
+            "model_type": "lora",
+            "status": "warning",
+            "message": "8 of 200 entries are stale",
+            "corruption_rate": "4.0%"
+          }
+        ],
+        "actions": [
+          {
+            "id": "repair-cache"
+          }
+        ]
+      }
+    },
+    {
+      "name": "5 % stale is an error",
+      "rows": {
+        "loras": {
+          "total": 200,
+          "invalid": 10
+        }
+      },
+      "check": {
+        "status": "error",
+        "details": [
+          {
+            "status": "error",
+            "corruption_rate": "5.0%"
+          }
+        ],
+        "actions": [
+          {
+            "id": "repair-cache"
+          }
+        ]
+      }
+    },
+    {
+      "name": "what counts as invalid",
+      "invalid_rows": [
+        "item text is not a JSON object",
+        "file_path is empty",
+        "file_path is not below root",
+        "root is no longer a root of the library",
+        "the file is missing on disk"
+      ],
+      "not_invalid": [
+        "the whole root folder is unreachable"
+      ]
+    },
+    {
+      "name": "damaged database",
+      "setup": "PRAGMA quick_check reports a problem",
+      "check": {
+        "status": "error",
+        "summary": "The cache database is damaged. Restore a backup (Settings > Backups) if rebuilding does not help.",
+        "actions": [
+          {
+            "id": "repair-cache"
+          }
+        ]
+      },
+      "first_detail_starts_with": "The database file is damaged: "
+    }
+  ],
+  "filename_conflicts": [
+    {
+      "name": "none",
+      "check": {
+        "status": "ok",
+        "summary": "No duplicate LoRA file names.",
+        "details": [],
+        "actions": []
+      }
+    },
+    {
+      "name": "one group of two",
+      "tree": "conflict_cases.json#two folders",
+      "check": {
+        "status": "warning",
+        "summary": "1 file names are shared by 2 files.",
+        "details": [
+          {
+            "conflict_groups": 1,
+            "total_conflict_files": 2
+          },
+          "'style' found in 2 locations"
+        ],
+        "actions": [
+          {
+            "id": "resolve-filename-conflicts"
+          },
+          {
+            "id": "open-settings-syntax-format"
+          }
+        ]
+      }
+    },
+    {
+      "name": "more than 20 groups",
+      "groups": 23,
+      "details_length": 22,
+      "last_detail": "and 3 more"
+    },
+    {
+      "name": "full syntax",
+      "tree": "conflict_cases.json#two folders",
+      "settings": {
+        "lora_syntax_format": "full"
+      },
+      "check": {
+        "status": "ok",
+        "details": []
+      }
+    }
+  ],
+  "sidecar_mirror_orphans": [
+    {
+      "name": "alongside, no central folder",
+      "check": {
+        "status": "ok",
+        "summary": "Metadata is stored next to the models.",
+        "details": [],
+        "actions": []
+      }
+    },
+    {
+      "name": "alongside, files left in the central folder",
+      "central": {
+        "loras/loras-00000000/a.metadata.json": "{}"
+      },
+      "check": {
+        "status": "warning",
+        "actions": [
+          {
+            "id": "open-settings"
+          }
+        ]
+      },
+      "summary_matches": "^1 metadata and preview files are still in the central folder .+ and are not used\\.$"
+    },
+    {
+      "name": "centralized, in order",
+      "mode": "centralized",
+      "check": {
+        "status": "ok"
+      },
+      "summary_matches": "^The central metadata folder is in order \\(\\d+ files\\)\\.$"
+    },
+    {
+      "name": "centralized, orphans",
+      "mode": "centralized",
+      "central_extra": [
+        "loras/gone-11111111/x.metadata.json",
+        "loras/<root key>/removed.jpeg"
+      ],
+      "check": {
+        "status": "warning",
+        "summary": "2 files in the central folder belong to no model.",
+        "actions": [
+          {
+            "id": "open-settings"
+          }
+        ]
+      }
+    },
+    {
+      "name": "centralized, folder missing",
+      "mode": "centralized",
+      "setup": "the central folder was deleted",
+      "check": {
+        "status": "error"
+      }
+    }
+  ],
+  "ui_version": [
+    {
+      "name": "absent",
+      "clientVersion": null,
+      "check": {
+        "status": "ok",
+        "summary": "The page did not report its version.",
+        "details": [],
+        "actions": []
+      }
+    },
+    {
+      "name": "equal",
+      "clientVersion": "1.0.0-abc1234",
+      "server": "1.0.0-abc1234",
+      "check": {
+        "status": "ok",
+        "details": [
+          {
+            "client_version": "1.0.0-abc1234",
+            "server_version": "1.0.0-abc1234"
+          }
+        ],
+        "actions": []
+      }
+    },
+    {
+      "name": "different",
+      "clientVersion": "0.9.0-0000000",
+      "server": "1.0.0-abc1234",
+      "check": {
+        "status": "warning",
+        "summary": "This page was loaded from another version than the server runs; reload it.",
+        "details": [
+          {
+            "client_version": "0.9.0-0000000",
+            "server_version": "1.0.0-abc1234"
+          }
+        ],
+        "actions": [
+          {
+            "id": "reload-page"
+          }
+        ]
+      }
+    }
+  ],
+  "library_folders": [
+    {
+      "name": "a root is missing",
+      "roots": {
+        "loras": [
+          "{L}",
+          "{L}-gone"
+        ]
+      },
+      "check": {
+        "status": "warning",
+        "actions": [
+          {
+            "id": "open-settings"
+          }
+        ]
+      },
+      "one_detail_contains": "{L}-gone"
+    },
+    {
+      "name": "no root at all",
+      "roots": {
+        "loras": [],
+        "checkpoints": [],
+        "embeddings": []
+      },
+      "check": {
+        "status": "error"
+      }
+    }
+  ],
+  "data_folder": [
+    {
+      "name": "low space",
+      "free_bytes": 500000000,
+      "check": {
+        "status": "warning"
+      }
+    },
+    {
+      "name": "not writable",
+      "setup": "settings.json is read-only",
+      "check": {
+        "status": "error"
+      }
+    }
+  ],
+  "downloads": [
+    {
+      "name": "aria2 chosen but missing",
+      "settings": {
+        "download_backend": "aria2",
+        "aria2c_path": ""
+      },
+      "which": null,
+      "check": {
+        "status": "warning",
+        "details": [
+          "aria2c was not found on the PATH; using the built-in downloader."
+        ]
+      }
+    },
+    {
+      "name": "worker stopped",
+      "worker": {
+        "loop_running": false
+      },
+      "check": {
+        "status": "error"
+      }
+    }
+  ],
+  "metadata_archive": [
+    {
+      "name": "enabled without a file",
+      "settings": {
+        "enable_metadata_archive_db": true
+      },
+      "check": {
+        "status": "warning",
+        "actions": [
+          {
+            "id": "open-settings"
+          }
+        ]
+      }
+    },
+    {
+      "name": "off",
+      "settings": {
+        "enable_metadata_archive_db": false
+      },
+      "check": {
+        "status": "ok"
+      }
+    }
+  ]
+}

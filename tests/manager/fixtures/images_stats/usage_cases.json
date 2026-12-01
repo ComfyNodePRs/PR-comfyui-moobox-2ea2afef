@@ -1,0 +1,141 @@
+{
+  "_source": "Written by hand on the library of tree.json. The route POST usage/record is new (no consumer in ui/ yet); the list fields it feeds (usage_count, last_used_at) are the ones ui/src/api/types.ts names.",
+  "_how": "Run `runs` in order on one server; before each run set the fake clock to `now` (local time of the server). Request: POST /api/lm/usage/record with the JSON body `json`. Bodies marked `exact` must equal the answer. `statistics after these runs`: stats_cases.json `default`.",
+  "runs": [
+    {
+      "name": "r0",
+      "now": "2026-10-30T21:15:00",
+      "json": { "run_id": "r0", "loras": ["styles/beta.safetensors"], "checkpoints": ["realism.safetensors"] },
+      "status": 200, "exact": true,
+      "body": { "success": true, "recorded": true, "duplicate": false, "run_id": "r0", "day": "2026-10-30", "counted": { "loras": 1, "checkpoints": 1, "embeddings": 0, "other": 0 }, "pending": [], "unresolved": [] }
+    },
+    {
+      "name": "r1_names_without_extension",
+      "now": "2026-11-01T09:00:00",
+      "json": { "run_id": "r1", "loras": ["alpha"], "checkpoints": ["realism"], "embeddings": [], "ignored_key": 5 },
+      "status": 200,
+      "body": { "recorded": true, "day": "2026-11-01", "counted": { "loras": 1, "checkpoints": 1, "embeddings": 0, "other": 0 }, "pending": [], "unresolved": [] }
+    },
+    {
+      "name": "r2_separators_case_repeats_and_the_embedding_prefix",
+      "now": "2026-11-29T23:59:59",
+      "json": { "run_id": "0b7e1c5e-3f0a-4c58-9a51-6d2f0c9d4e11", "loras": ["alpha.safetensors", "styles\\beta.safetensors", "ALPHA.safetensors", "alpha"], "checkpoints": ["realism.safetensors"], "embeddings": ["embedding:neg"] },
+      "status": 200,
+      "body": { "recorded": true, "run_id": "0b7e1c5e-3f0a-4c58-9a51-6d2f0c9d4e11", "day": "2026-11-29", "counted": { "loras": 2, "checkpoints": 1, "embeddings": 1, "other": 0 }, "pending": [], "unresolved": [] }
+    },
+    {
+      "name": "r3",
+      "now": "2026-11-30T00:00:01",
+      "json": { "run_id": "r3", "loras": ["alpha.safetensors"], "checkpoints": ["flux_dev.safetensors"] },
+      "status": 200,
+      "body": { "recorded": true, "day": "2026-11-30", "counted": { "loras": 1, "checkpoints": 1, "embeddings": 0, "other": 0 } }
+    },
+    {
+      "name": "r3_again_is_a_duplicate",
+      "now": "2026-11-30T00:00:05",
+      "json": { "run_id": "r3", "loras": ["alpha.safetensors", "styles/beta.safetensors"], "checkpoints": ["flux_dev.safetensors"] },
+      "status": 200, "exact": true,
+      "body": { "success": true, "recorded": false, "duplicate": true, "run_id": "r3" }
+    },
+    {
+      "name": "r4_pending_and_unresolved",
+      "now": "2026-11-30T10:00:00",
+      "json": { "run_id": "r4", "loras": ["nohash.safetensors", "missing.safetensors"], "other": ["some_vae.safetensors"] },
+      "status": 200, "exact": true,
+      "body": { "success": true, "recorded": true, "duplicate": false, "run_id": "r4", "day": "2026-11-30", "counted": { "loras": 0, "checkpoints": 0, "embeddings": 0, "other": 0 }, "pending": [ { "library": "loras", "name": "nohash.safetensors" } ], "unresolved": [ { "library": "loras", "name": "missing.safetensors" }, { "library": "other", "name": "some_vae.safetensors" } ] }
+    }
+  ],
+  "after_runs": {
+    "run_counter": 5,
+    "_note": "r0, r1, r2, r3, r4; the duplicate is not counted.",
+    "list_items": {
+      "alpha": { "usage_count": 3, "last_used_at": "2026-11-30" },
+      "beta": { "usage_count": 2, "last_used_at": "2026-11-29" },
+      "gamma": { "usage_count": 0, "last_used_at": null },
+      "mature": { "usage_count": 0, "last_used_at": null },
+      "nohash": { "usage_count": 0, "last_used_at": null },
+      "hidden": { "usage_count": 0, "last_used_at": null },
+      "realism": { "usage_count": 3, "last_used_at": "2026-11-29" },
+      "flux_dev": { "usage_count": 1, "last_used_at": "2026-11-30" },
+      "neg": { "usage_count": 1, "last_used_at": "2026-11-29" }
+    },
+    "day_counts": {
+      "_note": "library / hash / day -> count; nothing else is stored per day.",
+      "loras": { "{a64}": { "2026-11-01": 1, "2026-11-29": 1, "2026-11-30": 1 }, "{b64}": { "2026-10-30": 1, "2026-11-29": 1 } },
+      "checkpoints": { "{f64}": { "2026-10-30": 1, "2026-11-01": 1, "2026-11-29": 1 }, "{164}": { "2026-11-30": 1 } },
+      "embeddings": { "{264}": { "2026-11-29": 1 } }
+    },
+    "list_queries": [
+      { "path": "/api/lm/loras/list?sort_by=usage:desc", "file_names": ["alpha", "beta", "gamma", "mature", "nohash"] },
+      { "path": "/api/lm/loras/list?sort_by=last_used:desc", "file_names": ["alpha", "beta", "gamma", "mature", "nohash"] },
+      { "path": "/api/lm/loras/list?used_min=1", "file_names": ["alpha", "beta"] },
+      { "path": "/api/lm/loras/list?health=never_used", "file_names": ["gamma", "mature", "nohash"] },
+      { "path": "/api/lm/loras/facets?facet=health", "health.never_used": 3 }
+    ]
+  },
+  "pending_fold": {
+    "_note": "After `runs`: POST /api/lm/loras/calculate-hash {file_path: {L}/nohash.safetensors} gives nohash a hash. The pending use of r4 is then counted for its own day; no U1 call is needed for that.",
+    "list_items": { "nohash": { "usage_count": 1, "last_used_at": "2026-11-30" } },
+    "collection_overview": { "unused_loras": 2, "total_generations": 5 },
+    "usage_timeline_last": { "date": "2026-11-30", "lora_usage": 2, "checkpoint_usage": 1, "embedding_usage": 0, "total_usage": 3 },
+    "check": "U1 itself opened no model file: the access time or a read spy on {L}/nohash.safetensors shows no read before calculate-hash"
+  },
+  "other_cases": [
+    {
+      "name": "excluded_model_is_counted",
+      "json": { "run_id": "x1", "loras": ["hidden.safetensors"] },
+      "status": 200,
+      "body": { "recorded": true, "counted": { "loras": 1, "checkpoints": 0, "embeddings": 0, "other": 0 }, "unresolved": [] },
+      "_note": "Its list item (GET loras/excluded) then shows usage_count 1; statistics do not count the model but the timeline counts the use."
+    },
+    {
+      "name": "two_files_one_hash_count_once",
+      "with": "duplicate",
+      "json": { "run_id": "x2", "loras": ["alpha.safetensors", "copies/alpha_copy.safetensors"] },
+      "status": 200,
+      "body": { "counted": { "loras": 1, "checkpoints": 0, "embeddings": 0, "other": 0 } },
+      "list_items": { "alpha": { "usage_count": 1 }, "alpha_copy": { "usage_count": 1 } }
+    },
+    {
+      "name": "same_name_in_another_library_is_another_key",
+      "json": { "run_id": "x3", "checkpoints": ["alpha.safetensors"] },
+      "status": 200,
+      "body": { "counted": { "loras": 0, "checkpoints": 0, "embeddings": 0, "other": 0 }, "unresolved": [ { "library": "checkpoints", "name": "alpha.safetensors" } ] }
+    },
+    {
+      "name": "run_without_models_still_counts_a_run",
+      "json": { "run_id": "x4" },
+      "status": 200,
+      "body": { "recorded": true, "counted": { "loras": 0, "checkpoints": 0, "embeddings": 0, "other": 0 }, "pending": [], "unresolved": [] },
+      "run_counter_delta": 1
+    },
+    {
+      "name": "file_name_only_resolves_into_a_subfolder",
+      "json": { "run_id": "x5", "loras": ["beta.safetensors"] },
+      "status": 200,
+      "body": { "counted": { "loras": 1, "checkpoints": 0, "embeddings": 0, "other": 0 }, "unresolved": [] },
+      "_note": "No model has the relative path `beta`, one has the file name."
+    }
+  ],
+  "errors": [
+    { "name": "no_run_id", "json": { "loras": ["alpha.safetensors"] }, "status": 400, "code": "invalid_parameter" },
+    { "name": "empty_run_id", "json": { "run_id": "", "loras": ["alpha.safetensors"] }, "status": 400, "code": "invalid_parameter" },
+    { "name": "run_id_with_a_space", "json": { "run_id": "run 1" }, "status": 400, "code": "invalid_parameter" },
+    { "name": "run_id_too_long", "json": { "run_id": "<129 times the character a>" }, "status": 400, "code": "invalid_parameter" },
+    { "name": "run_id_not_text", "json": { "run_id": 17 }, "status": 400, "code": "invalid_parameter" },
+    { "name": "list_is_text", "json": { "run_id": "e1", "loras": "alpha.safetensors" }, "status": 400, "code": "invalid_parameter" },
+    { "name": "entry_is_not_text", "json": { "run_id": "e2", "loras": ["alpha.safetensors", 3] }, "status": 400, "code": "invalid_parameter" },
+    { "name": "too_many_names", "json": { "run_id": "e3", "loras": "<257 strings>" }, "status": 400, "code": "invalid_parameter" },
+    { "name": "body_is_an_array", "json": [], "status": 400, "code": "invalid_parameter" },
+    { "name": "body_is_not_json", "text": "run_id=e4", "status": 400, "code": "invalid_parameter" }
+  ],
+  "errors_note": "None of them changes the run counter or any row; the rejected run_id is not remembered (posting e2 again with a valid body is recorded).",
+  "retention": {
+    "_note": "On a fresh server.",
+    "steps": [
+      { "now": "2025-10-01T12:00:00", "json": { "run_id": "old", "loras": ["alpha.safetensors"] }, "expect": "day row 2025-10-01 for {a64}" },
+      { "now": "2026-11-30T12:00:00", "json": { "run_id": "new", "loras": ["styles/beta.safetensors"] }, "expect": "the day row 2025-10-01 is gone (older than 400 days); alpha's list item still shows usage_count 1 and last_used_at 2025-10-01; the run counter is 2" }
+    ],
+    "run_ids": "After 1,001 accepted runs with distinct ids, posting the first id again is recorded (it was forgotten); posting the second id again is a duplicate."
+  }
+}

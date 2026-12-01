@@ -1,0 +1,548 @@
+import importlib
+import importlib.util
+import json
+import sys
+import tempfile
+import types
+import unittest
+from pathlib import Path
+from unittest.mock import Mock, patch
+
+from comfy_support import add_comfy_to_path
+
+try:
+    import torch
+    from PIL import Image
+except ModuleNotFoundError as missing:
+    raise unittest.SkipTest(f"{missing.name} is not installed")
+
+
+class Output:
+    def __init__(self, *result, ui=None):
+        self.result = result
+        self.ui = ui
+
+
+root = Path(__file__).resolve().parents[1]
+package = types.ModuleType("moobox_test_pack")
+package.__path__ = [str(root)]
+native = types.ModuleType("nodes")
+native.NODE_CLASS_MAPPINGS = {}
+native.LoraLoader = Mock()
+paths = types.ModuleType("folder_paths")
+paths.get_full_path_or_raise = Mock(return_value="/models/alpha.safetensors")
+paths.get_user_directory = Mock(return_value="/user")
+paths.get_filename_list = Mock(return_value=["alpha.safetensors", "disabled.safetensors"])
+api = types.ModuleType("comfy_api.latest")
+api.io = types.SimpleNamespace(ComfyNode=object, NodeOutput=Output)
+samplers = types.ModuleType("comfy.samplers")
+comfy = types.ModuleType("comfy")
+comfy.samplers = samplers
+utils = types.ModuleType("comfy.utils")
+utils.safetensors_header = Mock(return_value=None)
+comfy.utils = utils
+model_sampling = types.ModuleType("comfy.model_sampling")
+model_sampling.ModelSamplingFlux = type("ModelSamplingFlux", (), {"__init__": lambda self, config=None: setattr(self, "config", config), "set_parameters": lambda self, shift=1.15: setattr(self, "shift", shift)})
+model_sampling.CONST = type("CONST", (), {})
+comfy.model_sampling = model_sampling
+control_types = types.ModuleType("comfy.cldm.control_types")
+control_types.UNION_CONTROLNET_TYPES = {"openpose": 0, "canny/lineart/anime_lineart/mlsd": 3, "tile": 6}
+with patch.dict(sys.modules, {"moobox_test_pack": package, "nodes": native, "folder_paths": paths, "comfy_api.latest": api, "comfy": comfy, "comfy.samplers": samplers, "comfy.utils": utils, "comfy.model_sampling": model_sampling, "comfy.cldm": types.ModuleType("comfy.cldm"), "comfy.cldm.control_types": control_types}):
+    spec = importlib.util.spec_from_file_location("moobox_test_pack.nodes", root / "nodes.py")
+    pack = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(pack)
+
+
+class LoaderTests(unittest.TestCase):
+    def setUp(self):
+        native.NODE_CLASS_MAPPINGS.clear()
+        native.LoraLoader.reset_mock()
+        native.LoraLoader.return_value.load_lora = Mock(return_value=("patched_model", "patched_clip"))
+        paths.get_full_path_or_raise.reset_mock()
+
+    def test_native_contract_and_disabled_entries(self):
+        entries = [{"name": "alpha.safetensors", "strength": 0.4, "clipStrength": 0.6, "words": ["alpha"]}, {"name": "disabled.safetensors", "active": False}]
+        output = pack.MooBoxLoraLoader.execute("model", json.dumps(entries), clip="clip")
+        native.LoraLoader.return_value.load_lora.assert_called_once_with("model", "clip", "alpha.safetensors", 0.4, 0.6)
+        self.assertEqual(output.result[:3], ("patched_model", "patched_clip", "alpha"))
+
+    def test_empty_list_allows_model_only(self):
+        output = pack.MooBoxLoraLoader.execute("model", "[]")
+        self.assertEqual(output.result, ("model", None, "", ""))
+
+    def test_runs_the_native_path_without_a_loader_input(self):
+        entries = [{"name": "alpha", "strength": 0.8, "clipStrength": 0.5, "words": ["a"]}, {"name": "beta", "words": ["b"]}, {"name": "gone", "active": False}]
+        with patch.object(paths, "get_filename_list", return_value=["sub/alpha.safetensors", "beta.safetensors"]):
+            self.assertIs(pack.MooBoxLoraLoader.validate_inputs(json.dumps(entries), family="SDXL"), True)
+            output = pack.MooBoxLoraLoader.execute("model", json.dumps(entries), clip="clip", family="SDXL")
+        self.assertEqual(output.result[2:], ("a,, b", "<lora:alpha:0.8:0.5> <lora:beta:1>"))
+        self.assertEqual(output.ui, {"trigger_words": ["a,, b"]})
+        self.assertEqual(len(native.LoraLoader.return_value.load_lora.call_args_list), 2)
+        self.assertEqual(native.NODE_CLASS_MAPPINGS, {})
+
+    def test_schema_has_no_loader_input(self):
+        captured = {}
+        fake = types.SimpleNamespace(
+            Schema=lambda **kwargs: captured.update(kwargs) or kwargs,
+            Model=types.SimpleNamespace(Input=lambda name, **kw: name, Output=lambda *a, **kw: None),
+            Clip=types.SimpleNamespace(Input=lambda name, **kw: name, Output=lambda *a, **kw: None),
+            String=types.SimpleNamespace(Input=lambda name, **kw: name, Output=lambda *a, **kw: None),
+            Combo=types.SimpleNamespace(Input=lambda name, **kw: name))
+        with patch.object(pack, "io", fake):
+            pack.MooBoxLoraLoader.define_schema()
+        self.assertEqual(captured["inputs"], ["model", "loras", "clip", "family"])
+        with self.assertRaises(TypeError):
+            pack.MooBoxLoraLoader.execute("model", "[]", loader="ComfyUI")
+
+    def test_path_traversal_is_rejected_at_loading_boundary(self):
+        for name in ("../outside.safetensors", "folder/../../outside.safetensors", "/outside.safetensors"):
+            with self.assertRaises(ValueError):
+                pack.MooBoxLoraLoader.execute("model", json.dumps([{"name": name}]))
+        paths.get_full_path_or_raise.assert_not_called()
+
+    def test_extensionless_name_loads_file_in_subfolder(self):
+        with patch.object(paths, "get_filename_list", return_value=["sub/alpha.safetensors", "other.safetensors"]):
+            output = pack.MooBoxLoraLoader.execute("model", json.dumps([{"name": "alpha"}]))
+        native.LoraLoader.return_value.load_lora.assert_called_once_with("model", None, "sub/alpha.safetensors", 1.0, 1.0)
+        self.assertEqual(output.result[3], "<lora:alpha:1>")
+
+    def run_words(self, entries, files=None):
+        with patch.object(paths, "get_filename_list", return_value=files or ["alpha.safetensors", "beta.safetensors"]),                 patch.object(paths, "get_full_path_or_raise", side_effect=lambda kind, name: str(Path(self.folder) / name)):
+            return pack.MooBoxLoraLoader.execute("model", json.dumps(entries))
+
+    def setup_files(self):
+        directory = tempfile.TemporaryDirectory(ignore_cleanup_errors=True)
+        self.addCleanup(directory.cleanup)
+        self.folder = directory.name
+        return Path(directory.name)
+
+    def test_stored_words_win_over_sidecar(self):
+        folder = self.setup_files()
+        (folder / "alpha.metadata.json").write_text(json.dumps({"civitai": {"trainedWords": ["side"]}}))
+        self.assertEqual(self.run_words([{"name": "alpha", "words": ["stored"]}]).result[2], "stored")
+
+    def test_sidecar_then_header_then_none(self):
+        folder = self.setup_files()
+        (folder / "alpha.metadata.json").write_text(json.dumps({"civitai": {"trainedWords": [" side ", "two"]}}))
+        self.assertEqual(self.run_words([{"name": "alpha", "words": []}]).result[2], "side,, two")
+        utils.safetensors_header.return_value = json.dumps({"__metadata__": {"ss_trigger_words": ["head"]}}).encode()
+        self.assertEqual(self.run_words([{"name": "beta"}]).result[2], "head")
+        utils.safetensors_header.return_value = None
+        self.assertEqual(self.run_words([{"name": "beta"}]).result[2], "")
+        (folder / "beta.metadata.json").write_text("not json")
+        self.assertEqual(self.run_words([{"name": "beta"}]).result[2], "")
+
+    def test_words_are_deduplicated_in_order_and_inactive_skipped(self):
+        self.setup_files()
+        entries = [{"name": "alpha", "words": ["a", "b"]}, {"name": "beta", "words": [" b ", "c"]}, {"name": "alpha", "active": False, "words": ["z"]}]
+        self.assertEqual(self.run_words(entries).result[2], "a,, b,, c")
+
+    def test_loaded_text_shows_clip_strength_only_when_different(self):
+        self.setup_files()
+        entries = [{"name": "alpha", "strength": 0.8, "clipStrength": 0.8}, {"name": "beta", "strength": 1, "clipStrength": 0.5}, {"name": "alpha", "active": False}]
+        self.assertEqual(self.run_words(entries).result[3], "<lora:alpha:0.8> <lora:beta:1:0.5>")
+
+    def test_validation_rejects_missing_active_and_ignores_inactive(self):
+        entries = [{"name": "alpha"}, {"name": "missing"}, {"name": "gone", "active": False}]
+        message = pack.MooBoxLoraLoader.validate_inputs(json.dumps(entries))
+        self.assertIn("'missing'", message)
+        self.assertNotIn("gone", message)
+        self.assertNotIn("'alpha'", message)
+        self.assertIs(pack.MooBoxLoraLoader.validate_inputs(json.dumps(entries[:1] + entries[2:])), True)
+        self.assertIs(pack.MooBoxLoraLoader.validate_inputs("[]"), True)
+        self.assertIn("'missing'", pack.MooBoxLoraLoader.validate_inputs(json.dumps(entries), family="Any"))
+
+    def test_empty_connected_source_does_not_reuse_stale_manual_source(self):
+        result = pack.MooBoxTriggerWords.execute('{"source":"old","groups":[]}', trigger_words="")
+        self.assertEqual(result.result, ("",))
+
+
+if __name__ == "__main__":
+    unittest.main()
+
+
+class SeedTests(unittest.TestCase):
+    def test_outputs_are_padded_to_the_declared_slots(self):
+        output = pack.MooBoxSeeds.execute("[5, 7]")
+        self.assertEqual(output.result[:3], (5, 7, 0))
+        self.assertEqual(len(output.result), pack.MAX_SEEDS)
+
+    def test_rejects_empty_list(self):
+        with self.assertRaises(ValueError):
+            pack.MooBoxSeeds.execute("[]")
+
+    def test_api_random_seed_is_replaced_and_reruns(self):
+        output = pack.MooBoxSeeds.execute("[-1, 5]")
+        self.assertTrue(0 <= output.result[0] < pack.MAX_RANDOM)
+        self.assertEqual(output.result[1], 5)
+        fingerprint = pack.MooBoxSeeds.fingerprint_inputs("[-1, 5]")
+        self.assertNotEqual(fingerprint, fingerprint)
+        self.assertEqual(pack.MooBoxSeeds.fingerprint_inputs("[3, 5]"), "[3, 5]")
+
+
+class GroupsToggleTests(unittest.TestCase):
+    def test_runs_without_output(self):
+        output = pack.MooBoxGroupsToggle.execute("bypass", "", "", "position", True, "(all)")
+        self.assertEqual(output.result, ())
+
+
+class ImageSwitchTests(unittest.TestCase):
+    def test_returns_selected_input(self):
+        self.assertEqual(pack.MooBoxImageSwitch.execute(True, on_false="a", on_true="b").result, ("b",))
+        self.assertEqual(pack.MooBoxImageSwitch.execute(False, on_false="a", on_true="b").result, ("a",))
+
+    def test_requests_only_the_selected_branch(self):
+        # None means connected but not yet evaluated.
+        self.assertEqual(pack.MooBoxImageSwitch.check_lazy_status(True, on_false=None, on_true=None), ["on_true"])
+        self.assertEqual(pack.MooBoxImageSwitch.check_lazy_status(False, on_false=None, on_true=None), ["on_false"])
+        self.assertEqual(pack.MooBoxImageSwitch.check_lazy_status(True, on_true=None), ["on_true"])
+        self.assertEqual(pack.MooBoxImageSwitch.check_lazy_status(False, on_false=None), ["on_false"])
+
+    def test_never_requests_an_unconnected_branch(self):
+        # ComfyUI leaves unconnected inputs out of the kwargs; requesting one fails the whole prompt.
+        self.assertIsNone(pack.MooBoxImageSwitch.check_lazy_status(True))
+        self.assertIsNone(pack.MooBoxImageSwitch.check_lazy_status(False))
+        self.assertIsNone(pack.MooBoxImageSwitch.check_lazy_status(True, on_false=pack._MISSING, on_true=pack._MISSING))
+        self.assertIsNone(pack.MooBoxImageSwitch.check_lazy_status(True, on_false=None))
+        self.assertIsNone(pack.MooBoxImageSwitch.check_lazy_status(False, on_true=None))
+
+    def test_requests_nothing_once_selected_branch_is_available(self):
+        self.assertIsNone(pack.MooBoxImageSwitch.check_lazy_status(True, on_false=None, on_true="b"))
+        self.assertIsNone(pack.MooBoxImageSwitch.check_lazy_status(False, on_false="a", on_true=None))
+        self.assertIsNone(pack.MooBoxImageSwitch.check_lazy_status(True, on_true="b"))
+        self.assertIsNone(pack.MooBoxImageSwitch.check_lazy_status(False, on_false="a"))
+
+    def test_unconnected_selected_branch_raises(self):
+        with self.assertRaisesRegex(ValueError, "on_true is not connected"):
+            pack.MooBoxImageSwitch.execute(True, on_false="a")
+        with self.assertRaisesRegex(ValueError, "on_false is not connected"):
+            pack.MooBoxImageSwitch.execute(False, on_true="b")
+        with self.assertRaisesRegex(ValueError, "on_true is not connected"):
+            pack.MooBoxImageSwitch.execute(True, on_false="a", on_true=pack._MISSING)
+        with self.assertRaisesRegex(ValueError, "on_false is not connected"):
+            pack.MooBoxImageSwitch.execute(False)
+
+    def test_unselected_branch_need_not_be_connected(self):
+        self.assertEqual(pack.MooBoxImageSwitch.execute(True, on_true="b").result, ("b",))
+        self.assertEqual(pack.MooBoxImageSwitch.execute(False, on_false="a").result, ("a",))
+
+    def test_returns_selected_value_as_is(self):
+        image = object()
+        self.assertIs(pack.MooBoxImageSwitch.execute(True, on_false="a", on_true=image).result[0], image)
+        self.assertEqual(pack.MooBoxImageSwitch.execute(False, on_false=[1, 2], on_true="b").result, ([1, 2],))
+        self.assertEqual(pack.MooBoxImageSwitch.execute(False, on_false=0, on_true="b").result, (0,))
+
+
+class PromptEncodeTests(unittest.TestCase):
+    def setUp(self):
+        native.CLIPTextEncode = Mock()
+        native.CLIPTextEncode.return_value.encode = Mock(side_effect=lambda clip, text: ([[f"cond:{text}", {}]],))
+        native.ConditioningZeroOut = Mock()
+        native.ConditioningZeroOut.return_value.zero_out = Mock(side_effect=lambda conditioning: ([["zero:" + conditioning[0][0], {}]],))
+
+    def test_text_mode_encodes_both_prompts_with_the_native_node(self):
+        output = pack.MooBoxPromptEncode.execute("clip", "a woman", "text", "lowres", trigger_words="trig")
+        self.assertEqual(output.result, ([["cond:a woman, trig", {}]], [["cond:lowres", {}]], "a woman, trig"))
+        self.assertEqual(native.CLIPTextEncode.return_value.encode.call_args_list, [(("clip", "a woman, trig"),), (("clip", "lowres"),)])
+        native.ConditioningZeroOut.return_value.zero_out.assert_not_called()
+
+    def test_zero_out_mode_zeroes_the_positive_and_ignores_negative_text(self):
+        output = pack.MooBoxPromptEncode.execute("clip", "a woman", "zero out", "lowres")
+        self.assertEqual(output.result, ([["cond:a woman", {}]], [["zero:cond:a woman", {}]], "a woman"))
+        native.CLIPTextEncode.return_value.encode.assert_called_once_with("clip", "a woman")
+        native.ConditioningZeroOut.return_value.zero_out.assert_called_once_with([["cond:a woman", {}]])
+
+    def test_empty_trigger_words_leave_no_trailing_comma(self):
+        for words in (None, "", "  "):
+            self.assertEqual(pack.MooBoxPromptEncode.execute("clip", "a woman ", "zero out", "", trigger_words=words).result[2], "a woman")
+
+
+class Img2ImgPassTests(unittest.TestCase):
+    settings = {"seed": 7, "steps": 12, "cfg": 4.5, "sampler_name": "euler", "scheduler": "karras", "denoise": 0.4}
+
+    def setUp(self):
+        native.VAEEncode = Mock()
+        native.VAEEncode.return_value.encode = Mock(return_value=({"samples": "latent"},))
+        native.common_ksampler = Mock(return_value=({"samples": "sampled"},))
+        native.VAEDecode = Mock()
+        native.VAEDecode.return_value.decode = Mock(return_value=("decoded",))
+
+    def test_enabled_runs_the_native_encode_sampler_and_decode(self):
+        output = pack.MooBoxImg2ImgPass.execute("image", "model", "pos", "neg", "vae", **self.settings, enabled=True)
+        self.assertEqual(output.result, ("decoded",))
+        native.VAEEncode.return_value.encode.assert_called_once_with("vae", "image")
+        native.common_ksampler.assert_called_once_with("model", 7, 12, 4.5, "euler", "karras", "pos", "neg", {"samples": "latent"}, denoise=0.4)
+        native.VAEDecode.return_value.decode.assert_called_once_with("vae", {"samples": "sampled"})
+
+    def test_disabled_passes_the_image_through(self):
+        image = object()
+        output = pack.MooBoxImg2ImgPass.execute(image, None, None, None, None, **self.settings, enabled=False)
+        self.assertIs(output.result[0], image)
+        native.VAEEncode.return_value.encode.assert_not_called()
+        native.common_ksampler.assert_not_called()
+        native.VAEDecode.return_value.decode.assert_not_called()
+
+    def test_lazy_inputs_are_only_requested_when_enabled(self):
+        # None means connected but not yet evaluated.
+        lazy = pack.MooBoxImg2ImgPass.check_lazy_status
+        self.assertIsNone(lazy("image", None, None, None, None, **self.settings, enabled=False))
+        self.assertEqual(lazy("image", None, None, None, None, **self.settings, enabled=True), ["model", "positive", "negative", "vae"])
+        self.assertEqual(lazy("image", "model", None, "neg", "vae", **self.settings, enabled=True), ["positive"])
+        self.assertIsNone(lazy("image", "model", "pos", "neg", "vae", **self.settings, enabled=True))
+
+
+class UnionControlNetStackTests(unittest.TestCase):
+    off = {f"lock_{i}": {f"lock_{i}": "off"} for i in range(1, 5)}
+
+    def setUp(self):
+        self.calls = []
+        set_type = types.SimpleNamespace(execute=Mock(side_effect=lambda cn, type: self.calls.append(("type", cn, type)) or Output(f"{cn}:{type}")))
+        native.NODE_CLASS_MAPPINGS.clear()
+        native.NODE_CLASS_MAPPINGS["SetUnionControlNetType"] = set_type
+        native.ControlNetApplyAdvanced = Mock()
+        native.ControlNetApplyAdvanced.return_value.apply_controlnet = Mock(side_effect=lambda pos, neg, cn, image, *args, vae=None: self.calls.append(("apply", pos, neg, cn, image, *args, vae)) or (f"{pos}+{image}", f"{neg}+{image}"))
+
+    def lock(self, i, type, image, strength=1.0, start=0.0, end=1.0):
+        return {f"lock_{i}": {f"lock_{i}": type, "image": image, "strength": strength, "start_percent": start, "end_percent": end}}
+
+    def test_no_locks_returns_the_conditioning_unchanged(self):
+        positive, negative = [["pos", {}]], [["neg", {}]]
+        output = pack.MooBoxUnionControlNetStack.execute(positive, negative, "cn", **self.off)
+        self.assertIs(output.result[0], positive)
+        self.assertIs(output.result[1], negative)
+        self.assertEqual(self.calls, [])
+
+    def test_locks_chain_type_and_apply_in_order(self):
+        locks = self.off | self.lock(1, "openpose", "pose", 0.8, 0.0, 0.6) | self.lock(3, "tile", "tile_img", 0.4, 0.2, 0.9)
+        output = pack.MooBoxUnionControlNetStack.execute("pos", "neg", "cn", vae="vae", **locks)
+        self.assertEqual(self.calls, [
+            ("type", "cn", "openpose"),
+            ("apply", "pos", "neg", "cn:openpose", "pose", 0.8, 0.0, 0.6, "vae"),
+            ("type", "cn", "tile"),
+            ("apply", "pos+pose", "neg+pose", "cn:tile", "tile_img", 0.4, 0.2, 0.9, "vae"),
+        ])
+        self.assertEqual(output.result, ("pos+pose+tile_img", "neg+pose+tile_img"))
+
+    def test_lock_without_image_is_skipped(self):
+        locks = self.off | self.lock(2, "canny/lineart/anime_lineart/mlsd", None)
+        output = pack.MooBoxUnionControlNetStack.execute("pos", "neg", "cn", **locks)
+        self.assertEqual(output.result, ("pos", "neg"))
+        self.assertEqual(self.calls, [])
+
+    def test_strength_zero_is_left_to_the_native_node(self):
+        locks = self.off | self.lock(1, "auto", "img", 0.0)
+        pack.MooBoxUnionControlNetStack.execute("pos", "neg", "cn", **locks)
+        self.assertEqual(self.calls[1], ("apply", "pos", "neg", "cn:auto", "img", 0.0, 0.0, 1.0, None))
+
+
+class UpscaleRefineTests(unittest.TestCase):
+    settings = {"scale_by": 0.5, "upscale_method": "lanczos", "latent_multiplier": 0.95, "seed": 7, "steps": 20, "cfg": 5.0, "sampler_name": "dpmpp_2m", "scheduler": "karras",
+                "denoise": 0.3, "tile_start_percent": 0.1, "tile_end_percent": 0.9}
+
+    def setUp(self):
+        self.calls = []
+        record = self.calls.append
+        native.NODE_CLASS_MAPPINGS.clear()
+        native.NODE_CLASS_MAPPINGS["ImageUpscaleWithModel"] = types.SimpleNamespace(execute=Mock(side_effect=lambda model, image: record(("model_upscale", model, image)) or Output("upscaled")))
+        native.NODE_CLASS_MAPPINGS["SetUnionControlNetType"] = types.SimpleNamespace(execute=Mock(side_effect=lambda cn, type: record(("type", cn, type)) or Output(f"{cn}:{type}")))
+        native.NODE_CLASS_MAPPINGS["LatentMultiply"] = types.SimpleNamespace(execute=Mock(side_effect=lambda samples, multiplier: record(("multiply", samples, multiplier)) or Output({"samples": "multiplied"})))
+        native.ImageScaleBy = Mock()
+        native.ImageScaleBy.return_value.upscale = Mock(side_effect=lambda image, method, scale: record(("scale", image, method, scale)) or ("scaled",))
+        native.ControlNetApplyAdvanced = Mock()
+        native.ControlNetApplyAdvanced.return_value.apply_controlnet = Mock(side_effect=lambda pos, neg, cn, image, *args, vae=None: record(("apply", pos, neg, cn, image, *args, vae)) or (f"{pos}+tile", f"{neg}+tile"))
+        native.VAEEncode = Mock()
+        native.VAEEncode.return_value.encode = Mock(side_effect=lambda vae, image: record(("encode", vae, image)) or ({"samples": "latent"},))
+        native.common_ksampler = Mock(side_effect=lambda *args, denoise: record(("sample", *args, denoise)) or ({"samples": "sampled"},))
+        native.VAEDecode = Mock()
+        native.VAEDecode.return_value.decode = Mock(side_effect=lambda vae, latent: record(("decode", vae, latent)) or ("decoded",))
+
+    def run_node(self, refine=True, tile_strength=0.0, enabled=True, **connected):
+        return pack.MooBoxUpscaleRefine.execute("image", "upscaler", refine=refine, model="model", positive="pos", negative="neg", vae="vae",
+                                                tile_strength=tile_strength, enabled=enabled, **self.settings, **connected)
+
+    def test_disabled_passes_the_image_through(self):
+        image = object()
+        output = pack.MooBoxUpscaleRefine.execute(image, None, refine=True, model=None, positive=None, negative=None, vae=None, tile_strength=0.6, enabled=False, control_net=None, **self.settings)
+        self.assertIs(output.result[0], image)
+        self.assertEqual(self.calls, [])
+
+    def test_refine_off_only_upscales_and_scales(self):
+        output = self.run_node(refine=False, tile_strength=0.6, control_net="cn")
+        self.assertEqual(output.result, ("scaled",))
+        self.assertEqual(self.calls, [("model_upscale", "upscaler", "image"), ("scale", "upscaled", "lanczos", 0.5)])
+
+    def test_refine_runs_the_native_steps_in_order(self):
+        output = self.run_node()
+        self.assertEqual(output.result, ("decoded",))
+        self.assertEqual(self.calls, [
+            ("model_upscale", "upscaler", "image"),
+            ("scale", "upscaled", "lanczos", 0.5),
+            ("encode", "vae", "scaled"),
+            ("multiply", {"samples": "latent"}, 0.95),
+            ("sample", "model", 7, 20, 5.0, "dpmpp_2m", "karras", "pos", "neg", {"samples": "multiplied"}, 0.3),
+            ("decode", "vae", {"samples": "sampled"}),
+        ])
+
+    def test_tile_lock_on_the_scaled_image(self):
+        self.run_node(tile_strength=0.6, control_net="cn")
+        self.assertEqual(self.calls[2:4], [("type", "cn", "tile"), ("apply", "pos", "neg", "cn:tile", "scaled", 0.6, 0.1, 0.9, "vae")])
+        self.assertEqual(self.calls[6][7:9], ("pos+tile", "neg+tile"))
+
+    def test_no_tile_lock_without_control_net_or_strength(self):
+        for connected, strength in (({}, 0.6), ({"control_net": "cn"}, 0.0)):
+            self.calls.clear()
+            self.run_node(tile_strength=strength, **connected)
+            self.assertEqual([call[0] for call in self.calls], ["model_upscale", "scale", "encode", "multiply", "sample", "decode"])
+            self.assertEqual(self.calls[4][7:9], ("pos", "neg"))
+
+    def test_lazy_inputs_are_only_requested_when_needed(self):
+        # None means connected but not yet evaluated; an unconnected control_net is left out.
+        def lazy(refine=True, tile_strength=0.0, enabled=True, upscale_model=None, model=None, **connected):
+            return pack.MooBoxUpscaleRefine.check_lazy_status("image", upscale_model, refine=refine, model=model, positive=None, negative=None, vae=None,
+                                                              tile_strength=tile_strength, enabled=enabled, **self.settings, **connected)
+        self.assertIsNone(lazy(enabled=False, tile_strength=0.6, control_net=None))
+        self.assertEqual(lazy(refine=False, tile_strength=0.6, control_net=None), ["upscale_model"])
+        self.assertIsNone(lazy(refine=False, upscale_model="upscaler"))
+        self.assertEqual(lazy(), ["upscale_model", "model", "positive", "negative", "vae"])
+        self.assertEqual(lazy(control_net=None), ["upscale_model", "model", "positive", "negative", "vae"])
+        self.assertEqual(lazy(tile_strength=0.6, control_net=None), ["upscale_model", "model", "positive", "negative", "vae", "control_net"])
+        self.assertEqual(lazy(tile_strength=0.6, upscale_model="upscaler", model="model"), ["positive", "negative", "vae"])
+        self.assertEqual(lazy(tile_strength=0.6, upscale_model="upscaler", model="model", control_net="cn"), ["positive", "negative", "vae"])
+
+
+class FakeModel:
+    load_device = "cpu"
+    model_options = {}
+
+    def __init__(self, name):
+        self.name = name
+
+    def __repr__(self):
+        return self.name
+
+
+class TwoStageSamplerTests(unittest.TestCase):
+    settings = {"seed": 7, "stage1_steps": 5, "stage1_cfg": 4.0, "stage1_sampler_name": "euler", "stage1_scheduler": "simple",
+                "stage2_steps": 3, "stage2_cfg": 1.0, "stage2_sampler_name": "dpmpp_2m", "stage2_scheduler": "beta", "upscale_method": "bislerp"}
+    schedules = {"m1": [1.0, 0.8, 0.6, 0.4, 0.2, 0.0], "m2": [1.0, 0.5, 0.25, 0.0]}
+
+    def setUp(self):
+        self.calls = []
+        self.negative = [[torch.ones(1, 2), {"pooled_output": torch.ones(1, 2), "other": "kept"}]]
+        record = self.calls.append
+        native.NODE_CLASS_MAPPINGS.clear()
+        native.NODE_CLASS_MAPPINGS["KSamplerSelect"] = types.SimpleNamespace(execute=lambda name: Output(name))
+        native.NODE_CLASS_MAPPINGS["SamplerCustom"] = types.SimpleNamespace(execute=lambda model, add_noise, seed, cfg, pos, neg, sampler, sigmas, latent: record(
+            dict(model=repr(model), noise=add_noise, seed=seed, cfg=cfg, pos=pos, neg=neg, sampler=sampler, sigmas=[round(v, 3) for v in sigmas.tolist()], latent=latent)) or Output(f"{latent}>{model}", "denoised"))
+        native.LatentUpscaleBy = Mock()
+        native.LatentUpscaleBy.upscale_methods = ["bislerp"]
+        native.LatentUpscaleBy.return_value.upscale = Mock(side_effect=lambda latent, method, scale: record(("upscale", latent, method, scale)) or (f"{latent}*{scale}",))
+        samplers.KSampler = lambda model, steps, device, sampler, scheduler, denoise, model_options: types.SimpleNamespace(sigmas=torch.tensor(self.schedules[model.name]))
+
+    def run_node(self, handoff, upscale_by=1.0, **overrides):
+        return pack.MooBoxTwoStageSampler.execute(FakeModel("m1"), FakeModel("m2"), "pos", self.negative, "latent", handoff_percent=handoff, upscale_by=upscale_by, **{**self.settings, **overrides}).result[0]
+
+    def test_stages_share_noise_and_hand_over_at_the_boundary_sigma(self):
+        self.assertEqual(self.run_node(40), "latent>m1>m2")
+        first, second = self.calls
+        self.assertEqual((first["noise"], first["seed"], first["cfg"], first["sampler"], first["sigmas"], first["latent"]), (True, 7, 4.0, "euler", [1.0, 0.8, 0.6], "latent"))
+        # The nearest stage 2 sigma to 0.6 is 0.5; stage 2 continues from the boundary with its remaining steps.
+        self.assertEqual((second["model"], second["noise"], second["cfg"], second["sampler"], second["sigmas"], second["latent"]), ("m2", False, 1.0, "dpmpp_2m", [0.6, 0.25, 0.0], "latent>m1"))
+
+    def test_stage_two_negative_is_zeroed_at_cfg_1_only(self):
+        self.run_node(40)
+        negative = self.calls[1]["neg"]
+        self.assertTrue(torch.equal(negative[0][0], torch.zeros(1, 2)))
+        self.assertTrue(torch.equal(negative[0][1]["pooled_output"], torch.zeros(1, 2)))
+        self.assertEqual(negative[0][1]["other"], "kept")
+        self.assertIs(self.calls[0]["neg"], self.negative)
+        self.calls.clear()
+        self.run_node(40, stage2_cfg=2.0)
+        self.assertIs(self.calls[1]["neg"], self.negative)
+
+    def test_upscale_ends_stage_one_clean_and_renoises_stage_two(self):
+        self.run_node(40, upscale_by=1.5)
+        first, resize, second = self.calls
+        self.assertEqual(first["sigmas"], [1.0, 0.8, 0.0])
+        self.assertEqual(resize, ("upscale", "latent>m1", "bislerp", 1.5))
+        self.assertEqual((second["noise"], second["sigmas"], second["latent"]), (True, [0.6, 0.25, 0.0], "latent>m1*1.5"))
+
+    def test_handoff_extremes_run_one_stage_with_its_full_schedule(self):
+        self.run_node(0, upscale_by=2.0)
+        resize, only = self.calls
+        self.assertEqual(resize, ("upscale", "latent", "bislerp", 2.0))
+        self.assertEqual((only["model"], only["noise"], only["sigmas"], only["latent"]), ("m2", True, [1.0, 0.5, 0.25, 0.0], "latent*2.0"))
+        self.calls.clear()
+        self.run_node(100)
+        self.assertEqual([(call["model"], call["sigmas"]) for call in self.calls], [("m1", [1.0, 0.8, 0.6, 0.4, 0.2, 0.0])])
+
+
+class Krea2ModelSamplingTests(unittest.TestCase):
+    def patch(self, **mode):
+        clone = Mock()
+        model = Mock(**{"clone.return_value": clone})
+        model.model.model_config = "config"
+        output = pack.MooBoxKrea2ModelSampling.execute(model, mode)
+        self.assertIs(output.result[0], clone)
+        key, sampling = clone.add_object_patch.call_args.args
+        self.assertEqual((key, sampling.config), ("model_sampling", "config"))
+        self.assertIsInstance(sampling, model_sampling.CONST)
+        return sampling.shift
+
+    def test_each_mode_uses_only_its_own_fields(self):
+        self.assertAlmostEqual(self.patch(sampling_mode="raw_dynamic", width=1280, height=1280), 1.15)
+        self.assertEqual(self.patch(sampling_mode="turbo_fixed"), 1.15)
+        self.assertEqual(self.patch(sampling_mode="manual", manual_shift=0.8), 0.8)
+
+
+class IllustriousResolutionTests(unittest.TestCase):
+    def test_outputs_width_and_height(self):
+        self.assertEqual(pack.MooBoxIllustriousResolution.execute("Portrait 832 x 1216 (13:19)").result, (832, 1216))
+        self.assertEqual(pack.MooBoxIllustriousResolution.execute("Landscape 1344 x 768 (7:4)").result, (1344, 768))
+        self.assertEqual(pack.MooBoxIllustriousResolution.execute("Square 1024 x 1024 (1:1)").result, (1024, 1024))
+
+    def test_unknown_label_raises(self):
+        with self.assertRaises(KeyError):
+            pack.MooBoxIllustriousResolution.execute("Square 512 x 512")
+
+
+class PreviewImagesTests(unittest.TestCase):
+    # Loads compare.py against the real ComfyUI API so the previews are really written.
+    @classmethod
+    def setUpClass(cls):
+        add_comfy_to_path()
+        spec = importlib.util.spec_from_file_location("moobox_test_compare", root / "compare.py")
+        cls.compare = importlib.util.module_from_spec(spec)
+        spec.loader.exec_module(cls.compare)
+        cls.paths = importlib.import_module("folder_paths")
+        cls.io = importlib.import_module("comfy_api.latest").io
+
+    def test_schema_is_v3_output_node_with_autogrow_images(self):
+        schema = self.compare.MooBoxPreviewImages.define_schema()
+        self.assertEqual((schema.node_id, schema.category, schema.is_output_node, schema.outputs), ("MooBoxPreviewImages", "MooBox/Utility", True, []))
+        self.assertIsInstance(schema.inputs[0], self.io.Autogrow.Input)
+        template = schema.inputs[0].template
+        self.assertIsInstance(template.input, self.io.Image.Input)
+        self.assertEqual((template.prefix, template.min, template.max), ("image", 1, 100))
+        switch = schema.inputs[1]
+        self.assertIsInstance(switch, self.io.Boolean.Input)
+        self.assertEqual((len(schema.inputs), switch.id, switch.display_name, switch.default), (2, "add_to_assets", "add to assets", False))
+
+    def test_all_images_of_all_inputs_are_saved_in_input_order(self):
+        first, second = torch.rand(2, 8, 8, 3), torch.rand(3, 16, 12, 3)
+        with tempfile.TemporaryDirectory(ignore_cleanup_errors=True) as temp, patch.object(self.paths, "temp_directory", temp):
+            files = self.compare.MooBoxPreviewImages.execute({"image1": second, "image0": first}).ui["previews"]
+            self.assertEqual([file["type"] for file in files], ["temp"] * 5)
+            self.assertEqual(len({file["filename"] for file in files}), 5)
+            sizes = []
+            for file in files:
+                with Image.open(Path(temp, file["subfolder"], file["filename"])) as image:
+                    sizes.append(image.size)
+        self.assertEqual(sizes, [(8, 8)] * 2 + [(12, 16)] * 3)
+
+    def test_add_to_assets_also_returns_the_previews_as_images(self):
+        with tempfile.TemporaryDirectory(ignore_cleanup_errors=True) as temp, patch.object(self.paths, "temp_directory", temp):
+            output = self.compare.MooBoxPreviewImages.execute({"image0": torch.rand(2, 8, 8, 3)}, add_to_assets=True).ui
+        self.assertEqual(sorted(output), ["images", "previews"])
+        self.assertEqual(len(output["previews"]), 2)
+        self.assertEqual(output["images"], output["previews"])

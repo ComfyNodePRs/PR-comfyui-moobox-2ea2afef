@@ -1,0 +1,356 @@
+{
+  "_source": "Written by hand. Requests are the ones the web app sends (ui/src/api/maintenance.ts before commit eecb922). All sample data is invented; no value comes from a real library.",
+  "_how": "URLs are written without /api/lm/. POST requests carry the header X-LM-Client: lm-ui unless `headers` says otherwise. {L} is the only loras root, {C} a checkpoints root, {U} the fake user folder (<user dir>), {H} the fake home folder. Bodies are compared key by key; extra keys are allowed; `body_exact` exactly. {B} is {U}/moobox/backups.",
+  "cases": [
+    {
+      "name": "status of an empty folder",
+      "request": "backup/status",
+      "status": 200,
+      "body_exact": {
+        "success": true,
+        "status": {
+          "backupDir": "{B}",
+          "enabled": true,
+          "retentionCount": 5,
+          "snapshotCount": 0,
+          "latestAutoSnapshot": null
+        },
+        "snapshots": []
+      }
+    },
+    {
+      "name": "status lists newest first and ignores foreign files",
+      "setup": {
+        "files": {
+          "{B}/moobox-lm-backup-20261130-090000-auto.zip": {
+            "size": 300,
+            "mtime": 1796029200
+          },
+          "{B}/moobox-lm-backup-20261201-090000-auto.zip": {
+            "size": 310,
+            "mtime": 1796115600
+          },
+          "{B}/moobox-lm-backup-20261201-093000-pre-restore.zip": {
+            "size": 320,
+            "mtime": 1796117400
+          },
+          "{B}/notes.txt": {
+            "size": 5,
+            "mtime": 1796200000
+          },
+          "{B}/other-app-backup-20260101-auto.zip": {
+            "size": 9,
+            "mtime": 1796200001
+          }
+        }
+      },
+      "request": "backup/status",
+      "status": 200,
+      "body": {
+        "status": {
+          "snapshotCount": 3,
+          "latestAutoSnapshot": {
+            "name": "moobox-lm-backup-20261201-090000-auto.zip",
+            "is_auto": true
+          }
+        },
+        "snapshots": [
+          {
+            "name": "moobox-lm-backup-20261201-093000-pre-restore.zip",
+            "path": "{B}/moobox-lm-backup-20261201-093000-pre-restore.zip",
+            "size": 320,
+            "mtime": 1796117400,
+            "is_auto": false
+          },
+          {
+            "name": "moobox-lm-backup-20261201-090000-auto.zip",
+            "is_auto": true
+          },
+          {
+            "name": "moobox-lm-backup-20261130-090000-auto.zip",
+            "is_auto": true
+          }
+        ]
+      }
+    },
+    {
+      "name": "export",
+      "request": {
+        "method": "POST",
+        "url": "backup/export"
+      },
+      "status": 200,
+      "headers": {
+        "Content-Type": "application/zip",
+        "Cache-Control": "no-store"
+      },
+      "header_matches": {
+        "Content-Disposition": "^attachment; filename=\"moobox-lm-backup-\\d{8}-\\d{6}-manual\\.zip\"$"
+      },
+      "zip_members_exact": [
+        "manifest.json",
+        "settings.json",
+        "state.db"
+      ],
+      "afterwards": {
+        "{B}": "unchanged",
+        "{U}/moobox/tmp": "holds no zip"
+      }
+    },
+    {
+      "name": "export is POST only",
+      "request": "backup/export",
+      "status": 405,
+      "body": {
+        "code": "method_not_allowed"
+      }
+    },
+    {
+      "name": "export with nothing to back up",
+      "setup": "no settings.json and no manager.db",
+      "request": {
+        "method": "POST",
+        "url": "backup/export"
+      },
+      "status": 500,
+      "body": {
+        "success": false,
+        "code": "nothing_to_back_up",
+        "error": "No backupable files were found"
+      }
+    },
+    {
+      "name": "export from a foreign page",
+      "request": {
+        "method": "POST",
+        "url": "backup/export",
+        "headers": {
+          "Sec-Fetch-Site": "cross-site",
+          "Origin": "https://evil.example"
+        }
+      },
+      "status": 403,
+      "body": {
+        "success": false,
+        "code": "csrf_blocked"
+      }
+    },
+    {
+      "name": "import",
+      "request": {
+        "method": "POST",
+        "url": "backup/import",
+        "multipart": {
+          "archive": "restore_cases.json#round trip.archive"
+        }
+      },
+      "status": 200,
+      "body": {
+        "success": true,
+        "restored_files": 3,
+        "snapshot_type": "manual",
+        "restart_required": false
+      },
+      "body_matches": {
+        "safety_snapshot": "^moobox-lm-backup-\\d{8}-\\d{6}-pre-restore\\.zip$"
+      }
+    },
+    {
+      "name": "import without the archive part",
+      "request": {
+        "method": "POST",
+        "url": "backup/import",
+        "multipart": {
+          "file": "<any zip>"
+        }
+      },
+      "status": 400,
+      "body": {
+        "code": "invalid_parameter"
+      }
+    },
+    {
+      "name": "import with a JSON body",
+      "request": {
+        "method": "POST",
+        "url": "backup/import",
+        "body": {}
+      },
+      "status": 400,
+      "body": {
+        "code": "invalid_parameter"
+      }
+    },
+    {
+      "name": "import while a scan runs",
+      "setup": "a loras scan is held by the test",
+      "request": {
+        "method": "POST",
+        "url": "backup/import",
+        "multipart": {
+          "archive": "<valid>"
+        }
+      },
+      "status": 409,
+      "body": {
+        "code": "busy"
+      }
+    },
+    {
+      "name": "import larger than 256 MiB",
+      "request": {
+        "method": "POST",
+        "url": "backup/import",
+        "multipart": {
+          "archive": "<257 MiB>"
+        }
+      },
+      "status": 413,
+      "body": {
+        "code": "too_large"
+      },
+      "afterwards": {
+        "{U}/moobox/tmp": "empty"
+      }
+    },
+    {
+      "name": "import from a foreign page",
+      "request": {
+        "method": "POST",
+        "url": "backup/import",
+        "multipart": {
+          "archive": "<valid>"
+        },
+        "headers": {
+          "Sec-Fetch-Site": "cross-site",
+          "Origin": "https://evil.example"
+        }
+      },
+      "status": 403,
+      "body": {
+        "success": false,
+        "code": "csrf_blocked"
+      }
+    },
+    {
+      "name": "open-location from another computer",
+      "peer": "192.168.1.20",
+      "request": {
+        "method": "POST",
+        "url": "backup/open-location",
+        "body": {}
+      },
+      "status": 200,
+      "body_exact": {
+        "success": true,
+        "mode": "clipboard",
+        "path": "{B}"
+      }
+    },
+    {
+      "name": "open-location on this computer",
+      "peer": "127.0.0.1",
+      "request": {
+        "method": "POST",
+        "url": "backup/open-location",
+        "body": {}
+      },
+      "status": 200,
+      "body_exact": {
+        "success": true
+      },
+      "launched": [
+        "open",
+        "{B}"
+      ]
+    }
+  ],
+  "automatic": [
+    {
+      "name": "first snapshot 10 minutes after the start",
+      "clock": [
+        {
+          "at": 0,
+          "expect_auto_files": 0
+        },
+        {
+          "at": 599,
+          "expect_auto_files": 0
+        },
+        {
+          "at": 601,
+          "expect_auto_files": 1
+        }
+      ]
+    },
+    {
+      "name": "next one 24 h after the newest",
+      "clock": [
+        {
+          "at": 601,
+          "expect_auto_files": 1
+        },
+        {
+          "at": 86000,
+          "expect_auto_files": 1
+        },
+        {
+          "at": 87100,
+          "expect_auto_files": 2
+        }
+      ]
+    },
+    {
+      "name": "retention 2 keeps manual and pre-restore files",
+      "settings": {
+        "backup_retention_count": 2
+      },
+      "start_files": [
+        "...-auto.zip (oldest)",
+        "...-auto.zip",
+        "...-manual.zip",
+        "...-pre-restore.zip",
+        "notes.txt"
+      ],
+      "after_next_auto": {
+        "auto": 2,
+        "deleted": [
+          "...-auto.zip (oldest)"
+        ],
+        "kept": [
+          "...-manual.zip",
+          "...-pre-restore.zip",
+          "notes.txt"
+        ]
+      }
+    },
+    {
+      "name": "switched off",
+      "settings": {
+        "backup_auto_enabled": false
+      },
+      "clock": [
+        {
+          "at": 200000,
+          "expect_auto_files": 0
+        }
+      ]
+    },
+    {
+      "name": "a recent auto snapshot at start delays the first",
+      "start_files": [
+        "auto snapshot 2 h old"
+      ],
+      "clock": [
+        {
+          "at": 601,
+          "expect_auto_files": 1
+        },
+        {
+          "at": 79300,
+          "expect_auto_files": 2
+        }
+      ]
+    }
+  ]
+}

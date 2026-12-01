@@ -1,0 +1,511 @@
+import assert from 'node:assert/strict';
+import { readFile } from 'node:fs/promises';
+import { test } from 'node:test';
+import vm from 'node:vm';
+import * as bridgestate from '../web/bridgestate.js';
+import * as modernui from '../web/modernui.js';
+
+const fixture = JSON.parse(await readFile(new URL('./manager/fixtures/bridge/canvas_cases.json', import.meta.url), 'utf8'));
+const D64 = 'd'.repeat(64);
+const settle = async () => { for (let index = 0; index < 6; index++) await new Promise((resolve) => setTimeout(resolve, 0)); };
+// Values made inside the bridge's realm compare by their JSON.
+const plain = (value) => (value === undefined ? undefined : JSON.parse(JSON.stringify(value)));
+const ok = (data) => ({ ok: true, status: 200, json: async () => data });
+
+function comboValues(comfyClass, name) {
+  const inputs = { ...fixture.node_defs[comfyClass]?.input?.required, ...fixture.node_defs[comfyClass]?.input?.optional };
+  const [type, options] = inputs[name] ?? [];
+  return Array.isArray(type) ? type : type === 'COMBO' ? options.options : null;
+}
+
+function buildGraph(extra = {}) {
+  const makeGraph = (spec, isRootGraph, subgraphs = {}) => {
+    const graph = {
+      id: spec.id, name: spec.name, isRootGraph, extra: isRootGraph ? extra : {}, revision: 0, changes: { before: 0, after: 0, dirty: 0 },
+      getNodeById(id) { return this.nodes.find((node) => node.id === id) ?? null; },
+      beforeChange() { this.changes.before++; },
+      afterChange() { this.changes.after++; },
+      setDirtyCanvas() { this.changes.dirty++; },
+      serialize() {
+        return { nodes: this.nodes.map((node) => ({ id: node.id, type: node.comfyClass, widgets_values: node.widgets.map((widget) => widget.value) })), links: [], groups: [], definitions: { subgraphs: [] }, extra: this.extra, revision: ++this.revision };
+      },
+    };
+    graph.nodes = spec.nodes.map((item) => {
+      const node = { id: item.id, comfyClass: item.comfyClass, title: item.title, mode: item.mode, properties: structuredClone(item.properties), inputs: structuredClone(item.inputs), graph };
+      if (item.subgraph) node.subgraph = subgraphs[item.subgraph];
+      node.widgets = item.widgets.map(({ name, value, values_fn }) => {
+        const values = comboValues(item.comfyClass, name);
+        return { name, value, calls: [], callback(argument) { this.calls.push(argument); }, options: values ? { values: values_fn ? () => values : values } : {} };
+      });
+      return node;
+    });
+    return graph;
+  };
+  const subgraphs = Object.fromEntries(Object.entries(fixture.graph.subgraphs).map(([id, spec]) => [id, makeGraph(spec, false)]));
+  return makeGraph(fixture.graph, true, subgraphs);
+}
+
+function fakeTimers() {
+  let now = 0, next = 0;
+  const pending = new Map();
+  return {
+    pending,
+    setTimeout: (fn, ms) => { pending.set(++next, { at: now + ms, fn }); return next; },
+    clearTimeout: (id) => { pending.delete(id); },
+    async advance(ms) {
+      const end = now + ms;
+      for (;;) {
+        await settle();
+        const [id, due] = [...pending].filter(([, timer]) => timer.at <= end).sort((a, b) => a[1].at - b[1].at)[0] ?? [];
+        if (!id) break;
+        pending.delete(id);
+        now = due.at;
+        due.fn();
+        await settle();
+      }
+      now = end;
+      await settle();
+    },
+  };
+}
+
+function listenerHost() {
+  const listeners = new Map();
+  return {
+    listeners,
+    addEventListener(type, listener) { if (!listeners.has(type)) listeners.set(type, new Set()); listeners.get(type).add(listener); },
+    removeEventListener(type, listener) { listeners.get(type)?.delete(listener); },
+    count: () => [...listeners.values()].reduce((sum, set) => sum + set.size, 0),
+    dispatch(type, detail) { for (const listener of [...(listeners.get(type) ?? [])]) listener({ type, detail }); },
+  };
+}
+
+async function harness({ clientId = 'tab-a', available = true, respond } = {}) {
+  let extension;
+  const timers = fakeTimers();
+  const window = listenerHost();
+  const requests = [];
+  const api = {
+    ...listenerHost(),
+    clientId,
+    respond: respond ?? (() => ok({ success: true })),
+    fetchApi(path, options = {}) {
+      requests.push({ path, options, body: options.body === undefined ? undefined : JSON.parse(options.body) });
+      return Promise.resolve().then(() => api.respond(path, options));
+    },
+  };
+  const loads = [];
+  const app = {
+    rootGraph: buildGraph(),
+    loadThrows: null,
+    registerExtension: (value) => { extension = value; },
+    loadGraphData(...args) { loads.push(['loadGraphData', args]); if (app.loadThrows) throw new Error(app.loadThrows); },
+    loadApiJson(...args) { loads.push(['loadApiJson', args]); if (app.loadThrows) throw new Error(app.loadThrows); },
+  };
+  const context = vm.createContext({ window, console, setTimeout: timers.setTimeout, clearTimeout: timers.clearTimeout });
+  const synthetic = (exports) => new vm.SyntheticModule(Object.keys(exports), function () {
+    for (const [name, value] of Object.entries(exports)) this.setExport(name, value);
+  }, { context });
+  const mocks = { '../../scripts/app.js': { app }, '../../scripts/api.js': { api }, './bridgestate.js': bridgestate, './modernui.js': modernui };
+  const module = new vm.SourceTextModule(await readFile(new URL('../web/bridge.js', import.meta.url), 'utf8'), { context });
+  await module.link((specifier) => synthetic(mocks[specifier]));
+  await module.evaluate();
+  for (const [name, def] of Object.entries(fixture.node_defs)) extension.beforeRegisterNodeDef({ prototype: {} }, { name, ...def });
+  const handlerCalls = [];
+  const handler = { throwFor: null, applyLoraCode(node, code, mode) {
+    const key = node.graph.isRootGraph ? String(node.id) : `${node.graph.id}:${node.id}`;
+    if (key === handler.throwFor) throw new Error(handler.error);
+    handlerCalls.push({ node: key, code, mode });
+  } };
+  module.namespace.registerLoraHandler('MooBoxLoraLoader', handler);
+  const bridge = module.namespace.createBridge(available);
+  await settle();
+  const sent = (path) => requests.filter((request) => request.path === path);
+  return { api, app, window, timers, requests, sent, extension, bridge, handler, handlerCalls, loads, reports: () => sent('/lm/register-nodes') };
+}
+
+const byKey = (nodes) => [...nodes].sort((a, b) => `${a.graph_id}:${a.id}`.localeCompare(`${b.graph_id}:${b.id}`));
+const nodeAt = (graph, { node_id, graph_id }) => bridgestate.findNode(graph, node_id, graph_id);
+
+test('class facts: model combos of both definition forms and multiline inputs; samplers and empty lists are no model combos', () => {
+  for (const [name, expected] of Object.entries(fixture.class_facts)) {
+    if (name === '_how') continue;
+    assert.deepEqual(bridgestate.classFacts(fixture.node_defs[name]), expected, name);
+  }
+});
+
+test('capabilities: a linked combo is no widget name and a linked text sets text_widget_connected', () => {
+  const graph = buildGraph();
+  const facts = (name) => bridgestate.classFacts(fixture.node_defs[name]);
+  assert.deepEqual(bridgestate.nodeCapabilities(graph.getNodeById(10), facts('VAELoader')).widget_names, []);
+  assert.deepEqual(bridgestate.nodeCapabilities(graph.getNodeById(3), facts('CLIPTextEncode')), { supports_lora: false, widget_names: [], has_text_widget: true, text_widget_connected: true });
+});
+
+test('the report of the fixture graph equals the expected body', async () => {
+  const { reports, timers } = await harness();
+  assert.equal(reports().length, 0);
+  await timers.advance(300);
+  assert.equal(reports().length, 1);
+  const [{ body, options }] = reports();
+  const expected = fixture.report.body;
+  assert.equal(options.method, 'POST');
+  assert.equal(options.headers['X-LM-Client'], 'moobox-canvas');
+  assert.deepEqual({ ...body, nodes: byKey(body.nodes) }, { ...expected, nodes: byKey(expected.nodes) });
+});
+
+// ComfyUI frontend 1.59 keeps node ids as text ("5"); the backend takes integer ids only and rejects the whole report otherwise.
+test('text node ids are reported as integers and a W1 still finds the node', async () => {
+  const { api, app, handlerCalls, reports, sent, timers } = await harness();
+  for (const { graph } of bridgestate.graphsOf(app.rootGraph)) {
+    for (const node of graph.nodes) node.id = String(node.id);
+    graph.getNodeById = function (id) { return this.nodes.find((node) => node.id === String(id)) ?? null; };
+  }
+  await timers.advance(300);
+  const expected = fixture.report.body;
+  assert.deepEqual(byKey(reports()[0].body.nodes), byKey(expected.nodes));
+  api.dispatch('moobox_lm.lora_code', { request_id: 'r1', targets: [{ node_id: 5, graph_id: null }, { node_id: 5, graph_id: 'sg-1' }], code: '<lora:a:1>', mode: 'append' });
+  await settle();
+  assert.deepEqual(handlerCalls.map((call) => call.node), ['5', 'sg-1:5']);
+  assert.ok(sent('/lm/bridge/reply')[0].body.results.every((result) => result.success));
+});
+
+test('report timing: one post per burst, unchanged reports are not re-posted', async () => {
+  const { api, app, reports, timers } = await harness();
+  await timers.advance(300);
+  app.rootGraph.getNodeById(2).title = 'Positive prompt';
+  for (let index = 0; index < 3; index++) { if (index) await timers.advance(50); api.dispatch('graphChanged', {}); }
+  await timers.advance(299);
+  assert.equal(reports().length, 1);
+  await timers.advance(1);
+  assert.equal(reports().length, 2);
+  assert.ok(reports()[1].body.nodes.some((node) => node.title === 'Positive prompt'));
+  api.dispatch('graphChanged', {});
+  await timers.advance(300);
+  assert.equal(reports().length, 2);
+});
+
+test('focus and reconnected always post the same report again', async () => {
+  const { api, window, reports, timers } = await harness();
+  await timers.advance(300);
+  window.dispatch('focus');
+  await timers.advance(300);
+  api.dispatch('reconnected');
+  await timers.advance(300);
+  assert.equal(reports().length, 3);
+  assert.deepEqual(reports()[2].body, reports()[0].body);
+});
+
+test('without a client id nothing is posted until the first status event', async () => {
+  const { api, reports, timers } = await harness({ clientId: '' });
+  await timers.advance(1000);
+  api.dispatch('graphChanged', {});
+  await timers.advance(1000);
+  assert.equal(reports().length, 0);
+  api.clientId = 'tab-a';
+  api.dispatch('status', { exec_info: {} });
+  await timers.advance(299);
+  assert.equal(reports().length, 0);
+  await timers.advance(1);
+  assert.equal(reports().length, 1);
+  assert.equal(reports()[0].body.client_id, 'tab-a');
+  assert.equal(api.listeners.get('status').size, 0);
+  api.dispatch('status', {});
+  await timers.advance(1000);
+  assert.equal(reports().length, 1);
+});
+
+test('a failed post is not retried and the next trigger posts again', async () => {
+  let fail = true;
+  const { api, reports, timers } = await harness({ respond: () => (fail ? Promise.reject(new TypeError('offline')) : ok({ success: true })) });
+  await timers.advance(5300);
+  assert.equal(reports().length, 1);
+  fail = false;
+  api.dispatch('graphChanged', {});
+  await timers.advance(300);
+  assert.equal(reports().length, 2);
+  api.respond = () => ({ ok: false, status: 500 });
+  api.dispatch('reconnected');
+  await timers.advance(5300);
+  assert.equal(reports().length, 3);
+  api.respond = () => ok({ success: true });
+  api.dispatch('graphChanged', {});
+  await timers.advance(300);
+  assert.equal(reports().length, 4);
+});
+
+test('one report in flight at most; triggers meanwhile post once after it', async () => {
+  let answer;
+  const { api, app, reports, timers } = await harness({ respond: () => new Promise((resolve) => { answer = resolve; }) });
+  await timers.advance(300);
+  assert.equal(reports().length, 1);
+  app.rootGraph.getNodeById(2).title = 'Changed';
+  api.dispatch('graphChanged', {});
+  api.dispatch('graphChanged', {});
+  await timers.advance(1000);
+  assert.equal(reports().length, 1);
+  api.respond = () => ok({ success: true });
+  answer(ok({ success: true }));
+  await timers.advance(1000);
+  assert.equal(reports().length, 2);
+  await timers.advance(1000);
+  assert.equal(reports().length, 2);
+});
+
+test('nothing is posted while the manager probe answered 404', async () => {
+  modernui.resetManagerProbe();
+  const available = modernui.managerProbe(async () => ({ ok: false, status: 404 }));
+  const { api, window, requests, timers } = await harness({ available, respond: (path) => (path.startsWith('/history/') ? ok(fixture.usage.cases[0].history) : ok({ success: true })) });
+  await timers.advance(1000);
+  api.dispatch('graphChanged', {});
+  window.dispatch('focus');
+  api.dispatch('execution_success', { prompt_id: 'p-1' });
+  await timers.advance(1000);
+  assert.deepEqual(requests, []);
+  modernui.resetManagerProbe();
+});
+
+test('dispose leaves no listener and no timer; later events do nothing', async () => {
+  const { api, window, timers, requests, bridge } = await harness();
+  assert.ok(api.count() > 0);
+  assert.equal(window.count(), 1);
+  api.dispatch('graphChanged', {});
+  assert.equal(timers.pending.size, 1);
+  bridge.dispose();
+  assert.equal(api.count(), 0);
+  assert.equal(window.count(), 0);
+  assert.equal(timers.pending.size, 0);
+  api.dispatch('graphChanged', {});
+  window.dispatch('focus');
+  await timers.advance(1000);
+  assert.deepEqual(requests, []);
+
+  const waiting = await harness({ clientId: '' });
+  assert.equal(waiting.api.listeners.get('status').size, 1);
+  waiting.bridge.dispose();
+  assert.equal(waiting.api.count(), 0);
+  assert.equal(waiting.window.count(), 0);
+});
+
+test('the menu hook offers Mark as with both toggles; choosing sets, clears or replaces the marker', async () => {
+  const { app, extension, timers, reports } = await harness();
+  await timers.advance(300);
+  const { labels } = fixture.marker_menu;
+  const entry = (node) => extension.getNodeMenuItems(node).find((item) => item?.content === labels.entry);
+  for (const item of fixture.marker_menu.cases) {
+    const node = app.rootGraph.getNodeById(item.node);
+    if (item.expect_options) {
+      assert.deepEqual(plain(entry(node).submenu.options.map((option) => option.content)), item.expect_options);
+      continue;
+    }
+    const { before, after } = app.rootGraph.changes;
+    const count = reports().length;
+    entry(node).submenu.options.find((option) => option.content.startsWith(labels[item.choose])).callback();
+    assert.equal(node.properties.moobox_send, item.expect_property ?? undefined);
+    assert.equal('moobox_send' in node.properties, item.expect_property !== null);
+    assert.deepEqual([app.rootGraph.changes.before, app.rootGraph.changes.after], [before + 1, after + 1]);
+    assert.equal(timers.pending.size, 1);
+    await timers.advance(300);
+    assert.equal(reports().length, count + 1);
+  }
+});
+
+for (const item of fixture.lora_code) {
+  test(`W1: ${item.name}`, async () => {
+    const { api, handler, handlerCalls, sent, timers } = await harness();
+    handler.throwFor = item.handler_throws_for ?? null;
+    handler.error = item.handler_error;
+    api.dispatch('moobox_lm.lora_code', item.event);
+    await settle();
+    if (item.handler_calls) assert.deepEqual(handlerCalls, item.handler_calls);
+    const replies = sent('/lm/bridge/reply');
+    assert.equal(replies.length, 1);
+    assert.equal(replies[0].options.method, 'POST');
+    assert.deepEqual(replies[0].body, item.reply.body);
+    assert.equal(timers.pending.size, 1);
+  });
+}
+
+for (const [index, item] of fixture.set_widget.cases.entries()) {
+  test(`W2 set_widget ${index + 1}: ${item.widget_name} = ${item.value} on ${item.target.node_id}`, async () => {
+    const { api, app, sent } = await harness();
+    const node = nodeAt(app.rootGraph, item.target);
+    const widget = node?.widgets.find((entry) => entry.name === item.widget_name);
+    const before = widget?.value;
+    api.dispatch('moobox_lm.widget', { request_id: `s${index}`, targets: [item.target], action: 'set_widget', widget_name: item.widget_name, value: item.value });
+    await settle();
+    const [reply] = sent('/lm/bridge/reply');
+    assert.deepEqual(reply.body, { request_id: `s${index}`, client_id: 'tab-a', results: [{ ...item.target, ...item.result }] });
+    if (widget) assert.equal(widget.value, 'value_after' in item ? item.value_after : before);
+    if (widget) assert.deepEqual(widget.calls, item.result.success ? [item.value_after] : []);
+  });
+}
+
+for (const [index, item] of fixture.inject_text.cases.entries()) {
+  test(`W2 inject_text ${index + 1}: ${item.mode} ${item.value} on ${item.target.node_id}`, async () => {
+    const { api, app, sent } = await harness();
+    const node = nodeAt(app.rootGraph, item.target);
+    const widget = item.widget && node.widgets.find((entry) => entry.name === item.widget);
+    if (item.text_before !== undefined) widget.value = item.text_before;
+    const texts = node.widgets.map((entry) => entry.value);
+    api.dispatch('moobox_lm.widget', { request_id: `i${index}`, targets: [item.target], action: 'inject_text', value: item.value, mode: item.mode });
+    await settle();
+    const [reply] = sent('/lm/bridge/reply');
+    assert.deepEqual(reply.body.results, [{ ...item.target, ...item.result }]);
+    if (!widget) { assert.deepEqual(node.widgets.map((entry) => entry.value), texts); return; }
+    assert.equal(widget.value, item.text_after);
+    const unchanged = item.text_before === item.text_after;
+    assert.deepEqual(widget.calls, unchanged ? [] : [item.text_after]);
+  });
+}
+
+for (const item of fixture.open_workflow) {
+  test(`W3: ${item.name}`, async () => {
+    const { api, app, loads, sent, reports, timers } = await harness();
+    app.loadThrows = item.load_throws ?? null;
+    api.dispatch('moobox_lm.open_workflow', item.event);
+    await settle();
+    if (item.expect_call) {
+      assert.equal(loads.length, 1);
+      assert.equal(loads[0][0], item.expect_call.function);
+      if (item.expect_call.args) assert.deepEqual(loads[0][1], item.expect_call.args);
+    }
+    assert.deepEqual(plain(app.rootGraph.extra.moobox_lm), item.marker_after ?? undefined);
+    const replies = sent('/lm/bridge/reply');
+    assert.equal(replies.length, 1);
+    assert.deepEqual(replies[0].body, item.reply.body ?? item.reply);
+    await timers.advance(300);
+    assert.deepEqual(reports().at(-1).body.workflow, item.marker_after);
+  });
+}
+
+test('dirty tracking and W4 write-back follow the fixture steps 1-8', async () => {
+  const { api, app, sent, reports, timers } = await harness();
+  const open = fixture.open_workflow[0].event;
+  api.dispatch('moobox_lm.open_workflow', open);
+  await timers.advance(300);
+  const marker = () => plain(app.rootGraph.extra.moobox_lm);
+  const posted = () => reports().length;
+  const graphChanged = (detail = app.rootGraph.serialize()) => api.dispatch('graphChanged', detail);
+  const edit = (text) => { app.rootGraph.getNodeById(2).widgets[0].value = text; };
+  const capture = async (requestId, filePath, answer) => {
+    api.respond = (path) => (path === '/lm/bridge/reply' ? answer : ok({ success: true }));
+    api.dispatch('moobox_lm.capture_workflow', { request_id: requestId, file_path: filePath });
+    await settle();
+    api.respond = () => ok({ success: true });
+    return sent('/lm/bridge/reply').at(-1).body;
+  };
+
+  // 1: other view state and revision only
+  let count = posted();
+  graphChanged({ ...app.rootGraph.serialize(), extra: { ds: { scale: 2 } }, revision: 99 });
+  await timers.advance(300);
+  assert.equal(marker().dirty, false);
+  assert.equal(posted(), count);
+
+  // 2: a changed widget value
+  edit('a dog');
+  graphChanged();
+  assert.deepEqual(marker(), { file_path: open.file_path, sha256: open.sha256, dirty: true });
+  await timers.advance(300);
+  assert.equal(posted(), count + 1);
+  assert.equal(reports().at(-1).body.workflow.dirty, true);
+
+  // 3: nothing is compared while dirty
+  let reads = 0;
+  const detail = app.rootGraph.serialize();
+  Object.defineProperty(detail, 'nodes', { get() { reads++; return []; } });
+  graphChanged(detail);
+  assert.equal(reads, 0);
+
+  // 4: another file
+  assert.deepEqual(await capture('c1', 'D:/wf/other.json', ok({ success: true })), { request_id: 'c1', client_id: 'tab-a', error: 'not_open' });
+  assert.equal(marker().dirty, true);
+
+  // 5: saved
+  count = posted();
+  const saved = await capture('c2', open.file_path, ok({ success: true, saved: true, sha256: D64 }));
+  assert.equal(saved.request_id, 'c2');
+  assert.equal(saved.client_id, 'tab-a');
+  assert.equal('moobox_lm' in saved.workflow.extra, false);
+  assert.equal(saved.workflow.nodes.find((node) => node.id === 2).widgets_values[0], 'a dog');
+  assert.ok(app.rootGraph.extra.moobox_lm);
+  assert.deepEqual(marker(), { file_path: open.file_path, sha256: D64, dirty: false });
+  await timers.advance(300);
+  assert.equal(posted(), count + 1);
+
+  // 6: the baseline was taken again after the save
+  graphChanged();
+  assert.equal(marker().dirty, false);
+
+  // 7: no_changes
+  edit('a bird');
+  graphChanged();
+  assert.equal(marker().dirty, true);
+  await capture('c3', open.file_path, ok({ success: true, saved: false, error: 'no_changes' }));
+  assert.deepEqual(marker(), { file_path: open.file_path, sha256: D64, dirty: false });
+
+  // 8: a failed reply changes nothing
+  edit('a fish');
+  graphChanged();
+  await capture('c4', open.file_path, { ok: false, status: 500, json: async () => ({ success: false }) });
+  assert.equal(marker().dirty, true);
+});
+
+test('dirty steps 9-11: afterConfigureGraph reports the link of the loaded graph; a dirty link stays dirty', async () => {
+  const { api, app, extension, reports, sent, timers } = await harness();
+  await timers.advance(300);
+  extension.afterConfigureGraph();
+  await timers.advance(300);
+  assert.equal(reports().at(-1).body.workflow, null);
+
+  app.rootGraph = buildGraph({ moobox_lm: { file_path: 'D:/wf/portrait.json', sha256: D64, dirty: true } });
+  extension.afterConfigureGraph();
+  await timers.advance(300);
+  assert.deepEqual(reports().at(-1).body.workflow, { file_path: 'D:/wf/portrait.json', sha256: D64, dirty: true });
+  api.dispatch('graphChanged', app.rootGraph.serialize());
+  assert.equal(app.rootGraph.extra.moobox_lm.dirty, true);
+
+  app.rootGraph.extra.moobox_lm = 5;
+  api.dispatch('moobox_lm.capture_workflow', { request_id: 'c5', file_path: 'D:/wf/portrait.json' });
+  await settle();
+  assert.deepEqual(sent('/lm/bridge/reply').at(-1).body, { request_id: 'c5', client_id: 'tab-a', error: 'not_open' });
+  await timers.advance(300);
+  assert.equal(reports().at(-1).body.workflow, null);
+});
+
+const asSets = (body) => body && { ...body, loras: [...body.loras].sort(), checkpoints: [...body.checkpoints].sort(), embeddings: [...body.embeddings].sort(), other: [...body.other].sort() };
+
+for (const item of fixture.usage.cases.filter((entry) => !entry.repeat_of)) {
+  test(`usage: ${item.name}`, async () => {
+    const { api, sent } = await harness({ respond: (path) => {
+      if (!path.startsWith('/history/')) return ok({ success: true });
+      return item.history_status ? { ok: false, status: item.history_status } : ok(item.history);
+    } });
+    api.dispatch('execution_success', item.detail ?? { prompt_id: item.prompt_id });
+    await settle();
+    const posts = sent('/lm/usage/record');
+    if (item.body === null) { assert.equal(posts.length, 0); return; }
+    assert.equal(sent(`/history/${item.prompt_id}`).length, 1);
+    assert.equal(posts.length, 1);
+    assert.deepEqual(asSets(posts[0].body), asSets(item.body));
+  });
+}
+
+test('usage: the same run twice is read and posted once', async () => {
+  const first = fixture.usage.cases[0];
+  const { api, sent } = await harness({ respond: (path) => (path.startsWith('/history/') ? ok(first.history) : ok({ success: true })) });
+  api.dispatch('execution_success', { prompt_id: first.prompt_id });
+  await settle();
+  api.dispatch('execution_success', { prompt_id: first.prompt_id });
+  await settle();
+  assert.equal(sent(`/history/${first.prompt_id}`).length, 1);
+  assert.equal(sent('/lm/usage/record').length, 1);
+});
+
+test('usageBody keeps lists de-duplicated in first-seen order and cut at 256', () => {
+  const prompt = Object.fromEntries(Array.from({ length: 300 }, (_, index) => [String(index), { class_type: 'LoraLoader', inputs: { lora_name: `l${index % 280}.safetensors` } }]));
+  const body = bridgestate.usageBody('run', prompt);
+  assert.equal(body.loras.length, 256);
+  assert.equal(body.loras[0], 'l0.safetensors');
+  assert.equal(new Set(body.loras).size, 256);
+});

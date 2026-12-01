@@ -1,0 +1,322 @@
+{
+  "_source": "JSON-RPC 2.0 exchanges with aria2c on http://127.0.0.1:<port>/jsonrpc, in the shapes the aria2 manual (1.37.0) gives: the secret as first parameter `token:<secret>`, numbers as strings, system.multicall with a token per nested call. All sample data is invented; no value comes from a real library.",
+  "endpoint": {
+    "method": "POST",
+    "url": "http://127.0.0.1:<port>/jsonrpc",
+    "headers": {
+      "Content-Type": "application/json"
+    },
+    "timeout_seconds": 5,
+    "through_proxy": false
+  },
+  "exchanges": [
+    {
+      "name": "ready check",
+      "request": {
+        "jsonrpc": "2.0",
+        "id": "1",
+        "method": "aria2.getVersion",
+        "params": [
+          "token:<secret>"
+        ]
+      },
+      "answer": {
+        "jsonrpc": "2.0",
+        "id": "1",
+        "result": {
+          "version": "1.37.0",
+          "enabledFeatures": [
+            "Async DNS",
+            "GZip",
+            "HTTPS",
+            "Message Digest"
+          ]
+        }
+      },
+      "ready": true
+    },
+    {
+      "name": "ready check without HTTPS",
+      "answer": {
+        "jsonrpc": "2.0",
+        "id": "1",
+        "result": {
+          "version": "1.37.0",
+          "enabledFeatures": [
+            "GZip"
+          ]
+        }
+      },
+      "ready": false
+    },
+    {
+      "name": "wrong secret",
+      "answer": {
+        "jsonrpc": "2.0",
+        "id": "1",
+        "error": {
+          "code": 1,
+          "message": "Unauthorized"
+        }
+      },
+      "ready": false
+    },
+    {
+      "name": "add",
+      "request": {
+        "jsonrpc": "2.0",
+        "id": "2",
+        "method": "aria2.addUri",
+        "params": [
+          "token:<secret>",
+          [
+            "https://files.example/signed/model.safetensors?sig=SIGNED"
+          ],
+          {
+            "dir": "<destination folder, native separators>",
+            "out": "sample_style.safetensors.part"
+          }
+        ]
+      },
+      "answer": {
+        "jsonrpc": "2.0",
+        "id": "2",
+        "result": "2089b05ecca3d829"
+      },
+      "options_never_sent": [
+        "header",
+        "checksum",
+        "allow-overwrite=true",
+        "referer"
+      ],
+      "uris_count": 1
+    },
+    {
+      "name": "add with an HTTP proxy",
+      "settings": {
+        "proxy_enabled": true,
+        "proxy_type": "http",
+        "proxy_host": "proxy.example",
+        "proxy_port": "8080",
+        "proxy_username": "pu",
+        "proxy_password": "pp"
+      },
+      "request_options_include": {
+        "all-proxy": "http://pu:pp@proxy.example:8080"
+      }
+    },
+    {
+      "name": "poll two rows in one request",
+      "request": {
+        "jsonrpc": "2.0",
+        "id": "3",
+        "method": "system.multicall",
+        "params": [
+          [
+            {
+              "methodName": "aria2.tellStatus",
+              "params": [
+                "token:<secret>",
+                "2089b05ecca3d829",
+                [
+                  "status",
+                  "totalLength",
+                  "completedLength",
+                  "downloadSpeed",
+                  "errorCode",
+                  "errorMessage"
+                ]
+              ]
+            },
+            {
+              "methodName": "aria2.tellStatus",
+              "params": [
+                "token:<secret>",
+                "0000000000000002",
+                [
+                  "status",
+                  "totalLength",
+                  "completedLength",
+                  "downloadSpeed",
+                  "errorCode",
+                  "errorMessage"
+                ]
+              ]
+            }
+          ]
+        ]
+      },
+      "answer": {
+        "jsonrpc": "2.0",
+        "id": "3",
+        "result": [
+          [
+            {
+              "status": "active",
+              "totalLength": "1048576",
+              "completedLength": "524288",
+              "downloadSpeed": "262144",
+              "errorCode": "0",
+              "errorMessage": ""
+            }
+          ],
+          {
+            "code": 1,
+            "message": "GID 0000000000000002 is not found"
+          }
+        ]
+      },
+      "rows": [
+        {
+          "status": "downloading",
+          "bytes_downloaded": 524288,
+          "total_bytes": 1048576,
+          "bytes_per_second": 262144,
+          "progress": 50.0
+        },
+        "transient failure of that row"
+      ]
+    },
+    {
+      "name": "total not known yet",
+      "answer_result": {
+        "status": "active",
+        "totalLength": "0",
+        "completedLength": "0",
+        "downloadSpeed": "0"
+      },
+      "row": {
+        "total_bytes": "unchanged (the value of step 5.1)",
+        "progress": 0
+      }
+    },
+    {
+      "name": "waiting keeps the row downloading",
+      "answer_result": {
+        "status": "waiting",
+        "totalLength": "0",
+        "completedLength": "0",
+        "downloadSpeed": "0"
+      },
+      "row": {
+        "status": "downloading"
+      }
+    },
+    {
+      "name": "complete",
+      "answer_result": {
+        "status": "complete",
+        "totalLength": "1048576",
+        "completedLength": "1048576",
+        "downloadSpeed": "0",
+        "errorCode": "0"
+      },
+      "then": [
+        {
+          "method": "aria2.removeDownloadResult",
+          "params": [
+            "token:<secret>",
+            "2089b05ecca3d829"
+          ],
+          "result": "OK"
+        }
+      ],
+      "checks": [
+        "<name>.part.aria2 is gone",
+        "the .part size is 1048576"
+      ],
+      "next": "hash check and finish"
+    },
+    {
+      "name": "error",
+      "answer_result": {
+        "status": "error",
+        "totalLength": "1048576",
+        "completedLength": "1000",
+        "downloadSpeed": "0",
+        "errorCode": "6",
+        "errorMessage": "Network problem has occurred. cause: https://files.example/signed/model.safetensors?sig=SIGNED"
+      },
+      "outcome": "error_map.json#6",
+      "must_not_copy": "errorMessage"
+    },
+    {
+      "name": "stop a download (pause, cancel, shutdown)",
+      "sequence": [
+        {
+          "method": "aria2.forceRemove",
+          "params": [
+            "token:<secret>",
+            "2089b05ecca3d829"
+          ],
+          "result": "2089b05ecca3d829"
+        },
+        {
+          "method": "aria2.tellStatus",
+          "params": [
+            "token:<secret>",
+            "2089b05ecca3d829",
+            [
+              "status"
+            ]
+          ],
+          "result": {
+            "status": "removed"
+          }
+        },
+        {
+          "method": "aria2.removeDownloadResult",
+          "params": [
+            "token:<secret>",
+            "2089b05ecca3d829"
+          ],
+          "result": "OK"
+        }
+      ],
+      "wait_for_removed_seconds": 2
+    },
+    {
+      "name": "shutdown",
+      "request": {
+        "jsonrpc": "2.0",
+        "id": "9",
+        "method": "aria2.shutdown",
+        "params": [
+          "token:<secret>"
+        ]
+      },
+      "answer": {
+        "jsonrpc": "2.0",
+        "id": "9",
+        "result": "OK"
+      },
+      "then": "terminate the child when it is alive 3 s later"
+    }
+  ],
+  "status_values": [
+    "active",
+    "waiting",
+    "paused",
+    "error",
+    "complete",
+    "removed"
+  ],
+  "methods_used": [
+    "aria2.getVersion",
+    "aria2.addUri",
+    "aria2.tellStatus",
+    "aria2.forceRemove",
+    "aria2.removeDownloadResult",
+    "aria2.shutdown",
+    "aria2.forceShutdown",
+    "system.multicall"
+  ],
+  "methods_never_used": [
+    "aria2.pause",
+    "aria2.unpause",
+    "aria2.addTorrent",
+    "aria2.addMetalink",
+    "aria2.changeGlobalOption",
+    "aria2.saveSession"
+  ]
+}

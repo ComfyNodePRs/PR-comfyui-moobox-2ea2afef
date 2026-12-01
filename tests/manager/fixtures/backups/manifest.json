@@ -1,0 +1,63 @@
+{
+  "_source": "A valid manifest. The digests are placeholders; a test computes the real ones for the archive it builds. All sample data is invented; no value comes from a real library.",
+  "manifest": {
+    "manifest_version": 1,
+    "app": "moobox-lm",
+    "app_version": "1.0.0-abc1234",
+    "created_at": "2026-12-01T10:00:00Z",
+    "snapshot_type": "manual",
+    "schema_version": 4,
+    "files": [
+      {
+        "path": "settings.json",
+        "kind": "settings",
+        "size": 412,
+        "sha256": "abababababababababababababababababababababababababababababababab"
+      },
+      {
+        "path": "state.db",
+        "kind": "state",
+        "size": 1048576,
+        "sha256": "cdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcd"
+      },
+      {
+        "path": "themes/night.css",
+        "kind": "theme",
+        "size": 2048,
+        "sha256": "efefefefefefefefefefefefefefefefefefefefefefefefefefefefefefefef"
+      }
+    ]
+  },
+  "state_tables": [
+    "hashes",
+    "usage",
+    "usage_days",
+    "usage_runs",
+    "dl_history",
+    "dl_versions",
+    "ignored_models",
+    "ignored_versions",
+    "update_flags",
+    "oplog",
+    "recipe_opened",
+    "wc_activation",
+    "kv"
+  ],
+  "never_in_state_db": [
+    "models",
+    "tags",
+    "recipes",
+    "recipe_tags",
+    "remote_models",
+    "remote_versions",
+    "library_state",
+    "misses",
+    "example_failures",
+    "usage_pending",
+    "wc_keys",
+    "wc_values",
+    "dl_queue"
+  ],
+  "file_name_pattern": "^moobox-lm-backup-\\d{8}-\\d{6}-(auto|manual|pre-restore)\\.zip$",
+  "example_file_name": "moobox-lm-backup-20261201-100000-manual.zip"
+}

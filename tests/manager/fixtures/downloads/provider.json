@@ -1,0 +1,209 @@
+{
+  "_source": "Written by hand. The download path and its `fileId` query follow the form of `civitai.files[].downloadUrl` in Civitai answers (`https://<civitai host>/api/download/models/<versionId>?fileId=<fileId>`). All ids, names and values are invented; no real model is described. The SHA-256 values are the real digests of the generated contents below (computed with Python hashlib on 2026-11-30).",
+  "_how": "Both test layers use this file. Layer A: the fake transport answers `lookups` by method and URL (base https://civitai.com/api/v1) and streams `contents` for `GET https://civitai.com/api/download/models/<versionId>?fileId=<fileId>`. Layer B: the loopback fake server serves the same lookups under /api/v1 on its `api` listener and the downloads as described per scenario in fake_server_scenarios.json. A lookup not listed here answers 404 {\"error\": \"Model not found\"}.",
+  "contents": {
+    "_formula": "byte i of a content = (i * 31 + seed) % 251, for i in 0 .. size-1",
+    "file_a": { "size": 3145851, "seed": 7, "sha256": "f375c3b921117fba5f6dba4abc3fee657247bb5c11ef3fd44aa7149f290c399b" },
+    "file_b": { "size": 1048576, "seed": 11, "sha256": "359a5a84de48fe3345e318abfb7d612200ac738806e2c2ca433a11d6d837fd43" },
+    "file_small": { "size": 4096, "seed": 3, "sha256": "62f328259f132f6cd1d301a06e90f14a9255bb29d4fb8d61ee9d7136ec970f28" }
+  },
+  "downloads": {
+    "_note": "versionId -> fileId -> content served for /api/download/models/<versionId>?fileId=<fileId>. A request without fileId, or with an id not listed, answers 404.",
+    "7002": { "9003": "file_a", "9004": "file_small" },
+    "7001": { "9001": "file_b" },
+    "7003": { "9005": "file_small" },
+    "7600": { "9600": "file_b" },
+    "7005": { "9007": "file_small" }
+  },
+  "lookups": {
+    "GET /model-versions/7002": {
+      "status": 200,
+      "body": {
+        "id": 7002, "modelId": 7001, "name": "v2.0", "nsfwLevel": 1,
+        "createdAt": "2026-03-01T10:00:00.000Z", "updatedAt": "2026-03-02T10:00:00.000Z", "publishedAt": "2026-03-01T12:00:00.000Z",
+        "status": "Published", "availability": "Public", "usageControl": "Download",
+        "earlyAccessEndsAt": null, "earlyAccessConfig": null,
+        "baseModel": "Illustrious", "baseModelType": "Standard", "description": "<p>Fluffier.</p>",
+        "trainedWords": ["fennec tail", "big fluffy tail"],
+        "air": "urn:air:sdxl:lora:civitai:7001@7002",
+        "stats": { "downloadCount": 120, "thumbsUpCount": 15 },
+        "model": { "name": "Fennec Tail", "type": "LORA", "nsfw": false, "poi": false },
+        "files": [
+          {
+            "id": 9003, "name": "fennec_tail_v2.safetensors", "type": "Model", "sizeKB": 3072.1201171875, "primary": true,
+            "metadata": { "format": "SafeTensor", "size": null, "fp": null },
+            "hashes": { "SHA256": "F375C3B921117FBA5F6DBA4ABC3FEE657247BB5C11EF3FD44AA7149F290C399B", "AutoV2": "F375C3B921" },
+            "pickleScanResult": "Success", "virusScanResult": "Success",
+            "downloadUrl": "https://civitai.com/api/download/models/7002?fileId=9003"
+          },
+          {
+            "id": 9004, "name": "fennec_tail_v2_training_data.zip", "type": "Training Data", "sizeKB": 4.0, "primary": false,
+            "metadata": { "format": "Other", "size": null, "fp": null },
+            "hashes": { "SHA256": "62F328259F132F6CD1D301A06E90F14A9255BB29D4FB8D61EE9D7136EC970F28" },
+            "downloadUrl": "https://civitai.com/api/download/models/7002?fileId=9004"
+          }
+        ],
+        "images": [
+          { "url": "https://image.civitai.com/example/tail_clip.mp4", "type": "video", "nsfwLevel": 1, "width": 512, "height": 768, "hash": null },
+          { "url": "https://image.civitai.com/example/tail_v2.jpeg", "type": "image", "nsfwLevel": 1, "width": 832, "height": 1216, "hash": "U00000" }
+        ],
+        "downloadUrl": "https://civitai.com/api/download/models/7002"
+      }
+    },
+    "GET /model-versions/7001": {
+      "status": 200,
+      "body": {
+        "id": 7001, "modelId": 7001, "name": "v1.0", "nsfwLevel": 1,
+        "createdAt": "2026-01-01T10:00:00.000Z", "publishedAt": "2026-01-01T12:00:00.000Z",
+        "status": "Published", "availability": "Public", "usageControl": "Download",
+        "baseModel": "Illustrious", "baseModelType": "Standard", "description": null,
+        "trainedWords": ["fennec tail"],
+        "model": { "name": "Fennec Tail", "type": "LORA", "nsfw": false, "poi": false },
+        "files": [
+          {
+            "id": 9001, "name": "fennec_tail_v1.safetensors", "type": "Model", "sizeKB": 1024.0, "primary": true,
+            "metadata": { "format": "SafeTensor", "size": "pruned", "fp": "fp16" },
+            "hashes": { "SHA256": "359A5A84DE48FE3345E318ABFB7D612200AC738806E2C2CA433A11D6D837FD43" },
+            "downloadUrl": "https://civitai.com/api/download/models/7001?fileId=9001"
+          }
+        ],
+        "images": [],
+        "downloadUrl": "https://civitai.com/api/download/models/7001"
+      }
+    },
+    "GET /model-versions/7003": {
+      "_note": "Early access. The download answers 403 without the right key (fake_server_scenarios.json, forbidden_403_early_access).",
+      "status": 200,
+      "body": {
+        "id": 7003, "modelId": 7001, "name": "v3.0 preview", "nsfwLevel": 1,
+        "createdAt": "2026-11-20T10:00:00.000Z", "publishedAt": "2026-11-20T12:00:00.000Z",
+        "status": "Published", "availability": "EarlyAccess", "usageControl": "Download",
+        "earlyAccessEndsAt": "2026-12-20T12:00:00.000Z",
+        "baseModel": "Illustrious", "trainedWords": [],
+        "model": { "name": "Fennec Tail", "type": "LORA", "nsfw": false, "poi": false },
+        "files": [
+          {
+            "id": 9005, "name": "fennec_tail_v3_preview.safetensors", "type": "Model", "sizeKB": 4.0, "primary": true,
+            "metadata": { "format": "SafeTensor", "size": null, "fp": null },
+            "hashes": { "SHA256": "62F328259F132F6CD1D301A06E90F14A9255BB29D4FB8D61EE9D7136EC970F28" },
+            "downloadUrl": "https://civitai.com/api/download/models/7003?fileId=9005"
+          }
+        ],
+        "images": [],
+        "downloadUrl": "https://civitai.com/api/download/models/7003"
+      }
+    },
+    "GET /model-versions/7005": {
+      "_note": "No provider hash; a base model for the skip-list test.",
+      "status": 200,
+      "body": {
+        "id": 7005, "modelId": 7004, "name": "v1", "availability": "Public", "usageControl": "Download",
+        "baseModel": "Pony", "trainedWords": ["score_9"],
+        "model": { "name": "Pony Ears: Deluxe/Edition?", "type": "LoCon", "nsfw": false, "poi": false },
+        "files": [
+          { "id": 9007, "name": "pony ears: deluxe.safetensors", "type": "Model", "sizeKB": 4.0, "primary": true, "metadata": {}, "hashes": {} }
+        ],
+        "images": [],
+        "downloadUrl": "https://civitai.com/api/download/models/7005"
+      }
+    },
+    "GET /model-versions/7600": {
+      "status": 200,
+      "body": {
+        "id": 7600, "modelId": 7500, "name": "Q4", "availability": "Public", "usageControl": "Download",
+        "baseModel": "Flux.1 D", "trainedWords": [],
+        "model": { "name": "Fennec Diffusion", "type": "Checkpoint", "nsfw": false, "poi": false },
+        "files": [
+          {
+            "id": 9600, "name": "fennec_diffusion_Q4.gguf", "type": "Diffusion Model", "sizeKB": 1024.0, "primary": true,
+            "metadata": { "format": "GGUF", "size": null, "fp": null },
+            "hashes": { "SHA256": "359A5A84DE48FE3345E318ABFB7D612200AC738806E2C2CA433A11D6D837FD43" }
+          }
+        ],
+        "images": [],
+        "downloadUrl": "https://civitai.com/api/download/models/7600"
+      }
+    },
+    "GET /model-versions/7800": {
+      "_note": "Only a training-data archive: no weight file (ends as failed / no_file).",
+      "status": 200,
+      "body": {
+        "id": 7800, "modelId": 7001, "name": "data only", "availability": "Public", "baseModel": "Illustrious",
+        "model": { "name": "Fennec Tail", "type": "LORA", "nsfw": false, "poi": false },
+        "files": [ { "id": 9800, "name": "dataset.zip", "type": "Training Data", "sizeKB": 4.0, "primary": true, "hashes": {} } ],
+        "images": []
+      }
+    },
+    "GET /model-versions/7701": {
+      "status": 200,
+      "body": {
+        "id": 7701, "modelId": 7700, "name": "v1", "availability": "Public", "baseModel": "SDXL 1.0",
+        "model": { "name": "Fennec VAE", "type": "VAE", "nsfw": false, "poi": false },
+        "files": [ { "id": 9701, "name": "fennec_vae.safetensors", "type": "Model", "sizeKB": 4.0, "primary": true, "hashes": { "SHA256": "62F328259F132F6CD1D301A06E90F14A9255BB29D4FB8D61EE9D7136EC970F28" } } ],
+        "images": []
+      }
+    },
+    "GET /models/7001": {
+      "status": 200,
+      "body": {
+        "id": 7001, "name": "Fennec Tail", "description": "<p>A LoRA for the mascot's big fluffy tail.</p>", "type": "LORA",
+        "nsfw": false, "nsfwLevel": 1, "availability": "Public", "mode": null,
+        "allowNoCredit": true, "allowCommercialUse": ["Image"], "allowDerivatives": true, "allowDifferentLicense": false,
+        "creator": { "username": "mascot_fan", "image": "https://image.civitai.com/example/avatar.jpeg" },
+        "tags": ["character", "anime", "fennec"],
+        "modelVersions": [
+          {
+            "id": 7003, "name": "v3.0 preview", "baseModel": "Illustrious", "createdAt": "2026-11-20T10:00:00.000Z", "publishedAt": "2026-11-20T12:00:00.000Z", "availability": "EarlyAccess",
+            "files": [ { "id": 9005, "name": "fennec_tail_v3_preview.safetensors", "type": "Model", "sizeKB": 4.0, "primary": true, "metadata": {}, "hashes": { "SHA256": "62F328259F132F6CD1D301A06E90F14A9255BB29D4FB8D61EE9D7136EC970F28" } } ],
+            "images": []
+          },
+          {
+            "id": 7002, "name": "v2.0", "baseModel": "Illustrious", "createdAt": "2026-03-01T10:00:00.000Z", "publishedAt": "2026-03-01T12:00:00.000Z", "availability": "Public",
+            "files": [
+              { "id": 9003, "name": "fennec_tail_v2.safetensors", "type": "Model", "sizeKB": 3072.1201171875, "primary": true, "metadata": { "format": "SafeTensor" }, "hashes": { "SHA256": "F375C3B921117FBA5F6DBA4ABC3FEE657247BB5C11EF3FD44AA7149F290C399B" } },
+              { "id": 9004, "name": "fennec_tail_v2_training_data.zip", "type": "Training Data", "sizeKB": 4.0, "primary": false, "metadata": {}, "hashes": {} }
+            ],
+            "images": [ { "url": "https://image.civitai.com/example/tail_clip.mp4", "type": "video", "nsfwLevel": 1 }, { "url": "https://image.civitai.com/example/tail_v2.jpeg", "type": "image", "nsfwLevel": 1 } ]
+          },
+          {
+            "id": 7001, "name": "v1.0", "baseModel": "Illustrious", "createdAt": "2026-01-01T10:00:00.000Z", "publishedAt": "2026-01-01T12:00:00.000Z", "availability": "Public",
+            "files": [ { "id": 9001, "name": "fennec_tail_v1.safetensors", "type": "Model", "sizeKB": 1024.0, "primary": true, "metadata": { "format": "SafeTensor", "size": "pruned", "fp": "fp16" }, "hashes": { "SHA256": "359A5A84DE48FE3345E318ABFB7D612200AC738806E2C2CA433A11D6D837FD43" } } ],
+            "images": []
+          }
+        ]
+      }
+    },
+    "GET /models/7004": {
+      "status": 200,
+      "body": {
+        "id": 7004, "name": "Pony Ears: Deluxe/Edition?", "type": "LoCon", "description": null,
+        "creator": { "username": "ear_smith", "image": null }, "tags": [],
+        "modelVersions": [ { "id": 7005, "name": "v1", "baseModel": "Pony", "files": [ { "id": 9007, "name": "pony ears: deluxe.safetensors", "type": "Model", "sizeKB": 4.0, "primary": true } ], "images": [] } ]
+      }
+    },
+    "GET /models/7500": {
+      "status": 200,
+      "body": {
+        "id": 7500, "name": "Fennec Diffusion", "type": "Checkpoint", "description": null,
+        "creator": { "username": "mascot_fan", "image": null }, "tags": ["base model"],
+        "modelVersions": [ { "id": 7600, "name": "Q4", "baseModel": "Flux.1 D", "files": [ { "id": 9600, "name": "fennec_diffusion_Q4.gguf", "type": "Diffusion Model", "sizeKB": 1024.0, "primary": true } ], "images": [] } ]
+      }
+    },
+    "GET /models/7700": {
+      "status": 200,
+      "body": {
+        "id": 7700, "name": "Fennec VAE", "type": "VAE", "description": null, "creator": { "username": "mascot_fan", "image": null }, "tags": [],
+        "modelVersions": [ { "id": 7701, "name": "v1", "baseModel": "SDXL 1.0", "files": [ { "id": 9701, "name": "fennec_vae.safetensors", "type": "Model", "sizeKB": 4.0, "primary": true } ], "images": [ { "url": "https://image.civitai.com/example/vae.jpeg", "type": "image", "nsfwLevel": 1 } ] } ]
+      }
+    },
+    "GET /model-versions/9999": { "status": 404, "body": { "error": "Model not found" } },
+    "GET /models/9999": { "status": 404, "body": { "error": "No model with id 9999" } }
+  },
+  "errors": {
+    "_note": "Answers a test can queue in front of a lookup or a download request.",
+    "rate_limited_429": { "status": 429, "headers": { "Retry-After": "17" }, "body": { "code": "TOO_MANY_REQUESTS", "error": "Too many requests", "rateLimit": { "retryAfterSeconds": 17, "retryAt": "2026-11-30T12:00:17.000Z" } } },
+    "unauthorized_401": { "status": 401, "body": { "error": "Unauthorized" } },
+    "forbidden_403": { "status": 403, "body": { "error": "Forbidden" } },
+    "server_error_503": { "status": 503, "body": { "error": "Service unavailable" } }
+  }
+}

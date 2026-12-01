@@ -1,0 +1,612 @@
+{
+  "_source": "Answer keys are the ones ui/src/api/endpoints.ts reads; the second priority-tags answer repeats ui/tests/priorityTags.test.ts.",
+  "_how": "Each case is GET /api/lm/<path> with `query`; the answer must equal {success: true, ...answer} (lists in this order). `settings` are posted before the case and reset after it.",
+  "base_models": [
+    {
+      "path": "loras/base-models",
+      "query": {},
+      "answer": {
+        "base_models": [
+          {
+            "name": "Illustrious",
+            "count": 4
+          },
+          {
+            "name": "Pony",
+            "count": 2
+          },
+          {
+            "name": "Anima",
+            "count": 1
+          }
+        ]
+      }
+    },
+    {
+      "path": "checkpoints/base-models",
+      "query": {},
+      "answer": {
+        "base_models": [
+          {
+            "name": "Anima",
+            "count": 1
+          },
+          {
+            "name": "Illustrious",
+            "count": 1
+          },
+          {
+            "name": "Pony",
+            "count": 1
+          }
+        ]
+      }
+    },
+    {
+      "path": "embeddings/base-models",
+      "query": {},
+      "answer": {
+        "base_models": [
+          {
+            "name": "Illustrious",
+            "count": 1
+          }
+        ]
+      }
+    },
+    {
+      "path": "other/base-models",
+      "query": {},
+      "answer": {
+        "base_models": [
+          {
+            "name": "Other",
+            "count": 1
+          },
+          {
+            "name": "SDXL 1.0",
+            "count": 1
+          }
+        ]
+      }
+    },
+    {
+      "path": "loras/base-models",
+      "query": {
+        "limit": 100
+      },
+      "answer": {
+        "base_models": [
+          {
+            "name": "Illustrious",
+            "count": 4
+          },
+          {
+            "name": "Pony",
+            "count": 2
+          },
+          {
+            "name": "Anima",
+            "count": 1
+          }
+        ]
+      },
+      "_note": "the request of ui/src/pages/LibraryPage.vue"
+    },
+    {
+      "path": "loras/base-models",
+      "query": {
+        "limit": 2
+      },
+      "answer": {
+        "base_models": [
+          {
+            "name": "Illustrious",
+            "count": 4
+          },
+          {
+            "name": "Pony",
+            "count": 2
+          }
+        ]
+      }
+    },
+    {
+      "path": "loras/base-models",
+      "query": {
+        "limit": 0
+      },
+      "answer": {
+        "base_models": [
+          {
+            "name": "Illustrious",
+            "count": 4
+          }
+        ]
+      },
+      "_note": "limit is clamped to 1..500"
+    },
+    {
+      "path": "loras/base-models",
+      "query": {
+        "base_model": "Pony",
+        "folder": "chars",
+        "search": "x"
+      },
+      "answer": {
+        "base_models": [
+          {
+            "name": "Illustrious",
+            "count": 4
+          },
+          {
+            "name": "Pony",
+            "count": 2
+          },
+          {
+            "name": "Anima",
+            "count": 1
+          }
+        ]
+      },
+      "_note": "list filters are ignored: the counts are of the whole library"
+    },
+    {
+      "path": "loras/base-models",
+      "query": {},
+      "settings": {
+        "show_only_sfw": true
+      },
+      "answer": {
+        "base_models": [
+          {
+            "name": "Illustrious",
+            "count": 3
+          },
+          {
+            "name": "Pony",
+            "count": 2
+          },
+          {
+            "name": "Anima",
+            "count": 1
+          }
+        ]
+      }
+    }
+  ],
+  "top_tags": [
+    {
+      "path": "loras/top-tags",
+      "query": {},
+      "answer": {
+        "tags": [
+          {
+            "tag": "character",
+            "count": 4
+          },
+          {
+            "tag": "anime",
+            "count": 3
+          },
+          {
+            "tag": "style",
+            "count": 3
+          }
+        ]
+      }
+    },
+    {
+      "path": "checkpoints/top-tags",
+      "query": {},
+      "answer": {
+        "tags": [
+          {
+            "tag": "base model",
+            "count": 3
+          },
+          {
+            "tag": "anime",
+            "count": 1
+          }
+        ]
+      }
+    },
+    {
+      "path": "embeddings/top-tags",
+      "query": {},
+      "answer": {
+        "tags": [
+          {
+            "tag": "negative",
+            "count": 1
+          }
+        ]
+      }
+    },
+    {
+      "path": "other/top-tags",
+      "query": {},
+      "answer": {
+        "tags": [
+          {
+            "tag": "anime",
+            "count": 1
+          },
+          {
+            "tag": "general upscaler",
+            "count": 1
+          }
+        ]
+      }
+    },
+    {
+      "path": "loras/top-tags",
+      "query": {
+        "limit": 40
+      },
+      "answer": {
+        "tags": [
+          {
+            "tag": "character",
+            "count": 4
+          },
+          {
+            "tag": "anime",
+            "count": 3
+          },
+          {
+            "tag": "style",
+            "count": 3
+          }
+        ]
+      },
+      "_note": "the request of ui/src/pages/LibraryPage.vue"
+    },
+    {
+      "path": "loras/top-tags",
+      "query": {
+        "limit": 1
+      },
+      "answer": {
+        "tags": [
+          {
+            "tag": "character",
+            "count": 4
+          }
+        ]
+      }
+    },
+    {
+      "path": "loras/top-tags",
+      "query": {
+        "tag_include": "style"
+      },
+      "answer": {
+        "tags": [
+          {
+            "tag": "character",
+            "count": 4
+          },
+          {
+            "tag": "anime",
+            "count": 3
+          },
+          {
+            "tag": "style",
+            "count": 3
+          }
+        ]
+      },
+      "_note": "list filters are ignored"
+    }
+  ],
+  "model_types": [
+    {
+      "path": "loras/model-types",
+      "query": {},
+      "answer": {
+        "model_types": [
+          {
+            "type": "lora",
+            "count": 6
+          },
+          {
+            "type": "dora",
+            "count": 1
+          },
+          {
+            "type": "locon",
+            "count": 1
+          }
+        ]
+      }
+    },
+    {
+      "path": "checkpoints/model-types",
+      "query": {},
+      "answer": {
+        "model_types": [
+          {
+            "type": "checkpoint",
+            "count": 2
+          },
+          {
+            "type": "diffusion_model",
+            "count": 1
+          }
+        ]
+      }
+    },
+    {
+      "path": "embeddings/model-types",
+      "query": {},
+      "answer": {
+        "model_types": [
+          {
+            "type": "embedding",
+            "count": 2
+          }
+        ]
+      }
+    },
+    {
+      "path": "other/model-types",
+      "query": {},
+      "answer": {
+        "model_types": [
+          {
+            "type": "upscaler",
+            "count": 1
+          },
+          {
+            "type": "vae",
+            "count": 1
+          }
+        ]
+      }
+    },
+    {
+      "path": "loras/model-types",
+      "query": {
+        "limit": 1
+      },
+      "answer": {
+        "model_types": [
+          {
+            "type": "lora",
+            "count": 6
+          }
+        ]
+      }
+    }
+  ],
+  "search_tags": [
+    {
+      "path": "loras/search-tags",
+      "query": {
+        "q": "an",
+        "limit": 8
+      },
+      "answer": {
+        "tags": [
+          {
+            "tag": "anime",
+            "count": 3
+          }
+        ]
+      }
+    },
+    {
+      "path": "loras/search-tags",
+      "query": {
+        "q": "ST"
+      },
+      "answer": {
+        "tags": [
+          {
+            "tag": "style",
+            "count": 3
+          }
+        ]
+      },
+      "_note": "case-insensitive substring"
+    },
+    {
+      "path": "loras/search-tags",
+      "query": {
+        "q": "a",
+        "limit": 1
+      },
+      "answer": {
+        "tags": [
+          {
+            "tag": "character",
+            "count": 4
+          }
+        ]
+      }
+    },
+    {
+      "path": "loras/search-tags",
+      "query": {
+        "q": "secret"
+      },
+      "answer": {
+        "tags": []
+      },
+      "_note": "a tag only excluded models have: no hit"
+    },
+    {
+      "path": "loras/search-tags",
+      "query": {
+        "q": ""
+      },
+      "answer": {
+        "tags": [
+          {
+            "tag": "character",
+            "count": 4
+          },
+          {
+            "tag": "anime",
+            "count": 3
+          },
+          {
+            "tag": "style",
+            "count": 3
+          }
+        ]
+      },
+      "_note": "empty q = the top tags"
+    },
+    {
+      "path": "loras/search-tags",
+      "query": {},
+      "answer": {
+        "tags": [
+          {
+            "tag": "character",
+            "count": 4
+          },
+          {
+            "tag": "anime",
+            "count": 3
+          },
+          {
+            "tag": "style",
+            "count": 3
+          }
+        ]
+      }
+    },
+    {
+      "path": "other/search-tags",
+      "query": {
+        "q": "Upscal"
+      },
+      "answer": {
+        "tags": [
+          {
+            "tag": "general upscaler",
+            "count": 1
+          }
+        ]
+      },
+      "_note": "tags are reported in lower case"
+    },
+    {
+      "path": "embeddings/search-tags",
+      "query": {
+        "q": "anim",
+        "limit": 8
+      },
+      "answer": {
+        "tags": []
+      },
+      "_note": "the URL of ui/tests/search.test.ts"
+    }
+  ],
+  "limit_errors": [
+    {
+      "path": "loras/base-models",
+      "query": {
+        "limit": "many"
+      },
+      "status": 400,
+      "code": "invalid_parameter"
+    },
+    {
+      "path": "loras/top-tags",
+      "query": {
+        "limit": "1.5"
+      },
+      "status": 400,
+      "code": "invalid_parameter"
+    },
+    {
+      "path": "loras/model-types",
+      "query": {
+        "limit": "x"
+      },
+      "status": 400,
+      "code": "invalid_parameter"
+    },
+    {
+      "path": "loras/search-tags",
+      "query": {
+        "q": "a",
+        "limit": "x"
+      },
+      "status": 400,
+      "code": "invalid_parameter"
+    }
+  ],
+  "priority_tags": [
+    {
+      "path": "priority-tags",
+      "query": {},
+      "answer": {
+        "tags": {
+          "lora": [],
+          "checkpoint": [],
+          "embedding": []
+        }
+      },
+      "_note": "default settings"
+    },
+    {
+      "path": "priority-tags",
+      "query": {},
+      "settings": {
+        "priority_tags": {
+          "lora": "character, Style(art style|painting)\nconcept",
+          "checkpoint": "realistic",
+          "embedding": ""
+        }
+      },
+      "answer": {
+        "tags": {
+          "lora": [
+            "character",
+            "Style",
+            "concept"
+          ],
+          "checkpoint": [
+            "realistic"
+          ],
+          "embedding": []
+        }
+      },
+      "_note": "the answer ui/tests/priorityTags.test.ts mocks; aliases are left out, spelling and order are kept"
+    },
+    {
+      "path": "priority-tags",
+      "query": {},
+      "settings": {
+        "priority_tags": {
+          "lora": " a ,, A(x)\n\n b( y | | z ) , (only alias), c(open, d)e, f()",
+          "checkpoint": "",
+          "embedding": "x\ny"
+        }
+      },
+      "answer": {
+        "tags": {
+          "lora": [
+            "a",
+            "b",
+            "c",
+            "d",
+            "f"
+          ],
+          "checkpoint": [],
+          "embedding": [
+            "x",
+            "y"
+          ]
+        }
+      },
+      "_note": "tolerant reading: `A(x)` repeats `a`; `(only alias)` has no name; `c(open` and `d)e` are two entries because the comma splits first"
+    }
+  ]
+}

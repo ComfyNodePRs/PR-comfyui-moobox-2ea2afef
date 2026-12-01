@@ -1,0 +1,49 @@
+# MooBox LM web app (`ui/`)
+
+The single-page app of MooBox LM: Vue 3, Vite, TypeScript and Tailwind CSS v4. The manager serves the committed `ui/dist` at
+`/lm-ui/` (`manager/http/routes.py`); the build uses a relative base and the manager injects a relative `<base href>`, so the same files
+work behind a reverse-proxy prefix and when the pack folder has another name. The app only talks to the manager's `/api/lm/...` routes.
+
+Open it at `http://<comfyui-host>:<port>/lm-ui/`, from the MooBox LM button in the ComfyUI top bar, or from the node links.
+An unbuilt `ui/dist` answers with a page that says how to build it.
+
+## Layout
+
+| Folder | Contents |
+| --- | --- |
+| `src/api/` | Request functions per area (`endpoints.ts`, `recipes.ts`, `directories.ts`, `maintenance.ts`) and the shared types and HTTP error handling. |
+| `src/pages/`, `src/router.ts` | The pages (libraries, recipes, downloads, updates, statistics, assistant, diagnostics, settings, search) and their routes. |
+| `src/components/` | Cards, rows, the model drawer, dialogs, menus and settings panels. |
+| `src/composables/`, `src/utils/` | State and pure helpers (filters, selection, sends, downloads, settings form, paths). |
+| `src/config/` | Library configuration (what each library offers), navigation, settings schema and tabs, credits. |
+| `src/i18n/` | The texts. |
+| `src/themes/`, `src/styles/`, `src/assets/fonts/` | Design tokens, themes and the bundled Geist fonts (SIL OFL, see `../THIRD_PARTY.md`). |
+| `tests/` | Vitest tests (jsdom). |
+| `scripts/` | `vue-tsc.cjs` (type check) and `source-hash.cjs` (fingerprint of the sources, kept in `dist/source-hash.txt`). |
+
+## Commands
+
+```bash
+bun install
+bun run dev        # Vite on :5174; proxies /api to LM_BACKEND (default http://127.0.0.1:8188)
+bun run typecheck
+bun run test
+bun run build      # type check, build, write dist/source-hash.txt
+bun scripts/source-hash.cjs check   # fails when the sources changed since the committed dist was built
+```
+
+Commit the rebuilt `ui/dist` with every change in `src/`. When several branches change `src/` at the same time, leave `ui/dist` out of them and rebuild it once after merging. Without a ComfyUI, start the manager alone:
+`python -m manager.devserver --port 8189 --user-dir <scratch folder> --models-dir <models folder>` from the pack folder, and point
+`LM_BACKEND` at it.
+
+## Rules
+
+- The app offers only what the manager serves. `tests/about.test.ts` fails when a path of a feature that was cut (the app update check)
+  appears in `src/`.
+- Library behaviour lives in `src/config/libraries.ts`; the generic library page reads it.
+- AI: "Enrich metadata (AI)" (card, drawer and selection menus, `AgentDialog.vue`, `composables/useAgent.ts`) starts
+  `POST agent/execute/enrich_hf_metadata` and polls `GET agent/status` every 1.5 s into an activity job whose Cancel posts
+  `agent/cancel`. The Assistant page (`pages/AssistantPage.vue`, `composables/useAssistant.ts`) reads the event stream of
+  `POST agent/chat` and `agent/chat/confirm` with `fetch` (`utils/sse.ts`); a change the assistant proposes runs only after
+  Approve on its confirm card, which shows the server's text only. Model text is always rendered as plain text.
+- Every request goes through `src/api/http.ts`, which sends the `X-LM-Client` header the manager's cross-site check expects.

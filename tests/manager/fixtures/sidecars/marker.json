@@ -1,0 +1,17 @@
+{
+  "_source": "The marker file <central>/moobox-sidecars.json. All sample data is invented; no value comes from a real library.",
+  "marker": {
+    "version": 1,
+    "app": "moobox-lm",
+    "roots": {
+      "loras/loras-ca01f48a": {
+        "library": "loras",
+        "path": "D:/models/loras"
+      },
+      "checkpoints/checkpoints-51a5da03": {
+        "library": "checkpoints",
+        "path": "D:/models/checkpoints"
+      }
+    }
+  }
+}

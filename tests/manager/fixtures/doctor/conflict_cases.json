@@ -1,0 +1,214 @@
+{
+  "_source": "Trees before and after POST doctor/resolve-filename-conflicts. All sample data is invented; no value comes from a real library.",
+  "_how": "Paths are relative to the loras root {L} unless they start with another root ({C} checkpoints, {E} embeddings) or the entry has `library: other` (root {O}, which `after` names). `sha256` is the completed hash stored for the model; null = none stored (the run hashes the file first; `content` gives the bytes to write so the test can compute it).",
+  "cases": [
+    {
+      "name": "two folders",
+      "before": {
+        "a/style.safetensors": {
+          "sha256": "1111111111111111111111111111111111111111111111111111111111111111"
+        },
+        "a/style.metadata.json": {
+          "file_name": "style"
+        },
+        "b/style.safetensors": {
+          "sha256": "9f2cabababababababababababababababababababababababababababababab"
+        },
+        "b/style.metadata.json": {
+          "file_name": "style",
+          "notes": "keep me"
+        },
+        "b/style.jpeg": "<image>",
+        "b/style.civitai.info": "<foreign>"
+      },
+      "after": [
+        "a/style.safetensors",
+        "a/style.metadata.json",
+        "b/style-9f2c.safetensors",
+        "b/style-9f2c.metadata.json",
+        "b/style-9f2c.jpeg",
+        "b/style.civitai.info"
+      ],
+      "sidecar_after": {
+        "b/style-9f2c.metadata.json": {
+          "file_name": "style-9f2c",
+          "notes": "keep me",
+          "original_file_name": "style"
+        }
+      },
+      "answer": {
+        "count": 1,
+        "skipped": []
+      },
+      "oplog": {
+        "op": "rename",
+        "summary": {
+          "total": 2,
+          "ok": 1,
+          "failed": 0,
+          "skipped": 1
+        }
+      }
+    },
+    {
+      "name": "case-only difference counts as the same stem",
+      "before": {
+        "a/Style.safetensors": {
+          "sha256": "2222222222222222222222222222222222222222222222222222222222222222"
+        },
+        "b/style.safetensors": {
+          "sha256": "9f2cabababababababababababababababababababababababababababababab"
+        }
+      },
+      "after": [
+        "a/Style.safetensors",
+        "b/style-9f2c.safetensors"
+      ]
+    },
+    {
+      "name": "the 4-character suffix is taken",
+      "before": {
+        "a/style.safetensors": {
+          "sha256": "1111111111111111111111111111111111111111111111111111111111111111"
+        },
+        "b/style.safetensors": {
+          "sha256": "9f2c7ccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc"
+        },
+        "b/style-9f2c.safetensors": {
+          "sha256": "3333333333333333333333333333333333333333333333333333333333333333"
+        }
+      },
+      "after": [
+        "a/style.safetensors",
+        "b/style-9f2c7.safetensors",
+        "b/style-9f2c.safetensors"
+      ]
+    },
+    {
+      "name": "a member without a hash is hashed first",
+      "before": {
+        "a/style.safetensors": {
+          "sha256": "1111111111111111111111111111111111111111111111111111111111111111"
+        },
+        "b/style.safetensors": {
+          "sha256": null,
+          "content": "moobox-test-bytes"
+        }
+      },
+      "after_rule": "b/style-<first 4 hex of sha256('moobox-test-bytes')>.safetensors; the hash is stored in the sidecar and the hashes table"
+    },
+    {
+      "name": "three members: the first by root order and folder keeps its name",
+      "before": {
+        "z/style.safetensors": {
+          "sha256": "aaaa000000000000000000000000000000000000000000000000000000000000"
+        },
+        "a/style.safetensors": {
+          "sha256": "bbbb000000000000000000000000000000000000000000000000000000000000"
+        },
+        "m/style.safetensors": {
+          "sha256": "cccc000000000000000000000000000000000000000000000000000000000000"
+        }
+      },
+      "after": [
+        "a/style.safetensors",
+        "m/style-cccc.safetensors",
+        "z/style-aaaa.safetensors"
+      ],
+      "answer": {
+        "count": 2
+      }
+    },
+    {
+      "name": "a failing member does not stop the run",
+      "before": {
+        "a/style.safetensors": {
+          "sha256": "1111111111111111111111111111111111111111111111111111111111111111"
+        },
+        "b/style.safetensors": {
+          "sha256": "9f2cabababababababababababababababababababababababababababababab",
+          "locked": true
+        },
+        "c/style.safetensors": {
+          "sha256": "dddd000000000000000000000000000000000000000000000000000000000000"
+        }
+      },
+      "after": [
+        "a/style.safetensors",
+        "b/style.safetensors",
+        "c/style-dddd.safetensors"
+      ],
+      "answer": {
+        "count": 1,
+        "skipped": [
+          {
+            "path": "{L}/b/style.safetensors",
+            "reason": "permission_denied"
+          }
+        ]
+      }
+    },
+    {
+      "name": "same stem in another library is no conflict",
+      "before": {
+        "a/style.safetensors": {
+          "sha256": "1111111111111111111111111111111111111111111111111111111111111111"
+        },
+        "{C}/style.safetensors": {
+          "sha256": "4444444444444444444444444444444444444444444444444444444444444444"
+        }
+      },
+      "after": [
+        "a/style.safetensors",
+        "{C}/style.safetensors"
+      ],
+      "answer": {
+        "count": 0
+      }
+    },
+    {
+      "name": "only LoRA duplicates are renamed",
+      "before": {
+        "a/style.safetensors": {
+          "sha256": "1111111111111111111111111111111111111111111111111111111111111111"
+        },
+        "b/style.safetensors": {
+          "sha256": "9f2cabababababababababababababababababababababababababababababab"
+        },
+        "{C}/a/base.safetensors": {
+          "sha256": "7777000000000000000000000000000000000000000000000000000000000000"
+        },
+        "{C}/b/base.safetensors": {
+          "sha256": "8888000000000000000000000000000000000000000000000000000000000000"
+        },
+        "{E}/a/word.safetensors": {
+          "sha256": "aaaa111111111111111111111111111111111111111111111111111111111111"
+        },
+        "{E}/b/word.safetensors": {
+          "sha256": "bbbb111111111111111111111111111111111111111111111111111111111111"
+        },
+        "a/up.pth": {
+          "library": "other",
+          "sha256": "5555555555555555555555555555555555555555555555555555555555555555"
+        },
+        "b/up.safetensors": {
+          "library": "other",
+          "sha256": "6666000000000000000000000000000000000000000000000000000000000000"
+        }
+      },
+      "after": [
+        "a/style.safetensors",
+        "b/style-9f2c.safetensors",
+        "{C}/a/base.safetensors",
+        "{C}/b/base.safetensors",
+        "{E}/a/word.safetensors",
+        "{E}/b/word.safetensors",
+        "{O}/a/up.pth",
+        "{O}/b/up.safetensors"
+      ],
+      "answer": {
+        "count": 1
+      }
+    }
+  ]
+}

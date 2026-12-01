@@ -1,0 +1,83 @@
+{
+  "required": {
+    "models": [
+      "id",
+      "name",
+      "type",
+      "username",
+      "data"
+    ],
+    "model_versions": [
+      "id",
+      "model_id",
+      "name",
+      "base_model",
+      "position",
+      "published_at",
+      "data"
+    ],
+    "model_files": [
+      "model_id",
+      "version_id",
+      "sha256",
+      "type",
+      "data"
+    ]
+  },
+  "usable_check_cases": [
+    {
+      "name": "exact tables",
+      "tables": "required",
+      "isAvailable": true,
+      "problem": null
+    },
+    {
+      "name": "extra table and extra columns",
+      "tables": "required plus table `images` and column models.nsfw",
+      "isAvailable": true
+    },
+    {
+      "name": "model_files missing",
+      "tables": "required without model_files",
+      "isAvailable": false,
+      "problem": "The archive has no table model_files."
+    },
+    {
+      "name": "a column missing",
+      "tables": "required without model_versions.data",
+      "isAvailable": false,
+      "problem": "The archive table model_versions has no column data."
+    },
+    {
+      "name": "not SQLite",
+      "file": "text bytes",
+      "isAvailable": false,
+      "problem": "The file is not an SQLite database."
+    },
+    {
+      "name": "empty file",
+      "file": "0 bytes",
+      "isAvailable": false
+    },
+    {
+      "name": "no index on model_files.sha256",
+      "tables": "required, no index",
+      "isAvailable": true,
+      "hash_lookups": "answered not found without a query",
+      "doctor": {
+        "id": "metadata_archive",
+        "status": "warning"
+      }
+    }
+  ],
+  "open_rules": {
+    "uri": "file:<path>?mode=ro",
+    "pragma": "query_only = ON",
+    "never_created": [
+      "civitai.sqlite-wal",
+      "civitai.sqlite-shm",
+      "civitai.sqlite-journal"
+    ],
+    "query_timeout_seconds": 5
+  }
+}

@@ -1,0 +1,514 @@
+{
+  "_source": "Trees before and after POST sidecars/migrate. {L} is the loras root, {M} the central folder, {K} = loras/<root key of {L}>. File values: an object is a sidecar's JSON, a string stands for file bytes, `mtime` orders two files. All sample data is invented; no value comes from a real library.",
+  "cases": [
+    {
+      "name": "to_centralized, plain move",
+      "mode": "centralized",
+      "request": {
+        "direction": "to_centralized",
+        "force": true
+      },
+      "before": {
+        "{L}/a.safetensors": "<model>",
+        "{L}/a.metadata.json": {
+          "notes": "n"
+        },
+        "{L}/a.jpeg": "<img>",
+        "{L}/a.civitai.info": "<foreign>",
+        "{L}/sub/b.safetensors": "<model>",
+        "{L}/sub/b.metadata.json": {},
+        "{L}/sub/b.PREVIEW.PNG": "<img>",
+        "{L}/c.safetensors": "<model>"
+      },
+      "after": [
+        "{L}/a.safetensors",
+        "{L}/a.civitai.info",
+        "{L}/sub/b.safetensors",
+        "{L}/c.safetensors",
+        "{M}/moobox-sidecars.json",
+        "{M}/{K}/a.metadata.json",
+        "{M}/{K}/a.jpeg",
+        "{M}/{K}/sub/b.metadata.json",
+        "{M}/{K}/sub/b.PREVIEW.PNG"
+      ],
+      "status": 200,
+      "result": {
+        "success": true,
+        "dry_run": false,
+        "direction": "to_centralized",
+        "models_total": 3,
+        "models_moved": 2,
+        "moved": 4,
+        "skipped": 0,
+        "conflicts": 0,
+        "errors": [],
+        "error_count": 0,
+        "sidecar_root": "{M}"
+      },
+      "sidecar_after": {
+        "{M}/{K}/a.metadata.json": {
+          "notes": "n",
+          "file_path": "{L}/a.safetensors",
+          "preview_url": "{M}/{K}/a.jpeg"
+        }
+      },
+      "list_after": {
+        "{L}/a.safetensors": {
+          "preview_path": "{M}/{K}/a.jpeg"
+        }
+      },
+      "oplog": {
+        "op": "sidecar_migration"
+      }
+    },
+    {
+      "name": "the same request as a dry run",
+      "mode": "centralized",
+      "request": {
+        "direction": "to_centralized",
+        "force": true,
+        "dry_run": true
+      },
+      "before": "as the case above",
+      "after": "identical to before (tree, manager.db, settings.json)",
+      "status": 200,
+      "result": {
+        "success": true,
+        "dry_run": true,
+        "models_total": 3,
+        "moved": 4,
+        "conflicts": 0,
+        "skipped": 0
+      },
+      "oplog": null,
+      "progress_after": "the idle object"
+    },
+    {
+      "name": "conflict: the later sidecar is the base and missing keys are merged",
+      "mode": "centralized",
+      "request": {
+        "direction": "to_centralized"
+      },
+      "before": {
+        "{L}/a.safetensors": "<model>",
+        "{L}/a.metadata.json": {
+          "mtime": 200,
+          "json": {
+            "notes": "new",
+            "civitai": {
+              "id": 7
+            }
+          }
+        },
+        "{M}/{K}/a.metadata.json": {
+          "mtime": 100,
+          "json": {
+            "notes": "old",
+            "tags": [
+              "x"
+            ],
+            "civitai": {
+              "id": 6,
+              "modelId": 3
+            }
+          }
+        }
+      },
+      "after": [
+        "{L}/a.safetensors",
+        "{M}/{K}/a.metadata.json",
+        "{M}/moobox-sidecars.json"
+      ],
+      "sidecar_after": {
+        "{M}/{K}/a.metadata.json": {
+          "notes": "new",
+          "tags": [
+            "x"
+          ],
+          "civitai": {
+            "id": 7,
+            "modelId": 3
+          }
+        }
+      },
+      "result": {
+        "moved": 1,
+        "conflicts": 1,
+        "models_moved": 1,
+        "error_count": 0
+      }
+    },
+    {
+      "name": "conflict: an unreadable file loses and is kept under another name",
+      "mode": "centralized",
+      "request": {
+        "direction": "to_centralized"
+      },
+      "before": {
+        "{L}/a.safetensors": "<model>",
+        "{L}/a.metadata.json": "not json",
+        "{M}/{K}/a.metadata.json": {
+          "notes": "ok"
+        }
+      },
+      "after": [
+        "{L}/a.safetensors",
+        "{L}/a.metadata.json.unreadable",
+        "{M}/{K}/a.metadata.json",
+        "{M}/moobox-sidecars.json"
+      ],
+      "sidecar_after": {
+        "{M}/{K}/a.metadata.json": {
+          "notes": "ok"
+        }
+      }
+    },
+    {
+      "name": "conflict: both unreadable is an error for the model",
+      "mode": "centralized",
+      "request": {
+        "direction": "to_centralized"
+      },
+      "before": {
+        "{L}/a.safetensors": "<model>",
+        "{L}/a.metadata.json": "not json",
+        "{M}/{K}/a.metadata.json": "also not json"
+      },
+      "after": "identical to before",
+      "status": 400,
+      "result": {
+        "success": false,
+        "error_count": 1,
+        "errors": [
+          {
+            "model": "a.safetensors"
+          }
+        ]
+      },
+      "body_has_no_key": "error"
+    },
+    {
+      "name": "conflict of previews: the later file stays",
+      "mode": "centralized",
+      "request": {
+        "direction": "to_centralized"
+      },
+      "before": {
+        "{L}/a.safetensors": "<model>",
+        "{L}/a.jpeg": {
+          "mtime": 100,
+          "bytes": "old"
+        },
+        "{M}/{K}/a.jpeg": {
+          "mtime": 200,
+          "bytes": "new"
+        }
+      },
+      "after": [
+        "{L}/a.safetensors",
+        "{M}/{K}/a.jpeg",
+        "{M}/moobox-sidecars.json"
+      ],
+      "bytes_after": {
+        "{M}/{K}/a.jpeg": "new"
+      },
+      "result": {
+        "conflicts": 1
+      }
+    },
+    {
+      "name": "a cached model whose file is gone is skipped",
+      "mode": "centralized",
+      "request": {
+        "direction": "to_centralized"
+      },
+      "before": {
+        "{L}/a.metadata.json": {},
+        "cache_row_without_file": "{L}/a.safetensors"
+      },
+      "after": [
+        "{L}/a.metadata.json"
+      ],
+      "result": {
+        "skipped": 1,
+        "moved": 0,
+        "models_total": 1
+      }
+    },
+    {
+      "name": "one model fails, the others move; HTTP 400 with the full result",
+      "mode": "centralized",
+      "request": {
+        "direction": "to_centralized"
+      },
+      "before": {
+        "{L}/a.safetensors": "<model>",
+        "{L}/a.metadata.json": {
+          "locked": true
+        },
+        "{L}/b.safetensors": "<model>",
+        "{L}/b.metadata.json": {}
+      },
+      "after": [
+        "{L}/a.safetensors",
+        "{L}/a.metadata.json",
+        "{L}/b.safetensors",
+        "{M}/{K}/b.metadata.json",
+        "{M}/moobox-sidecars.json"
+      ],
+      "status": 400,
+      "result": {
+        "success": false,
+        "moved": 1,
+        "error_count": 1,
+        "errors": [
+          {
+            "model": "a.safetensors"
+          }
+        ]
+      },
+      "body_has_no_key": "error",
+      "then": {
+        "request": {
+          "direction": "to_centralized"
+        },
+        "after_unlocking": true,
+        "status": 200,
+        "result": {
+          "moved": 1,
+          "error_count": 0
+        }
+      }
+    },
+    {
+      "name": "to_alongside",
+      "mode": "alongside",
+      "request": {
+        "direction": "to_alongside",
+        "force": true
+      },
+      "before": {
+        "{L}/sub/a.safetensors": "<model>",
+        "{M}/moobox-sidecars.json": "<marker>",
+        "{M}/{K}/sub/a.metadata.json": {},
+        "{M}/{K}/sub/a.webp": "<img>",
+        "{M}/{K}/sub/orphan.metadata.json": {}
+      },
+      "after": [
+        "{L}/sub/a.safetensors",
+        "{L}/sub/a.metadata.json",
+        "{L}/sub/a.webp",
+        "{M}/moobox-sidecars.json",
+        "{M}/{K}/sub/orphan.metadata.json"
+      ],
+      "status": 400,
+      "result": {
+        "success": false,
+        "direction": "to_alongside",
+        "moved": 2,
+        "models_moved": 1,
+        "error_count": 1,
+        "errors": [
+          {
+            "model": "{K}/sub/orphan.metadata.json"
+          }
+        ]
+      }
+    },
+    {
+      "name": "to_alongside removes emptied mirror folders",
+      "mode": "alongside",
+      "request": {
+        "direction": "to_alongside"
+      },
+      "before": {
+        "{L}/x/y/a.safetensors": "<model>",
+        "{M}/moobox-sidecars.json": "<marker>",
+        "{M}/{K}/x/y/a.metadata.json": {}
+      },
+      "after": [
+        "{L}/x/y/a.safetensors",
+        "{L}/x/y/a.metadata.json",
+        "{M}/moobox-sidecars.json",
+        "{M}/{K}/ (empty folder kept)"
+      ]
+    },
+    {
+      "name": "relocate_root on one volume renames the folders",
+      "mode": "centralized",
+      "central": "{N}",
+      "request": {
+        "direction": "relocate_root",
+        "force": true,
+        "old_root": "{M}"
+      },
+      "before": {
+        "{L}/a.safetensors": "<model>",
+        "{M}/moobox-sidecars.json": "<marker listing {K}>",
+        "{M}/{K}/a.metadata.json": {},
+        "{M}/{K}/a.jpeg": "<img>",
+        "{M}/notes.txt": "foreign"
+      },
+      "after": [
+        "{L}/a.safetensors",
+        "{N}/moobox-sidecars.json",
+        "{N}/{K}/a.metadata.json",
+        "{N}/{K}/a.jpeg",
+        "{M}/notes.txt"
+      ],
+      "result": {
+        "direction": "relocate_root",
+        "models_total": 2,
+        "models_moved": 2,
+        "moved": 2,
+        "sidecar_root": "{N}"
+      }
+    },
+    {
+      "name": "relocate_root without old_root",
+      "mode": "centralized",
+      "request": {
+        "direction": "relocate_root"
+      },
+      "status": 400,
+      "body": {
+        "success": false,
+        "code": "old_root_required",
+        "error": "old_root is required"
+      }
+    },
+    {
+      "name": "relocate_root from a folder without a marker",
+      "mode": "centralized",
+      "request": {
+        "direction": "relocate_root",
+        "old_root": "{H}/Documents"
+      },
+      "status": 400,
+      "body": {
+        "success": false,
+        "code": "invalid_parameter"
+      },
+      "after": "identical to before"
+    },
+    {
+      "name": "relocate_root from a library root",
+      "mode": "centralized",
+      "request": {
+        "direction": "relocate_root",
+        "old_root": "{L}"
+      },
+      "status": 400,
+      "body": {
+        "code": "invalid_parameter"
+      }
+    },
+    {
+      "name": "direction against the saved mode",
+      "mode": "alongside",
+      "request": {
+        "direction": "to_centralized"
+      },
+      "status": 400,
+      "body": {
+        "success": false,
+        "code": "mode_mismatch"
+      }
+    },
+    {
+      "name": "unknown direction",
+      "mode": "alongside",
+      "request": {
+        "direction": "sideways"
+      },
+      "status": 400,
+      "body": {
+        "code": "invalid_parameter"
+      }
+    },
+    {
+      "name": "a second run while one is held",
+      "mode": "centralized",
+      "setup": "a real run is held by the test",
+      "request": {
+        "direction": "to_centralized"
+      },
+      "status": 409,
+      "body": {
+        "code": "busy"
+      }
+    },
+    {
+      "name": "nothing to move",
+      "mode": "centralized",
+      "request": {
+        "direction": "to_centralized",
+        "dry_run": true
+      },
+      "before": {
+        "{L}/a.safetensors": "<model>"
+      },
+      "status": 200,
+      "result": {
+        "moved": 0,
+        "conflicts": 0,
+        "models_total": 1
+      }
+    }
+  ],
+  "fallback_read": [
+    {
+      "name": "centralized mode reads a sidecar that is still next to the model",
+      "mode": "centralized",
+      "tree": {
+        "{L}/a.safetensors": "<model>",
+        "{L}/a.metadata.json": {
+          "model_name": "Alpha"
+        },
+        "{L}/a.jpeg": "<img>"
+      },
+      "list": {
+        "{L}/a.safetensors": {
+          "model_name": "Alpha",
+          "preview_path": "{L}/a.jpeg"
+        }
+      }
+    },
+    {
+      "name": "its first edit writes the mirror and leaves the old file",
+      "after": "the case above",
+      "request": {
+        "method": "POST",
+        "url": "loras/save-metadata",
+        "body": {
+          "file_path": "{L}/a.safetensors",
+          "notes": "x"
+        }
+      },
+      "tree_after": {
+        "{L}/a.metadata.json": {
+          "model_name": "Alpha"
+        },
+        "{M}/{K}/a.metadata.json": {
+          "model_name": "Alpha",
+          "notes": "x"
+        }
+      }
+    },
+    {
+      "name": "alongside mode never reads the central folder",
+      "mode": "alongside",
+      "tree": {
+        "{L}/a.safetensors": "<model>",
+        "{M}/{K}/a.metadata.json": {
+          "model_name": "Alpha"
+        }
+      },
+      "list": {
+        "{L}/a.safetensors": {
+          "model_name": "a"
+        }
+      }
+    }
+  ]
+}

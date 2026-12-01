@@ -1,0 +1,104 @@
+{
+  "_source": "The companion kinds (one .civitai.info, one-extension files beside a model) are the usual ones next to a model file.",
+  "_how": "Create an empty temporary folder {T}. {L} = {T}/loras is the only root of the loras library; {S} = {T}/loras2 is NOT a root (a sibling whose name starts with the root's name); {O} = {T}/outside is NOT a root. Create every entry of `files` below the folder named by its `in` ({L} when absent): `size` bytes of zeros, or the UTF-8 JSON text of `json` (2 spaces of indentation, keys in the order given), or the literal `text`; then set the modification time to `mtime` (epoch seconds). Create every folder of `dirs` below {L}. Run the first scan. All other fixture files of this folder start from this tree unless they say otherwise. Placeholders in those files: {T}, {L}, {S}, {O} as absolute paths with forward slashes; {LB} = {L} written with backslashes; {LU} = {L} in upper case; {BS} = one backslash; {NUL} = the character U+0000; {A64} = 64 times `a`; {C64} = 64 times `c`; <id> = any 32 lower-case hex characters (the same value inside one sequence once it was returned); <text> = any non-empty string; <int> = any integer >= 0. Every 200 answer also carries success: true unless the fixture shows success: false.",
+  "library": "loras",
+  "files": [
+    { "path": "alpha.safetensors", "size": 1000, "mtime": 1700000100 },
+    {
+      "path": "alpha.metadata.json",
+      "mtime": 1700000101,
+      "json": {
+        "file_name": "alpha",
+        "model_name": "Alpha Style",
+        "file_path": "X:/stale/alpha.safetensors",
+        "size": 1000,
+        "sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+        "base_model": "SDXL 1.0",
+        "preview_url": "X:/stale/alpha.webp",
+        "tags": ["style"],
+        "x_custom": { "keep": 1 }
+      }
+    },
+    { "path": "alpha.webp", "size": 10, "mtime": 1700000102 },
+    { "path": "alpha.preview.png", "size": 12, "mtime": 1700000103 },
+    { "path": "alpha.civitai.info", "text": "{}", "mtime": 1700000104 },
+    { "path": "alpha.txt", "text": "notes", "mtime": 1700000105 },
+
+    { "path": "alpha.v2.safetensors", "size": 1100, "mtime": 1700000110 },
+    { "path": "alpha.v2.jpeg", "size": 11, "mtime": 1700000111 },
+
+    { "path": "beta.safetensors", "size": 2000, "mtime": 1700000200 },
+
+    { "path": "chars/alpha.safetensors", "size": 1000, "mtime": 1700000300 },
+    {
+      "path": "chars/alpha.metadata.json",
+      "mtime": 1700000301,
+      "json": {
+        "model_name": "Alpha Copy",
+        "size": 1000,
+        "sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+        "base_model": "SDXL 1.0"
+      }
+    },
+
+    { "path": "chars/gamma.safetensors", "size": 3000, "mtime": 1700000400 },
+    {
+      "path": "chars/gamma.metadata.json",
+      "mtime": 1700000401,
+      "json": {
+        "model_name": "Gamma",
+        "size": 3000,
+        "sha256": "cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc",
+        "base_model": "Pony",
+        "tags": ["character"],
+        "civitai": { "id": 70, "modelId": 7, "name": "v2", "creator": { "username": "maker_two" }, "model": { "name": "Gamma", "type": "LORA" } }
+      }
+    },
+    { "path": "chars/gamma.jpeg", "size": 20, "mtime": 1700000402 },
+
+    { "path": "styles/delta.pt", "size": 500, "mtime": 1700000500 },
+    { "path": "styles/eps.safetensors", "size": 700, "mtime": 1700000600 },
+    { "path": "styles/eps.metadata.json", "mtime": 1700000601, "json": { "exclude": true } },
+    { "path": "styles/gamma.metadata.json", "mtime": 1700000602, "json": { "model_name": "orphan sidecar without a model" } },
+
+    { "path": "leftovers/readme.txt", "text": "hello", "mtime": 1700000700 },
+
+    { "in": "{S}", "path": "victim.safetensors", "size": 50, "mtime": 1700000800 },
+    { "in": "{O}", "path": "secret.txt", "text": "keep me", "mtime": 1700000900 }
+  ],
+  "dirs": ["empty", "leftovers/sub"],
+  "listed_after_first_scan": {
+    "_note": "GET /api/lm/loras/list: total 6. styles/eps is excluded, so it is cached but not listed.",
+    "file_paths": [
+      "{L}/alpha.safetensors",
+      "{L}/alpha.v2.safetensors",
+      "{L}/beta.safetensors",
+      "{L}/chars/alpha.safetensors",
+      "{L}/chars/gamma.safetensors",
+      "{L}/styles/delta.pt"
+    ]
+  },
+  "companions": {
+    "_note": "`owned` travel with delete, rename and move; `foreign` only with move.",
+    "{L}/alpha.safetensors": {
+      "owned": ["alpha.metadata.json", "alpha.preview.png", "alpha.webp"],
+      "foreign": ["alpha.civitai.info", "alpha.txt"],
+      "not_companions": ["alpha.v2.safetensors", "alpha.v2.jpeg"]
+    },
+    "{L}/alpha.v2.safetensors": { "owned": ["alpha.v2.jpeg"], "foreign": [] },
+    "{L}/beta.safetensors": { "owned": [], "foreign": [] },
+    "{L}/chars/alpha.safetensors": { "owned": ["alpha.metadata.json"], "foreign": [] },
+    "{L}/chars/gamma.safetensors": { "owned": ["gamma.metadata.json", "gamma.jpeg"], "foreign": [] },
+    "{L}/styles/delta.pt": { "owned": [], "foreign": [] },
+    "{L}/styles/eps.safetensors": { "owned": ["eps.metadata.json"], "foreign": [] }
+  },
+  "sha256_of_zero_files": {
+    "_note": "SHA-256 of `size` zero bytes, for verify-duplicates.",
+    "500": "e6304a473c65ecd0ccffbd2f5925a8f51c44b11f59b66cfcc055e4bb911b8fa0",
+    "700": "182a1c0c5b24b5c7864676c8b9776fad26041adf276fb3cda84b1770e6282a72",
+    "1000": "541b3e9daa09b20bf85fa273e5cbd3e80185aa4ec298e765db87742b70138a53",
+    "1100": "a805fd6f7ad225e289321ba6e2b079e92c3accc1675a7ba6626101da38f727f2",
+    "2000": "2da42fb1d7bd8524e83d5a1e332bad697c8769ba430770a19bec630eb8ffcaa8",
+    "3000": "c81ca5eda5947c7826ad046fdbdc2a25a846b835a6c34c237cc8b3afbe9ec6cc"
+  }
+}

@@ -1,0 +1,255 @@
+{
+  "codes": {
+    "1": {
+      "meaning": "unknown error",
+      "kind": "transient",
+      "retry": "ladder, each attempt from step 5.1",
+      "keep_files": true
+    },
+    "2": {
+      "meaning": "timeout",
+      "kind": "transient",
+      "retry": "ladder, each attempt from step 5.1",
+      "keep_files": true
+    },
+    "3": {
+      "meaning": "resource not found",
+      "kind": "fresh_attempt_once",
+      "then": {
+        "status": "failed",
+        "error_code": "source_not_found"
+      },
+      "keep_files": true
+    },
+    "4": {
+      "meaning": "max-file-not-found reached",
+      "kind": "final",
+      "status": "failed",
+      "error_code": "source_error",
+      "keep_files": true,
+      "text_names_the_code": true
+    },
+    "5": {
+      "meaning": "download too slow",
+      "kind": "transient",
+      "retry": "ladder, each attempt from step 5.1",
+      "keep_files": true
+    },
+    "6": {
+      "meaning": "network problem",
+      "kind": "transient",
+      "retry": "ladder, each attempt from step 5.1",
+      "keep_files": true
+    },
+    "7": {
+      "meaning": "unfinished downloads at exit",
+      "kind": "final",
+      "status": "failed",
+      "error_code": "source_error",
+      "keep_files": true,
+      "text_names_the_code": true
+    },
+    "8": {
+      "meaning": "server did not support resume",
+      "kind": "restart_from_zero_once",
+      "then": {
+        "status": "failed",
+        "error_code": "source_error"
+      },
+      "keep_files": false
+    },
+    "9": {
+      "meaning": "not enough disk space",
+      "kind": "final",
+      "status": "failed",
+      "error_code": "disk_full",
+      "keep_files": true
+    },
+    "10": {
+      "meaning": "piece length differs from the control file",
+      "kind": "final",
+      "status": "failed",
+      "error_code": "source_error",
+      "keep_files": true,
+      "text_names_the_code": true
+    },
+    "11": {
+      "meaning": "the same file is already being downloaded",
+      "kind": "final",
+      "status": "failed",
+      "error_code": "storage_error",
+      "keep_files": true
+    },
+    "12": {
+      "meaning": "same info hash torrent",
+      "kind": "final",
+      "status": "failed",
+      "error_code": "source_error",
+      "keep_files": true,
+      "text_names_the_code": true
+    },
+    "13": {
+      "meaning": "file already exists",
+      "kind": "final",
+      "status": "failed",
+      "error_code": "storage_error",
+      "keep_files": true
+    },
+    "14": {
+      "meaning": "renaming failed",
+      "kind": "final",
+      "status": "failed",
+      "error_code": "storage_error",
+      "keep_files": true
+    },
+    "15": {
+      "meaning": "could not open existing file",
+      "kind": "final",
+      "status": "failed",
+      "error_code": "permission_denied",
+      "keep_files": true
+    },
+    "16": {
+      "meaning": "could not create or truncate file",
+      "kind": "final",
+      "status": "failed",
+      "error_code": "permission_denied",
+      "keep_files": true
+    },
+    "17": {
+      "meaning": "file I/O error",
+      "kind": "final",
+      "status": "failed",
+      "error_code": "permission_denied",
+      "keep_files": true
+    },
+    "18": {
+      "meaning": "could not create directory",
+      "kind": "final",
+      "status": "failed",
+      "error_code": "permission_denied",
+      "keep_files": true
+    },
+    "19": {
+      "meaning": "name resolution failed",
+      "kind": "transient",
+      "retry": "ladder, each attempt from step 5.1",
+      "keep_files": true
+    },
+    "20": {
+      "meaning": "could not parse Metalink",
+      "kind": "final",
+      "status": "failed",
+      "error_code": "source_error",
+      "keep_files": true,
+      "text_names_the_code": true
+    },
+    "21": {
+      "meaning": "FTP command failed",
+      "kind": "final",
+      "status": "failed",
+      "error_code": "source_error",
+      "keep_files": true,
+      "text_names_the_code": true
+    },
+    "22": {
+      "meaning": "bad or unexpected HTTP response header",
+      "kind": "fresh_attempt_once",
+      "then": {
+        "status": "failed",
+        "error_code": "source_error"
+      },
+      "keep_files": true
+    },
+    "23": {
+      "meaning": "too many redirects",
+      "kind": "fresh_attempt_once",
+      "then": {
+        "status": "failed",
+        "error_code": "source_error"
+      },
+      "keep_files": true
+    },
+    "24": {
+      "meaning": "HTTP authorization failed",
+      "kind": "fresh_attempt_once",
+      "then": {
+        "status": "failed",
+        "error_code": "source_error"
+      },
+      "keep_files": true
+    },
+    "25": {
+      "meaning": "could not parse bencoded file",
+      "kind": "final",
+      "status": "failed",
+      "error_code": "source_error",
+      "keep_files": true,
+      "text_names_the_code": true
+    },
+    "26": {
+      "meaning": "torrent corrupted",
+      "kind": "final",
+      "status": "failed",
+      "error_code": "source_error",
+      "keep_files": true,
+      "text_names_the_code": true
+    },
+    "27": {
+      "meaning": "bad Magnet URI",
+      "kind": "final",
+      "status": "failed",
+      "error_code": "source_error",
+      "keep_files": true,
+      "text_names_the_code": true
+    },
+    "28": {
+      "meaning": "bad option",
+      "kind": "final",
+      "status": "failed",
+      "error_code": "source_error",
+      "keep_files": true,
+      "text_names_the_code": true
+    },
+    "29": {
+      "meaning": "remote server overloaded or under maintenance",
+      "kind": "cooldown",
+      "retry": "the Civitai cooldown without a hint",
+      "keep_files": true
+    },
+    "30": {
+      "meaning": "could not parse JSON-RPC request",
+      "kind": "final",
+      "status": "failed",
+      "error_code": "source_error",
+      "keep_files": true,
+      "text_names_the_code": true
+    },
+    "31": {
+      "meaning": "reserved",
+      "kind": "final",
+      "status": "failed",
+      "error_code": "source_error",
+      "keep_files": true,
+      "text_names_the_code": true
+    },
+    "32": {
+      "meaning": "checksum validation failed",
+      "kind": "fresh_attempt_once",
+      "then": {
+        "status": "failed",
+        "error_code": "source_error"
+      },
+      "keep_files": true
+    }
+  },
+  "row_text": "the sentence for the error_code; never aria2's errorMessage",
+  "transient_ladder_seconds": [
+    2,
+    4,
+    8,
+    16,
+    30
+  ],
+  "attempts_without_a_new_byte": 5
+}

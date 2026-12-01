@@ -1,0 +1,388 @@
+{
+  "_source": "Written by hand on the library and example root of tree.json.",
+  "_how": "Every case starts from a fresh tree.json unless it says `after`. `provider` names exchanges of image_host.json. `settings` are saved before the request. `multipart` lists the parts in sending order; a file part gives `filename` and `media` (tree.json media_kinds). `sidecar_after` / `files_after` are checked on disk. Error bodies of these routes carry `code` and `error_code` with the same value.",
+  "files": [
+    {
+      "name": "files_alpha",
+      "request": { "method": "GET", "path": "/api/lm/example-image-files?model_hash={a64}" },
+      "status": 200,
+      "exact": true,
+      "body": { "success": true, "files": [
+        { "name": "custom_abc12345.png", "path": "/example_images_static/{a64}/custom_abc12345.png", "extension": ".png", "is_video": false },
+        { "name": "image_0.jpeg", "path": "/example_images_static/{a64}/image_0.jpeg", "extension": ".jpeg", "is_video": false },
+        { "name": "image_2.mp4", "path": "/example_images_static/{a64}/image_2.mp4", "extension": ".mp4", "is_video": true },
+        { "name": "image_10.jpeg", "path": "/example_images_static/{a64}/image_10.jpeg", "extension": ".jpeg", "is_video": false }
+      ] }
+    },
+    { "name": "files_hash_in_upper_case", "request": { "method": "GET", "path": "/api/lm/example-image-files?model_hash={A64}" }, "status": 200, "body": { "files": "<the four files of files_alpha, paths with the lower-case hash>" } },
+    { "name": "files_folder_of_no_model", "request": { "method": "GET", "path": "/api/lm/example-image-files?model_hash={964}" }, "status": 200, "body": { "success": true, "files": [ { "name": "image_0.jpeg", "path": "/example_images_static/{964}/image_0.jpeg", "extension": ".jpeg", "is_video": false } ] } },
+    { "name": "files_no_folder", "request": { "method": "GET", "path": "/api/lm/example-image-files?model_hash={c64}" }, "status": 200, "exact": true, "body": { "success": true, "files": [] }, "files_after": { "{X}/{c64}": "absent" } },
+    { "name": "files_empty_folder", "request": { "method": "GET", "path": "/api/lm/example-image-files?model_hash={b64}" }, "status": 200, "body": { "success": true, "files": [] } },
+    { "name": "files_name_needing_encoding", "setup": "copy {X}/{a64}/image_0.jpeg to {X}/{a64}/my shot #1.jpeg", "request": { "method": "GET", "path": "/api/lm/example-image-files?model_hash={a64}" }, "status": 200, "body": { "files": "<five files; the new one last, with path /example_images_static/{a64}/my%20shot%20%231.jpeg>" } },
+    { "name": "files_short_hash", "request": { "method": "GET", "path": "/api/lm/example-image-files?model_hash=abcd" }, "status": 400, "body": { "success": false, "code": "invalid_parameter", "error_code": "invalid_parameter" } },
+    { "name": "files_missing_hash", "request": { "method": "GET", "path": "/api/lm/example-image-files" }, "status": 400, "body": { "success": false, "code": "invalid_parameter" } },
+    { "name": "files_root_gone", "setup": "rename {X} away after the setting was saved", "request": { "method": "GET", "path": "/api/lm/example-image-files?model_hash={a64}" }, "status": 200, "body": { "success": true, "files": [] } }
+  ],
+  "not_configured": {
+    "_note": "With example_images_path saved as \"\". The check comes before every other validation, so the short hash of the test (ui/tests/b2b.test.ts) answers this too.",
+    "settings": { "example_images_path": "" },
+    "body": { "success": false, "error": "No example images path configured", "code": "path_not_configured", "error_code": "path_not_configured" },
+    "status": 400,
+    "requests": [
+      { "method": "GET", "path": "/api/lm/example-image-files?model_hash=abcd" },
+      { "method": "POST", "path": "/api/lm/download-example-images", "json": { "optimize": true, "model_types": ["lora"] } },
+      { "method": "POST", "path": "/api/lm/pause-example-images", "json": {} },
+      { "method": "POST", "path": "/api/lm/resume-example-images", "json": {} },
+      { "method": "POST", "path": "/api/lm/stop-example-images", "json": {} },
+      { "method": "POST", "path": "/api/lm/force-download-example-images", "json": { "model_hashes": ["{a64}"], "optimize": true, "model_types": ["lora"] } },
+      { "method": "POST", "path": "/api/lm/import-example-images", "multipart": [ { "name": "model_hash", "value": "{a64}" }, { "name": "files", "filename": "a.png", "media": "png" } ] },
+      { "method": "POST", "path": "/api/lm/delete-example-image", "json": { "model_hash": "{a64}", "short_id": "abc12345" } },
+      { "method": "POST", "path": "/api/lm/example-images/set-nsfw-level", "json": { "model_hash": "{a64}", "nsfw_level": 2, "source": "civitai", "index": 0 } },
+      { "method": "POST", "path": "/api/lm/open-example-images-folder", "json": { "model_hash": "{a64}" } },
+      { "method": "POST", "path": "/api/lm/cleanup-example-image-folders", "json": {} }
+    ],
+    "still_fine": [
+      { "request": { "method": "GET", "path": "/api/lm/example-images-status?compact=1" }, "status": 200, "body": { "success": true, "is_downloading": false, "status": { "status": "idle" } } },
+      { "request": { "method": "GET", "path": "/example_images_static/{a64}/image_0.jpeg" }, "status": 404 }
+    ]
+  },
+  "static": {
+    "_note": "GET on the application root, not under /api/lm. 404 bodies are not checked.",
+    "cases": [
+      { "path": "/example_images_static/{a64}/image_0.jpeg", "status": 200, "headers": { "Content-Type": "image/jpeg", "X-Content-Type-Options": "nosniff", "Cache-Control": "no-cache" }, "body_equals_file": "{X}/{a64}/image_0.jpeg" },
+      { "path": "/example_images_static/{A64}/image_0.jpeg", "status": 200, "_note": "the hash is compared lower-cased" },
+      { "path": "/example_images_static/{a64}/image_2.mp4", "status": 200, "headers": { "Content-Type": "video/mp4" } },
+      { "path": "/example_images_static/{a64}/image_2.mp4", "request_headers": { "Range": "bytes=4-7" }, "status": 206, "body_hex": "66747970" },
+      { "path": "/example_images_static/{a64}/custom_abc12345.png", "status": 200, "headers": { "Content-Type": "image/png" } },
+      { "path": "/example_images_static/{964}/image_0.jpeg", "status": 200, "_note": "no model is needed" },
+      { "path": "/example_images_static/{a64}/image_0.jpeg", "method": "HEAD", "status": 200 },
+      { "path": "/example_images_static/{a64}/notes.txt", "status": 404, "why": "extension" },
+      { "path": "/example_images_static/{a64}/.lm-examples-complete", "status": 404, "why": "dot name" },
+      { "path": "/example_images_static/{a64}/missing.jpeg", "status": 404 },
+      { "path": "/example_images_static/{a64}/..%2F{964}%2Fimage_0.jpeg", "status": 404, "why": "encoded slash" },
+      { "path": "/example_images_static/{a64}/..%5C{964}%5Cimage_0.jpeg", "status": 404, "why": "backslash" },
+      { "path": "/example_images_static/_deleted/image_0.jpeg", "status": 404, "why": "not a hash" },
+      { "path": "/example_images_static/aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa/image_0.jpeg", "status": 404, "why": "63 characters" },
+      { "path": "/example_images_static/{a64}/", "status": 404, "why": "no directory listing" },
+      { "path": "/example_images_static/{a64}/link.jpeg", "setup": "symbolic link {X}/{a64}/link.jpeg -> {L}/alpha.safetensors (skip where links cannot be made)", "status": 404 }
+    ]
+  },
+  "settings_path": {
+    "_note": "POST /api/lm/settings {example_images_path: <value>}. `ok` = 200 and stored; else 400 invalid_parameter and the stored value stays.",
+    "cases": [
+      { "value": "{X}", "ok": true },
+      { "value": "", "ok": true },
+      { "value": "{T}/does-not-exist", "ok": false },
+      { "value": "{L}/alpha.safetensors", "ok": false, "why": "a file" },
+      { "value": "examples", "ok": false, "why": "not absolute" },
+      { "value": "{T}/other", "setup": "create {T}/other/readme.txt", "ok": false, "why": "holds other files" },
+      { "value": "{T}/other", "setup": "create {T}/other/misc/ (a folder that is not a hash)", "ok": false },
+      { "value": "{T}/fresh", "setup": "create the empty folder {T}/fresh", "ok": true },
+      { "value": "{T}/fresh", "setup": "create {T}/fresh/{a64}/, {T}/fresh/_deleted/ and {T}/fresh/.hidden", "ok": true },
+      { "value": "{L}", "ok": false, "why": "a library root" },
+      { "value": "{L}/styles", "ok": false, "why": "inside a library root" },
+      { "value": "{T}", "ok": false, "why": "contains library roots" }
+    ]
+  },
+  "force_download": [
+    {
+      "name": "one_model_original",
+      "request": { "method": "POST", "path": "/api/lm/force-download-example-images", "json": { "model_hashes": ["{a64}"], "optimize": false, "model_types": ["lora"] } },
+      "provider": ["alpha_1_original"],
+      "status": 200,
+      "body": { "success": true, "message": "Downloaded 1 files.", "result": { "total": 1, "processed": 1, "successful": 1, "errors": [] } },
+      "files_after": { "{X}/{a64}": ["custom_abc12345.png", "image_0.jpeg", "image_1.jpeg", "image_2.mp4", "image_10.jpeg", "notes.txt", ".lm-examples-complete"] },
+      "unchanged": ["{X}/{a64}/image_0.jpeg", "{X}/{a64}/image_2.mp4", "{L}/alpha.metadata.json"]
+    },
+    {
+      "name": "one_model_optimized_webp",
+      "request": { "method": "POST", "path": "/api/lm/force-download-example-images", "json": { "model_hashes": ["{a64}"], "optimize": true, "model_types": ["lora"] } },
+      "provider": ["alpha_1_optimized"],
+      "status": 200,
+      "body": { "result": { "total": 1, "processed": 1, "successful": 1, "errors": [] } },
+      "files_after": { "{X}/{a64}": ["custom_abc12345.png", "image_0.jpeg", "image_1.webp", "image_2.mp4", "image_10.jpeg", "notes.txt", ".lm-examples-complete"] }
+    },
+    {
+      "name": "optimize_defaults_to_the_setting",
+      "settings": { "optimize_example_images": false },
+      "request": { "method": "POST", "path": "/api/lm/force-download-example-images", "json": { "model_hashes": ["{a64}"] } },
+      "provider": ["alpha_1_original"],
+      "status": 200
+    },
+    {
+      "name": "upper_case_and_repeated_hash",
+      "request": { "method": "POST", "path": "/api/lm/force-download-example-images", "json": { "model_hashes": ["{A64}", "{a64}"], "optimize": false } },
+      "provider": ["alpha_1_original"],
+      "status": 200,
+      "body": { "result": { "total": 1, "processed": 1, "successful": 1, "errors": [] } }
+    },
+    {
+      "name": "nothing_to_download",
+      "request": { "method": "POST", "path": "/api/lm/force-download-example-images", "json": { "model_hashes": ["{c64}"], "optimize": true, "model_types": ["lora"] } },
+      "provider": [],
+      "status": 200,
+      "body": { "success": true, "message": "Downloaded 0 files.", "result": { "total": 1, "processed": 1, "successful": 1, "errors": [] } },
+      "files_after": { "{X}/{c64}": "absent" }
+    },
+    {
+      "name": "hash_of_no_model",
+      "request": { "method": "POST", "path": "/api/lm/force-download-example-images", "json": { "model_hashes": ["{964}", "{a64}"], "optimize": false } },
+      "provider": ["alpha_1_original"],
+      "status": 200,
+      "body": { "result": { "total": 2, "processed": 2, "successful": 1, "errors": ["99999999: not in the library"] } }
+    },
+    {
+      "name": "model_in_another_library_than_named",
+      "request": { "method": "POST", "path": "/api/lm/force-download-example-images", "json": { "model_hashes": ["{a64}"], "optimize": false, "model_types": ["checkpoint"] } },
+      "provider": [],
+      "status": 200,
+      "body": { "result": { "total": 1, "processed": 1, "successful": 0, "errors": ["aaaaaaaa: not in the library"] } }
+    },
+    {
+      "name": "not_found_on_the_host",
+      "request": { "method": "POST", "path": "/api/lm/force-download-example-images", "json": { "model_hashes": ["{a64}"], "optimize": false } },
+      "provider": ["alpha_1_404"],
+      "status": 200,
+      "body": { "success": true, "result": { "total": 1, "processed": 1, "successful": 0, "errors": ["Alpha Style (aaaaaaaa): image 1: HTTP 404"] } }
+    },
+    {
+      "name": "html_instead_of_an_image",
+      "request": { "method": "POST", "path": "/api/lm/force-download-example-images", "json": { "model_hashes": ["{a64}"], "optimize": false } },
+      "provider": ["alpha_1_html"],
+      "status": 200,
+      "body": { "result": { "successful": 0, "errors": ["Alpha Style (aaaaaaaa): image 1: unsupported content"] } },
+      "files_after": { "{X}/{a64}": ["custom_abc12345.png", "image_0.jpeg", "image_2.mp4", "image_10.jpeg", "notes.txt", ".lm-examples-complete"] }
+    },
+    {
+      "name": "too_large",
+      "request": { "method": "POST", "path": "/api/lm/force-download-example-images", "json": { "model_hashes": ["{a64}"], "optimize": false } },
+      "provider": ["alpha_1_too_large"],
+      "status": 200,
+      "body": { "result": { "successful": 0, "errors": ["Alpha Style (aaaaaaaa): image 1: too large"] } }
+    },
+    {
+      "name": "retry_then_success",
+      "request": { "method": "POST", "path": "/api/lm/force-download-example-images", "json": { "model_hashes": ["{a64}"], "optimize": false } },
+      "provider": ["alpha_1_connection_error", "alpha_1_connection_error", "alpha_1_original"],
+      "status": 200,
+      "body": { "result": { "successful": 1, "errors": [] } },
+      "sleep": "1 s then 2 s of fake sleep"
+    },
+    {
+      "name": "three_connection_errors",
+      "request": { "method": "POST", "path": "/api/lm/force-download-example-images", "json": { "model_hashes": ["{a64}"], "optimize": false } },
+      "provider": ["alpha_1_connection_error", "alpha_1_connection_error", "alpha_1_connection_error"],
+      "status": 200,
+      "body": { "result": { "successful": 0, "errors": ["Alpha Style (aaaaaaaa): image 1: network error"] } }
+    },
+    {
+      "name": "rate_limited_on_the_way",
+      "request": { "method": "POST", "path": "/api/lm/force-download-example-images", "json": { "model_hashes": ["{a64}", "{b64}"], "optimize": false } },
+      "provider": ["alpha_1_original", "beta_0_original_429"],
+      "status": 200,
+      "body": { "result": { "total": 2, "processed": 2, "successful": 1, "errors": ["Beta LoCon (bbbbbbbb): image 0: rate limited"] } },
+      "then": {
+        "_note": "Inside the 7 s nothing is tried.",
+        "request": { "method": "POST", "path": "/api/lm/force-download-example-images", "json": { "model_hashes": ["{b64}"], "optimize": false } },
+        "provider": [],
+        "status": 429,
+        "headers": { "Retry-After": "7" },
+        "body": { "success": false, "code": "rate_limited", "error_code": "rate_limited", "retry_after": 7, "retryAfter": 7 }
+      }
+    },
+    { "name": "bad_hash_list", "request": { "method": "POST", "path": "/api/lm/force-download-example-images", "json": { "model_hashes": "{a64}" } }, "status": 400, "body": { "code": "invalid_parameter" } },
+    { "name": "empty_hash_list", "request": { "method": "POST", "path": "/api/lm/force-download-example-images", "json": { "model_hashes": [] } }, "status": 400, "body": { "code": "invalid_parameter" } },
+    { "name": "short_hash_in_list", "request": { "method": "POST", "path": "/api/lm/force-download-example-images", "json": { "model_hashes": ["abcd"] } }, "status": 400, "body": { "code": "invalid_parameter" } },
+    { "name": "unknown_type_word", "request": { "method": "POST", "path": "/api/lm/force-download-example-images", "json": { "model_hashes": ["{a64}"], "model_types": ["banana"] } }, "status": 400, "body": { "code": "invalid_parameter" } },
+    { "name": "root_gone", "setup": "rename {X} away after the setting was saved", "request": { "method": "POST", "path": "/api/lm/force-download-example-images", "json": { "model_hashes": ["{a64}"] } }, "status": 400, "body": { "success": false, "code": "path_not_found", "error_code": "path_not_found", "error": "The example images folder does not exist." } }
+  ],
+  "import": [
+    {
+      "name": "import_two",
+      "request": { "method": "POST", "path": "/api/lm/import-example-images", "multipart": [
+        { "name": "model_hash", "value": "{a64}" },
+        { "name": "model_path", "value": "{L}/alpha.safetensors" },
+        { "name": "files", "filename": "a.png", "media": "png", "w": 6, "h": 3 },
+        { "name": "files", "filename": "clip.mp4", "media": "mp4" }
+      ] },
+      "status": 200,
+      "body": {
+        "success": true,
+        "files": [
+          { "name": "custom_<id8>.png", "path": "/example_images_static/{a64}/custom_<id8>.png", "extension": ".png", "is_video": false },
+          { "name": "custom_<id8>.mp4", "path": "/example_images_static/{a64}/custom_<id8>.mp4", "extension": ".mp4", "is_video": true }
+        ],
+        "errors": [],
+        "regular_images": "<the three entries of alpha's civitai.images, unchanged>",
+        "custom_images": [
+          { "id": "abc12345", "url": "", "nsfwLevel": 0, "width": 4, "height": 2, "type": "image", "meta": null, "hasMeta": false, "hasPositivePrompt": false },
+          { "id": "<id8>", "url": "", "nsfwLevel": 0, "width": 6, "height": 3, "type": "image", "meta": null, "hasMeta": false, "hasPositivePrompt": false },
+          { "id": "<id8>", "url": "", "nsfwLevel": 0, "width": null, "height": null, "type": "video", "meta": null, "hasMeta": false, "hasPositivePrompt": false }
+        ],
+        "model_file_path": "{L}/alpha.safetensors"
+      },
+      "sidecar_after": { "{L}/alpha.metadata.json": { "x_custom": "keep me", "model_name": "Alpha Style", "civitai.id": 2001, "civitai.customImages": "<the three entries of custom_images>" } },
+      "_check": "the two ids differ from each other and from abc12345; each stored file is byte-identical to its upload; no file is left in the manager's temp folder"
+    },
+    {
+      "name": "import_reverse_part_order_and_no_model_path",
+      "request": { "method": "POST", "path": "/api/lm/import-example-images", "multipart": [
+        { "name": "files", "filename": "a.png", "media": "png" },
+        { "name": "model_hash", "value": "{A64}" }
+      ] },
+      "status": 200,
+      "body": { "success": true, "files": [ { "name": "custom_<id8>.png" } ], "errors": [], "model_file_path": "{L}/alpha.safetensors" }
+    },
+    {
+      "name": "import_mixed",
+      "request": { "method": "POST", "path": "/api/lm/import-example-images", "multipart": [
+        { "name": "model_hash", "value": "{a64}" },
+        { "name": "files", "filename": "a.png", "media": "png" },
+        { "name": "files", "filename": "notes.txt", "media": "text", "text": "hello" }
+      ] },
+      "status": 200,
+      "body": { "success": true, "files": [ { "name": "custom_<id8>.png" } ], "errors": ["notes.txt: unsupported file type"] }
+    },
+    {
+      "name": "import_extension_follows_the_content",
+      "request": { "method": "POST", "path": "/api/lm/import-example-images", "multipart": [
+        { "name": "model_hash", "value": "{a64}" },
+        { "name": "files", "filename": "photo.png", "media": "jpeg" },
+        { "name": "files", "filename": "page.jpeg", "media": "html" }
+      ] },
+      "status": 200,
+      "body": { "success": true, "files": [ { "name": "custom_<id8>.jpeg", "extension": ".jpeg" } ], "errors": ["page.jpeg: unsupported file type"] }
+    },
+    {
+      "name": "import_all_refused",
+      "request": { "method": "POST", "path": "/api/lm/import-example-images", "multipart": [
+        { "name": "model_hash", "value": "{a64}" },
+        { "name": "files", "filename": "notes.txt", "media": "text", "text": "hello" }
+      ] },
+      "status": 200,
+      "body": { "success": false, "error": "No file could be imported.", "errors": ["notes.txt: unsupported file type"], "files": [], "model_file_path": "{L}/alpha.safetensors" },
+      "unchanged": ["{L}/alpha.metadata.json"]
+    },
+    {
+      "name": "import_model_without_a_sidecar_civitai",
+      "request": { "method": "POST", "path": "/api/lm/import-example-images", "multipart": [
+        { "name": "model_hash", "value": "{c64}" },
+        { "name": "files", "filename": "a.png", "media": "png", "w": 6, "h": 3 }
+      ] },
+      "status": 200,
+      "body": { "success": true, "regular_images": [], "custom_images": [ { "id": "<id8>", "width": 6, "height": 3, "type": "image" } ], "model_file_path": "{L}/gamma.safetensors" },
+      "sidecar_after": { "{L}/gamma.metadata.json": { "size": 2000, "sha256": "{c64}", "civitai.customImages": "<one entry>" } },
+      "files_after": { "{X}/{c64}": ["custom_<id8>.png"] }
+    },
+    {
+      "name": "import_to_every_model_of_the_hash",
+      "with": "duplicate",
+      "request": { "method": "POST", "path": "/api/lm/import-example-images", "multipart": [
+        { "name": "model_hash", "value": "{a64}" },
+        { "name": "model_path", "value": "{L}/copies/alpha_copy.safetensors" },
+        { "name": "files", "filename": "a.png", "media": "png" }
+      ] },
+      "status": 200,
+      "body": { "success": true, "model_file_path": "{L}/copies/alpha_copy.safetensors", "custom_images": [ { "id": "<id8>" } ], "regular_images": "<the two entries of the copy>" },
+      "sidecar_after": {
+        "{L}/alpha.metadata.json": { "civitai.customImages": "<abc12345 and the new entry>" },
+        "{L}/copies/alpha_copy.metadata.json": { "civitai.customImages": "<the new entry only>" }
+      }
+    },
+    { "name": "import_hash_of_no_model", "request": { "method": "POST", "path": "/api/lm/import-example-images", "multipart": [ { "name": "model_hash", "value": "{964}" }, { "name": "files", "filename": "a.png", "media": "png" } ] }, "status": 404, "body": { "success": false, "code": "not_found", "error_code": "not_found" } },
+    { "name": "import_model_path_of_another_hash", "request": { "method": "POST", "path": "/api/lm/import-example-images", "multipart": [ { "name": "model_hash", "value": "{a64}" }, { "name": "model_path", "value": "{L}/gamma.safetensors" }, { "name": "files", "filename": "a.png", "media": "png" } ] }, "status": 400, "body": { "code": "invalid_parameter" } },
+    { "name": "import_without_files", "request": { "method": "POST", "path": "/api/lm/import-example-images", "multipart": [ { "name": "model_hash", "value": "{a64}" } ] }, "status": 400, "body": { "code": "invalid_parameter" } },
+    { "name": "import_json_body", "request": { "method": "POST", "path": "/api/lm/import-example-images", "json": { "model_hash": "{a64}" } }, "status": 400, "body": { "code": "invalid_parameter" } },
+    { "name": "import_51_files", "request": { "method": "POST", "path": "/api/lm/import-example-images", "multipart": "<model_hash {a64}, then 51 parts `files` of media png>" }, "status": 413, "body": { "success": false, "code": "too_large", "error_code": "too_large" }, "files_after": { "{X}/{a64}": ["custom_abc12345.png", "image_0.jpeg", "image_2.mp4", "image_10.jpeg", "notes.txt", ".lm-examples-complete"] } },
+    { "name": "import_sidecar_unreadable", "setup": "overwrite {L}/alpha.metadata.json with the text `{not json`", "request": { "method": "POST", "path": "/api/lm/import-example-images", "multipart": [ { "name": "model_hash", "value": "{a64}" }, { "name": "files", "filename": "a.png", "media": "png" } ] }, "status": 409, "body": { "code": "sidecar_unreadable" }, "_note": "the model row still holds its hash from the earlier scan; no file is stored" }
+  ],
+  "delete": [
+    {
+      "name": "delete_imported",
+      "request": { "method": "POST", "path": "/api/lm/delete-example-image", "json": { "model_hash": "{a64}", "short_id": "abc12345" } },
+      "status": 200,
+      "body": { "success": true, "regular_images": "<the three entries of alpha's civitai.images>", "custom_images": [], "model_file_path": "{L}/alpha.safetensors" },
+      "files_after": { "{X}/{a64}": ["image_0.jpeg", "image_2.mp4", "image_10.jpeg", "notes.txt", ".lm-examples-complete"] },
+      "sidecar_after": { "{L}/alpha.metadata.json": { "x_custom": "keep me", "civitai.customImages": [] } },
+      "then": { "request": { "method": "POST", "path": "/api/lm/delete-example-image", "json": { "model_hash": "{a64}", "short_id": "abc12345" } }, "status": 404, "body": { "code": "not_found" } }
+    },
+    { "name": "delete_id_that_is_a_prefix", "request": { "method": "POST", "path": "/api/lm/delete-example-image", "json": { "model_hash": "{a64}", "short_id": "abc1234" } }, "status": 404, "unchanged": ["{X}/{a64}/custom_abc12345.png", "{L}/alpha.metadata.json"] },
+    { "name": "delete_cannot_name_a_downloaded_file", "request": { "method": "POST", "path": "/api/lm/delete-example-image", "json": { "model_hash": "{a64}", "short_id": "0" } }, "status": 404, "unchanged": ["{X}/{a64}/image_0.jpeg"] },
+    { "name": "delete_entry_without_a_file", "setup": "remove {X}/{a64}/custom_abc12345.png", "request": { "method": "POST", "path": "/api/lm/delete-example-image", "json": { "model_hash": "{a64}", "short_id": "abc12345" } }, "status": 200, "body": { "custom_images": [] } },
+    { "name": "delete_bad_id", "request": { "method": "POST", "path": "/api/lm/delete-example-image", "json": { "model_hash": "{a64}", "short_id": "../x" } }, "status": 400, "body": { "code": "invalid_parameter" } },
+    { "name": "delete_missing_id", "request": { "method": "POST", "path": "/api/lm/delete-example-image", "json": { "model_hash": "{a64}" } }, "status": 400, "body": { "code": "invalid_parameter" } },
+    { "name": "delete_hash_of_no_model", "request": { "method": "POST", "path": "/api/lm/delete-example-image", "json": { "model_hash": "{964}", "short_id": "abc12345" } }, "status": 404, "body": { "code": "not_found" } }
+  ],
+  "rating": [
+    {
+      "name": "rate_civitai_entry",
+      "request": { "method": "POST", "path": "/api/lm/example-images/set-nsfw-level", "json": { "model_hash": "{a64}", "nsfw_level": 4, "source": "civitai", "index": 1 } },
+      "status": 200,
+      "body": { "success": true, "regular_images": [ { "nsfwLevel": 1 }, { "nsfwLevel": 4, "url": "https://image.civitai.com/tok/22222222-2222-4222-8222-222222222222/original=true/102.jpeg", "width": 1536 }, { "nsfwLevel": 2 } ], "custom_images": [ { "id": "abc12345", "nsfwLevel": 0 } ], "model_file_path": "{L}/alpha.safetensors" },
+      "sidecar_after": { "{L}/alpha.metadata.json": { "x_custom": "keep me", "civitai.images[1].nsfwLevel": 4, "civitai.images[0].nsfwLevel": 1 } }
+    },
+    {
+      "name": "rate_custom_entry",
+      "request": { "method": "POST", "path": "/api/lm/example-images/set-nsfw-level", "json": { "model_hash": "{a64}", "nsfw_level": 2, "source": "custom", "id": "abc12345" } },
+      "status": 200,
+      "body": { "custom_images": [ { "id": "abc12345", "nsfwLevel": 2, "width": 4, "height": 2 } ] }
+    },
+    { "name": "rate_same_value_writes_nothing", "request": { "method": "POST", "path": "/api/lm/example-images/set-nsfw-level", "json": { "model_hash": "{a64}", "nsfw_level": 8, "source": "civitai", "index": 1 } }, "status": 200, "unchanged": ["{L}/alpha.metadata.json"] },
+    { "name": "rate_to_unrated", "request": { "method": "POST", "path": "/api/lm/example-images/set-nsfw-level", "json": { "model_hash": "{a64}", "nsfw_level": 0, "source": "civitai", "index": 0 } }, "status": 200, "body": { "regular_images": [ { "nsfwLevel": 0 } ] } },
+    {
+      "name": "rate_same_entry_in_the_duplicate",
+      "with": "duplicate",
+      "request": { "method": "POST", "path": "/api/lm/example-images/set-nsfw-level", "json": { "model_hash": "{a64}", "nsfw_level": 16, "source": "civitai", "index": 0 } },
+      "status": 200,
+      "body": { "model_file_path": "{L}/alpha.safetensors" },
+      "sidecar_after": { "{L}/alpha.metadata.json": { "civitai.images[0].nsfwLevel": 16 }, "{L}/copies/alpha_copy.metadata.json": { "civitai.images[0].nsfwLevel": 16 } }
+    },
+    {
+      "name": "rate_other_entry_in_the_duplicate",
+      "with": "duplicate",
+      "request": { "method": "POST", "path": "/api/lm/example-images/set-nsfw-level", "json": { "model_hash": "{a64}", "nsfw_level": 16, "source": "civitai", "index": 1 } },
+      "status": 200,
+      "sidecar_after": { "{L}/alpha.metadata.json": { "civitai.images[1].nsfwLevel": 16 } },
+      "unchanged": ["{L}/copies/alpha_copy.metadata.json"]
+    },
+    { "name": "rate_level_not_in_the_set", "request": { "method": "POST", "path": "/api/lm/example-images/set-nsfw-level", "json": { "model_hash": "{a64}", "nsfw_level": 3, "source": "civitai", "index": 0 } }, "status": 400, "body": { "code": "invalid_parameter" } },
+    { "name": "rate_level_as_text", "request": { "method": "POST", "path": "/api/lm/example-images/set-nsfw-level", "json": { "model_hash": "{a64}", "nsfw_level": "4", "source": "civitai", "index": 0 } }, "status": 400, "body": { "code": "invalid_parameter" } },
+    { "name": "rate_index_out_of_range", "request": { "method": "POST", "path": "/api/lm/example-images/set-nsfw-level", "json": { "model_hash": "{a64}", "nsfw_level": 4, "source": "civitai", "index": 99 } }, "status": 404, "body": { "code": "not_found" } },
+    { "name": "rate_missing_index", "request": { "method": "POST", "path": "/api/lm/example-images/set-nsfw-level", "json": { "model_hash": "{a64}", "nsfw_level": 4, "source": "civitai" } }, "status": 400, "body": { "code": "invalid_parameter" } },
+    { "name": "rate_negative_index", "request": { "method": "POST", "path": "/api/lm/example-images/set-nsfw-level", "json": { "model_hash": "{a64}", "nsfw_level": 4, "source": "civitai", "index": -1 } }, "status": 400, "body": { "code": "invalid_parameter" } },
+    { "name": "rate_unknown_custom_id", "request": { "method": "POST", "path": "/api/lm/example-images/set-nsfw-level", "json": { "model_hash": "{a64}", "nsfw_level": 4, "source": "custom", "id": "nope0000" } }, "status": 404, "body": { "code": "not_found" } },
+    { "name": "rate_unknown_source", "request": { "method": "POST", "path": "/api/lm/example-images/set-nsfw-level", "json": { "model_hash": "{a64}", "nsfw_level": 4, "source": "local", "index": 0 } }, "status": 400, "body": { "code": "invalid_parameter" } },
+    { "name": "rate_hash_of_no_model", "request": { "method": "POST", "path": "/api/lm/example-images/set-nsfw-level", "json": { "model_hash": "{964}", "nsfw_level": 4, "source": "civitai", "index": 0 } }, "status": 404, "body": { "code": "not_found" } }
+  ],
+  "open_folder": {
+    "_note": "POST /api/lm/open-example-images-folder {model_hash}. `local_request` false = the request carries X-Forwarded-For. The launcher is a fake that records its target.",
+    "cases": [
+      { "name": "system_local", "settings": { "example_images_open_mode": "system" }, "local_request": true, "json": { "model_hash": "{a64}" }, "status": 200, "exact": true, "body": { "success": true }, "launched": "{X}/{a64}" },
+      { "name": "system_remote_falls_back", "settings": { "example_images_open_mode": "system" }, "local_request": false, "json": { "model_hash": "{a64}" }, "status": 200, "body": { "success": true, "mode": "clipboard", "path": "{X}/{a64}" }, "launched": null },
+      { "name": "clipboard_server_path", "settings": { "example_images_open_mode": "clipboard", "example_images_local_root": "" }, "json": { "model_hash": "{a64}" }, "status": 200, "body": { "success": true, "mode": "clipboard", "path": "{X}/{a64}" }, "launched": null },
+      { "name": "clipboard_windows_local_root", "settings": { "example_images_open_mode": "clipboard", "example_images_local_root": "Z:\\examples\\" }, "json": { "model_hash": "{a64}" }, "status": 200, "body": { "mode": "clipboard", "path": "Z:\\examples\\{a64}" } },
+      { "name": "clipboard_posix_local_root", "settings": { "example_images_open_mode": "clipboard", "example_images_local_root": "/mnt/examples/" }, "json": { "model_hash": "{A64}" }, "status": 200, "body": { "mode": "clipboard", "path": "/mnt/examples/{a64}" } },
+      { "name": "uri_encoded_local_path", "settings": { "example_images_open_mode": "uri_template", "example_images_local_root": "Z:\\ex amples", "example_images_open_uri_template": "vscode://file/{{encoded_local_path}}" }, "json": { "model_hash": "{a64}" }, "status": 200, "body": { "success": true, "mode": "uri", "uri": "vscode://file/Z%3A%5Cex%20amples%5C{a64}" } },
+      { "name": "uri_file_uri_drive", "settings": { "example_images_open_mode": "uri_template", "example_images_local_root": "Z:\\ex amples", "example_images_open_uri_template": "{{file_uri}}" }, "json": { "model_hash": "{a64}" }, "status": 200, "body": { "mode": "uri", "uri": "file:///Z:/ex%20amples/{a64}" } },
+      { "name": "uri_file_uri_posix", "settings": { "example_images_open_mode": "uri_template", "example_images_local_root": "/mnt/ex", "example_images_open_uri_template": "{{file_uri}}" }, "json": { "model_hash": "{a64}" }, "status": 200, "body": { "mode": "uri", "uri": "file:///mnt/ex/{a64}" } },
+      { "name": "uri_file_uri_unc", "settings": { "example_images_open_mode": "uri_template", "example_images_local_root": "\\\\nas\\share\\ex", "example_images_open_uri_template": "{{file_uri}}" }, "json": { "model_hash": "{a64}" }, "status": 200, "body": { "mode": "uri", "uri": "file://nas/share/ex/{a64}" } },
+      { "name": "uri_all_placeholders", "settings": { "example_images_open_mode": "uri_template", "example_images_local_root": "/mnt/ex", "example_images_open_uri_template": "myapp://open?p={{local_path}}&rel={{relative_path}}&e={{encoded_relative_path}}&h={{model_hash}}&x={{unknown}}" }, "json": { "model_hash": "{a64}" }, "status": 200, "body": { "mode": "uri", "uri": "myapp://open?p=/mnt/ex/{a64}&rel={a64}&e={a64}&h={a64}&x={{unknown}}" } },
+      { "name": "uri_script_scheme_refused", "settings": { "example_images_open_mode": "uri_template", "example_images_open_uri_template": "javascript:alert('{{local_path}}')" }, "json": { "model_hash": "{a64}" }, "status": 400, "body": { "success": false, "code": "invalid_parameter", "error_code": "invalid_parameter", "error": "The URI template gives no usable address." } },
+      { "name": "uri_bare_drive_path_refused", "settings": { "example_images_open_mode": "uri_template", "example_images_local_root": "Z:\\ex", "example_images_open_uri_template": "{{local_path}}" }, "json": { "model_hash": "{a64}" }, "status": 400, "body": { "code": "invalid_parameter" } },
+      { "name": "uri_empty_template", "settings": { "example_images_open_mode": "uri_template", "example_images_open_uri_template": "" }, "json": { "model_hash": "{a64}" }, "status": 400, "body": { "code": "invalid_parameter" } },
+      { "name": "no_folder_yet", "settings": { "example_images_open_mode": "clipboard" }, "json": { "model_hash": "{c64}" }, "status": 404, "body": { "success": false, "code": "not_found", "error_code": "not_found", "error": "No example images folder for this model yet." }, "files_after": { "{X}/{c64}": "absent" } },
+      { "name": "bad_hash", "settings": { "example_images_open_mode": "clipboard" }, "json": { "model_hash": "abcd" }, "status": 400, "body": { "code": "invalid_parameter" } }
+    ]
+  },
+  "cross_site": {
+    "_note": "The cross-site request guard applied to every POST. Headers: Sec-Fetch-Site: cross-site, Origin: https://evil.example, no X-LM-Client.",
+    "status": 403,
+    "body": { "success": false, "code": "csrf_blocked" },
+    "requests": [
+      "POST /api/lm/download-example-images", "POST /api/lm/pause-example-images", "POST /api/lm/resume-example-images", "POST /api/lm/stop-example-images",
+      "POST /api/lm/force-download-example-images", "POST /api/lm/import-example-images", "POST /api/lm/delete-example-image",
+      "POST /api/lm/example-images/set-nsfw-level", "POST /api/lm/open-example-images-folder", "POST /api/lm/cleanup-example-image-folders", "POST /api/lm/usage/record"
+    ],
+    "expect": "nothing was started, written, moved or counted"
+  }
+}

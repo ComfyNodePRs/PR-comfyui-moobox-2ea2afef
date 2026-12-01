@@ -1,0 +1,141 @@
+{
+  "_source": "No recipe file exists in the folders, so nothing here is copied from disk.",
+  "_how": "Create two empty temporary folders: {L} (the only root of the loras library) and {C} (the only checkpoint root). Build `loras` below {L} and `checkpoints` below {C} like tests/manager/fixtures/library/library_tree.json (`size` zero bytes, or the UTF-8 JSON text of `json`). The setting recipes_path stays empty, so the recipes root {R} is {L}/recipes. Build `recipes` below {R}: `json` = UTF-8 JSON text, `text` = literal text, `copy` = a copy of that file of this fixture folder (images/ is written by make_images.py). Run the first scan of loras and checkpoints, then every other fixture of this folder applies. Placeholders: {L}, {C}, {R} absolute with forward slashes; {Q:<path>} = <path> percent-encoded with no safe characters; {V} = any decimal integer. Ids: r1 = 11111111-1111-4111-8111-111111111111, r2 = 22222222-..., r3 = 33333333-..., r4 = 44444444-... (same pattern).",
+  "loras": [
+    { "path": "film_grain.safetensors", "size": 1000 },
+    { "path": "film_grain.webp", "size": 10 },
+    { "path": "film_grain.metadata.json", "json": { "model_name": "Film Grain", "base_model": "SDXL 1.0", "sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa", "autov3": "a1a1a1a1a1a1", "civitai": { "id": 111, "modelId": 11, "name": "v2" } } },
+    { "path": "styles/detail_tweaker.safetensors", "size": 1000 },
+    { "path": "styles/detail_tweaker.metadata.json", "json": { "model_name": "Detail Tweaker", "base_model": "SDXL 1.0", "sha256": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb", "civitai": { "id": 222, "modelId": 22, "name": "v1" } } },
+    { "path": "styles/Ink Wash.safetensors", "size": 1000 },
+    { "path": "styles/Ink Wash.metadata.json", "json": { "model_name": "Ink Wash", "base_model": "Pony", "sha256": "eeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeee" } }
+  ],
+  "checkpoints": [
+    { "path": "base_xl.safetensors", "size": 2000 },
+    { "path": "base_xl.metadata.json", "json": { "model_name": "Base XL", "base_model": "SDXL 1.0", "sha256": "c0c0c0c0c0c0c0c0c0c0c0c0c0c0c0c0c0c0c0c0c0c0c0c0c0c0c0c0c0c0c0c0", "civitai": { "id": 5, "modelId": 50, "name": "v1.0" } } }
+  ],
+  "recipes": [
+    { "path": "11111111-1111-4111-8111-111111111111.webp", "copy": "images/recipe_r1.webp" },
+    {
+      "path": "11111111-1111-4111-8111-111111111111.recipe.json",
+      "json": {
+        "id": "11111111-1111-4111-8111-111111111111",
+        "file_path": "X:/elsewhere/recipes/11111111-1111-4111-8111-111111111111.webp",
+        "title": "Cozy cabin",
+        "modified": 1700000200,
+        "created_date": 1700000100,
+        "base_model": "SDXL 1.0",
+        "loras": [
+          { "file_name": "film_grain", "hash": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa", "strength": 0.8, "modelVersionId": 111, "modelName": "Film Grain", "modelVersionName": "v2", "isDeleted": false, "x_entry": 1 },
+          { "file_name": "ghost_v3", "hash": "CCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCC", "strength": 0.5, "modelVersionId": 999, "modelName": "Ghost", "modelVersionName": "v3", "isDeleted": false }
+        ],
+        "checkpoint": { "type": "checkpoint", "modelId": 50, "modelVersionId": 5, "name": "Base XL", "version": "v1.0", "modelName": "Base XL", "modelVersionName": "v1.0", "hash": "c0c0c0c0c0c0c0c0c0c0c0c0c0c0c0c0c0c0c0c0c0c0c0c0c0c0c0c0c0c0c0c0", "file_name": "base_xl", "baseModel": "SDXL 1.0" },
+        "gen_params": { "prompt": "a cozy cabin in the snowy woods", "negative_prompt": "blurry", "steps": 30, "sampler": "Euler a", "cfg_scale": 7, "seed": 42, "size": "832x1216" },
+        "tags": ["landscape", "night"],
+        "favorite": true,
+        "source_path": "https://civitai.com/images/123",
+        "preview_nsfw_level": 1,
+        "fingerprint": "stale-value",
+        "x_custom": { "keep": true }
+      }
+    },
+    { "path": "portraits/22222222-2222-4222-8222-222222222222.webp", "copy": "images/recipe_r2.webp" },
+    {
+      "path": "portraits/22222222-2222-4222-8222-222222222222.recipe.json",
+      "json": {
+        "id": "22222222-2222-4222-8222-222222222222",
+        "title": "Ink portrait 10",
+        "modified": 1700000300,
+        "created_date": 1700000300,
+        "base_model": "Pony",
+        "loras": [
+          { "file_name": "Ink Wash", "hash": "eeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeee", "strength": 1, "modelVersionId": 0, "modelName": "Ink Wash", "modelVersionName": "" },
+          { "file_name": "gone", "hash": "dddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd", "strength": 0.6, "modelVersionId": 555, "modelName": "Gone", "modelVersionName": "v1", "isDeleted": true }
+        ],
+        "gen_params": { "prompt": "ink portrait of a sailor", "steps": 20 },
+        "tags": ["portrait"],
+        "preview_nsfw_level": 4
+      }
+    },
+    {
+      "path": "portraits/old/33333333-3333-4333-8333-333333333333.recipe.json",
+      "_note": "no media file; a string strength; one entry matched by version id only; one excluded entry; folder key points elsewhere",
+      "json": {
+        "id": "33333333-3333-4333-8333-333333333333",
+        "title": "Ink portrait 2",
+        "created_date": 1700000050,
+        "modified": 1700000060,
+        "base_model": "",
+        "folder": "somewhere/else",
+        "loras": [
+          { "file_name": "detail-old-name", "hash": "", "strength": "0.7", "modelVersionId": 222, "modelName": "Detail Tweaker", "modelVersionName": "v1" },
+          { "file_name": "skipme", "hash": "ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff", "strength": 1, "modelVersionId": 0, "exclude": true }
+        ],
+        "tags": ["Portrait", "draft", " "],
+        "favorite": "yes"
+      }
+    },
+    { "path": "44444444-4444-4444-8444-444444444444.webp", "copy": "images/recipe_r4.webp" },
+    {
+      "path": "44444444-4444-4444-8444-444444444444.recipe.json",
+      "json": { "id": "another-id-in-the-file", "title": "No loras", "created_date": 1700000400, "modified": 1700000400, "base_model": "SDXL 1.0", "loras": [], "gen_params": { "prompt": "castle on a hill" }, "tags": [] }
+    },
+    { "path": "broken.recipe.json", "text": "{not json" },
+    { "path": "list.recipe.json", "text": "[1, 2]" },
+    { "path": "notes.txt", "text": "not a recipe" },
+    { "path": "bad id!.recipe.json", "json": { "title": "Name outside the id pattern" } },
+    { "path": ".lm-pending-delete/0123456789abcdef0123456789abcdef/99999999-9999-4999-8999-999999999999.recipe.json", "json": { "title": "Staged, never listed" } },
+    { "path": "empty_folder/.keep", "text": "" }
+  ],
+  "expected_items": {
+    "_note": "GET /api/lm/recipes items, compared by containment (extra keys allowed). Every key shown for r1 is present in every item; `checkpoint` is null without one.",
+    "r1": {
+      "id": "11111111-1111-4111-8111-111111111111",
+      "title": "Cozy cabin",
+      "file_path": "{R}/11111111-1111-4111-8111-111111111111.webp",
+      "file_url": "/api/lm/previews?path={Q:{R}/11111111-1111-4111-8111-111111111111.webp}&v={V}",
+      "folder": "",
+      "base_model": "SDXL 1.0",
+      "tags": ["landscape", "night"],
+      "favorite": true,
+      "loras": [
+        { "file_name": "film_grain", "hash": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa", "strength": 0.8, "modelVersionId": 111, "modelName": "Film Grain", "modelVersionName": "v2", "isDeleted": false, "hashInvalid": false, "exclude": false, "inLibrary": true, "localPath": "{L}/film_grain.safetensors", "preview_url": "/api/lm/previews?path={Q:{L}/film_grain.webp}&v={V}", "x_entry": 1 },
+        { "file_name": "ghost_v3", "hash": "cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc", "strength": 0.5, "modelVersionId": 999, "modelName": "Ghost", "modelVersionName": "v3", "isDeleted": false, "hashInvalid": false, "exclude": false, "inLibrary": false, "localPath": null, "preview_url": "" }
+      ],
+      "checkpoint": { "type": "checkpoint", "modelId": 50, "modelVersionId": 5, "name": "Base XL", "version": "v1.0", "modelName": "Base XL", "modelVersionName": "v1.0", "hash": "c0c0c0c0c0c0c0c0c0c0c0c0c0c0c0c0c0c0c0c0c0c0c0c0c0c0c0c0c0c0c0c0", "file_name": "base_xl", "baseModel": "SDXL 1.0", "inLibrary": true, "localPath": "{C}/base_xl.safetensors", "preview_url": "" },
+      "gen_params": { "prompt": "a cozy cabin in the snowy woods", "negative_prompt": "blurry", "steps": 30, "sampler": "Euler a", "cfg_scale": 7, "seed": 42, "size": "832x1216" },
+      "source_path": "https://civitai.com/images/123",
+      "fingerprint": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa:0.80|cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc:0.50",
+      "has_workflow": true,
+      "preview_nsfw_level": 1,
+      "width": 64,
+      "height": 96,
+      "created_date": 1700000100,
+      "modified": 1700000200
+    },
+    "r2": {
+      "id": "22222222-2222-4222-8222-222222222222", "title": "Ink portrait 10", "folder": "portraits", "base_model": "Pony", "favorite": false, "checkpoint": null, "has_workflow": false, "preview_nsfw_level": 4, "width": 48, "height": 48,
+      "file_path": "{R}/portraits/22222222-2222-4222-8222-222222222222.webp",
+      "loras": [
+        { "file_name": "Ink Wash", "inLibrary": true, "localPath": "{L}/styles/Ink Wash.safetensors", "preview_url": "", "strength": 1 },
+        { "file_name": "gone", "inLibrary": false, "isDeleted": true, "localPath": null }
+      ],
+      "fingerprint": "dddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd:0.60|eeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeee:1.00"
+    },
+    "r3": {
+      "id": "33333333-3333-4333-8333-333333333333", "title": "Ink portrait 2", "folder": "portraits/old", "base_model": "", "tags": ["Portrait", "draft"], "favorite": false, "file_path": "", "file_url": "", "width": 0, "height": 0, "has_workflow": false, "preview_nsfw_level": 0, "gen_params": {}, "source_path": "", "checkpoint": null,
+      "loras": [
+        { "file_name": "detail-old-name", "hash": "", "strength": 0.7, "modelVersionId": 222, "inLibrary": true, "localPath": "{L}/styles/detail_tweaker.safetensors" },
+        { "file_name": "skipme", "exclude": true, "inLibrary": false, "localPath": null }
+      ],
+      "fingerprint": "v222:0.70"
+    },
+    "r4": { "id": "44444444-4444-4444-8444-444444444444", "title": "No loras", "folder": "", "loras": [], "fingerprint": "", "width": 40, "height": 30, "created_date": 1700000400 }
+  },
+  "expected_detail_r1": {
+    "_note": "GET /api/lm/recipe/<r1>: the list item plus these keys. x_custom is not part of the answer (unknown record keys stay in the file only).",
+    "success": true,
+    "recipe_json_path": "{R}/11111111-1111-4111-8111-111111111111.recipe.json"
+  },
+  "never_listed": ["broken", "list", "bad id!", "99999999-9999-4999-8999-999999999999", "another-id-in-the-file"]
+}

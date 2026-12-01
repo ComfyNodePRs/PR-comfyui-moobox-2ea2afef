@@ -1,0 +1,187 @@
+/**
+ * "Send to ComfyUI" / "Copy LoRA syntax" for LoRA cards and the detail drawer.
+ * Node selection for workflows with several LoRA nodes goes through the shared
+ * NodePickerDialog (mounted once in App.vue).
+ */
+
+import { ref } from 'vue'
+import { ApiError } from '@/api/http'
+import { createModelApi, workflowApi } from '@/api/endpoints'
+import type { LibraryPrefix, ModelItem } from '@/api/types'
+import { useAppSettings } from './useAppSettings'
+import { copyText, useToasts } from './useFeedback'
+import {
+  buildLoraCopyText,
+  buildLoraSyntax,
+  buildUpdateLoraCodeBody,
+  loraTargetNodes,
+  resolveNodeReference,
+  textTargetNodes,
+  widgetTargetNodes,
+  type RegistryNode,
+  type SendExclusions,
+  type SendMode,
+} from '@/utils/workflow'
+import { modelSendTarget, pickRelativePath } from '@/utils/modelSend'
+import { t, type MessageKey } from '@/i18n'
+
+/** Title and hint of the picker when the send is not about LoRAs. */
+export interface NodePickerLabels {
+  title: string
+  hint: MessageKey
+}
+
+export interface NodePickerRequest {
+  nodes: Record<string, RegistryNode>
+  mode: SendMode
+  labels?: NodePickerLabels
+  resolve: (keys: string[] | null) => void
+}
+
+const pickerState = ref<NodePickerRequest | null>(null)
+
+export function useNodePicker() {
+  function pick(nodes: Record<string, RegistryNode>, mode: SendMode, labels?: NodePickerLabels): Promise<string[] | null> {
+    pickerState.value?.resolve(null)
+    return new Promise((resolve) => {
+      pickerState.value = {
+        nodes,
+        mode,
+        labels,
+        resolve: (keys) => {
+          pickerState.value = null
+          resolve(keys)
+        },
+      }
+    })
+  }
+  return { pickerState, pick }
+}
+
+export interface LoraActionOptions {
+  mode?: SendMode
+  /** Model strength override (drawer input); defaults to the usage tips. */
+  strength?: number | null
+  trainedWords?: string[]
+}
+
+type LoraLike = Pick<ModelItem, 'file_name' | 'folder' | 'usage_tips' | 'civitai'>
+
+export function useSendToWorkflow() {
+  const toasts = useToasts()
+  const { settings, load } = useAppSettings()
+  const { pick } = useNodePicker()
+
+  function syntaxFor(item: LoraLike, strength?: number | null): string {
+    return buildLoraSyntax(item, { format: String(settings.value?.lora_syntax_format ?? 'legacy'), strength })
+  }
+
+  async function copyLora(item: LoraLike, options: LoraActionOptions = {}): Promise<boolean> {
+    await load()
+    const words = options.trainedWords ?? item.civitai?.trainedWords ?? []
+    const syntax = syntaxFor(item, options.strength)
+    const text = buildLoraCopyText(syntax, words, !!settings.value?.include_trigger_words)
+    const ok = await copyText(text)
+    // The include_trigger_words setting adds the words: say so, the copy icon alone means "syntax".
+    if (ok) toasts.success(t(text === syntax ? 'workflow.syntaxCopied' : 'workflow.syntaxWordsCopied'))
+    else toasts.error(t('common.copyFailed'))
+    return ok
+  }
+
+  /** The nodes of the open ComfyUI workflows; a failure (standalone mode, nothing open, unreachable) goes to `warn`. */
+  async function readRegistry(warn: (message: string) => void, noNodes: string): Promise<Record<string, RegistryNode> | null> {
+    try {
+      return (await workflowApi.registry()).nodes ?? {}
+    } catch (error) {
+      const reason = error instanceof ApiError ? (error.payload as { error?: string } | null)?.error : undefined
+      if (reason === 'Standalone Mode Active') warn(t('workflow.standalone'))
+      else if (reason === 'Empty Registry') warn(noNodes)
+      else warn(t('workflow.registryFailed', { error: (error as Error).message }))
+      return null
+    }
+  }
+
+  const exclusions = () => settings.value?.send_to_workflow_exclusions as SendExclusions | undefined
+
+  /** Sends a ready LoRA code to the chosen node(s); `copyFallback` is offered when that is impossible. */
+  async function sendCode(code: string, mode: SendMode, copyFallback: () => void): Promise<boolean> {
+    const warnWithCopy = (message: string) => toasts.warning(message, { label: t('workflow.copySyntax'), run: copyFallback })
+    const nodes = await readRegistry(warnWithCopy, t('workflow.noNodes'))
+    if (!nodes) return false
+
+    const targets = loraTargetNodes(nodes, exclusions())
+    const keys = Object.keys(targets)
+    if (!keys.length) {
+      warnWithCopy(t('workflow.noNodes'))
+      return false
+    }
+    const chosen = keys.length === 1 ? keys : await pick(targets, mode)
+    if (!chosen?.length) return false
+
+    try {
+      await workflowApi.updateLoraCode(buildUpdateLoraCodeBody(code, mode, chosen, targets))
+      toasts.success(t(mode === 'replace' ? 'workflow.replaced' : 'workflow.appended'))
+      return true
+    } catch (error) {
+      toasts.error(t('workflow.sendFailed', { error: (error as Error).message }))
+      return false
+    }
+  }
+
+  async function sendLora(item: LoraLike, options: LoraActionOptions = {}): Promise<boolean> {
+    await load()
+    return sendCode(syntaxFor(item, options.strength), options.mode ?? 'append', () => void copyLora(item, options))
+  }
+
+  /** Selection mode: all LoRAs in one update, joined with ", " like the classic bulk send. */
+  async function sendLoras(items: LoraLike[], mode: SendMode = 'append'): Promise<boolean> {
+    if (!items.length) return false
+    await load()
+    const code = items.map((item) => syntaxFor(item)).join(', ')
+    return sendCode(code, mode, () =>
+      void copyText(code).then((ok) => (ok ? toasts.success(t('workflow.syntaxCopied')) : toasts.error(t('common.copyFailed')))),
+    )
+  }
+
+  /**
+   * Checkpoint, Other model or embedding: writes the file's relative path into the chosen loader widget(s)
+   * (`ckpt_name`, `unet_name`, `vae_name`, ...) or appends `embedding:<name>` to the chosen prompt node(s). The value
+   * can be copied instead, as for LoRAs, when no node can take it.
+   */
+  async function sendModelFile(prefix: LibraryPrefix, item: ModelItem): Promise<boolean> {
+    const target = modelSendTarget(prefix, item)
+    if (!target) {
+      toasts.warning(t('send.model.unsupported'))
+      return false
+    }
+    await load()
+    const name = item.model_name || item.file_name
+    const value = target.kind === 'text' ? target.text : pickRelativePath(await createModelApi(prefix).relativePaths(item.file_name).catch(() => []), item)
+    const warnWithCopy = (message: string) =>
+      toasts.warning(message, { label: t('common.copy'), run: () => void copyText(value).then((ok) => (ok ? toasts.success(t('common.copied')) : toasts.error(t('common.copyFailed')))) })
+    const noNodes = target.kind === 'text' ? t('send.model.noPromptNodes') : t('send.model.noWidgetNodes', { widget: target.widget })
+    const nodes = await readRegistry(warnWithCopy, noNodes)
+    if (!nodes) return false
+
+    const targets = target.kind === 'text' ? textTargetNodes(nodes, exclusions()) : widgetTargetNodes(nodes, target.widget, exclusions())
+    const keys = Object.keys(targets)
+    if (!keys.length) {
+      warnWithCopy(noNodes)
+      return false
+    }
+    const chosen = keys.length === 1 ? keys : await pick(targets, target.kind === 'text' ? 'append' : 'replace', { title: t('send.model.pickTitle', { name }), hint: 'send.model.pickHint' })
+    if (!chosen?.length) return false
+
+    const nodeIds = chosen.map((key) => resolveNodeReference(key, targets))
+    try {
+      await workflowApi.updateNodeWidget(target.kind === 'text' ? { action: 'inject_text', value, mode: 'append', node_ids: nodeIds } : { widget_name: target.widget, value, node_ids: nodeIds })
+      toasts.success(t('send.model.done', { name }))
+      return true
+    } catch (error) {
+      toasts.error(t('workflow.sendFailed', { error: (error as Error).message }))
+      return false
+    }
+  }
+
+  return { sendLora, sendLoras, sendModelFile, copyLora, syntaxFor, sendCode }
+}

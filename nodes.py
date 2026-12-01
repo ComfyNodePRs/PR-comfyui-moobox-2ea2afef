@@ -1,0 +1,595 @@
+from __future__ import annotations
+
+import json
+import os
+import random
+import struct
+
+import torch
+
+import comfy.model_sampling
+import comfy.samplers
+import comfy.utils
+import folder_paths
+from comfy.cldm.control_types import UNION_CONTROLNET_TYPES
+import nodes
+from comfy_api.latest import io
+
+from .logic import ILLUSTRIOUS_RESOLUTIONS, filter_words, format_tags, header_words, join_prompt, lora_tag, merge_words, order_illustrious, read_categories, krea2_shift, read_state, resolve_lora_name, sidecar_words, split_sigmas
+from .manager import active_wildcards, wildcards_revision
+from .manager.core.expand import expand
+
+TAGS_FILE = os.path.join(folder_paths.get_user_directory(), "moobox", "tags.csv")
+_categories = (None, {})
+# Default for optional lazy inputs: tells "not connected" apart from None ("connected, not yet evaluated").
+_MISSING = object()
+
+
+def tag_categories() -> dict[str, int]:
+    global _categories
+    mtime = os.path.getmtime(TAGS_FILE) if os.path.isfile(TAGS_FILE) else None
+    if _categories[0] != mtime:
+        text = ""
+        if mtime is not None:
+            with open(TAGS_FILE, encoding="utf-8") as file:
+                text = file.read()
+        _categories = (mtime, read_categories(text))
+    return _categories[1]
+
+
+def resolve_lora(name: str) -> str:
+    return folder_paths.get_full_path_or_raise("loras", resolve_lora_name(name, folder_paths.get_filename_list("loras")))
+
+
+def file_words(path: str) -> list[str]:
+    """Trigger words from the sidecar metadata file, else the safetensors header; none when absent or unreadable."""
+    try:
+        with open(os.path.splitext(path)[0] + ".metadata.json", encoding="utf-8") as file:
+            words = sidecar_words(file.read())
+    except (OSError, ValueError):
+        words = []
+    if words or not path.lower().endswith(".safetensors"):
+        return words
+    try:
+        return header_words(comfy.utils.safetensors_header(path))
+    except (OSError, ValueError, struct.error):
+        return []
+
+
+class MooBoxLoraLoader(io.ComfyNode):
+    @classmethod
+    def define_schema(cls):
+        return io.Schema(
+            node_id="MooBoxLoraLoader",
+            display_name="LoRA Loader (MooBox)",
+            category="MooBox/LoRA",
+            inputs=[
+                io.Model.Input("model"),
+                io.String.Input("loras", default="[]", extra_dict={"widgetType": "MOOBOX_LORAS"}),
+                io.Clip.Input("clip", optional=True),
+                io.Combo.Input("family", options=["Any", "SDXL", "Anima", "Krea 2", "MOSS", "Unknown"], default="Any", optional=True, socketless=True,
+                               tooltip="Only show LoRAs of this model family in the search, read from the file header. SDXL also covers Illustrious, NoobAI, Pony and SD 1.5. Unknown lists files that match no family. Search filter only; added LoRAs are kept."),
+            ],
+            outputs=[io.Model.Output("MODEL"), io.Clip.Output("CLIP"), io.String.Output("trigger_words"), io.String.Output("loaded_loras")],
+        )
+
+    @classmethod
+    def validate_inputs(cls, loras, **kwargs):
+        files = folder_paths.get_filename_list("loras")
+        problems = []
+        for entry in read_state(loras):
+            if entry.get("active", True):
+                try:
+                    resolve_lora_name(entry["name"], files)
+                except ValueError as error:
+                    problems.append(str(error))
+        return "; ".join(problems) or True
+
+    @classmethod
+    def execute(cls, model, loras, clip=None, family="Any"):
+        entries = read_state(loras)
+        native = nodes.LoraLoader()
+        loaded = []
+        words = []
+        files = folder_paths.get_filename_list("loras")
+        for entry in entries:
+            if not entry.get("active", True):
+                continue
+            name = resolve_lora_name(entry["name"], files)
+            strength = float(entry.get("strength", 1))
+            clip_strength = float(entry.get("clipStrength", strength))
+            model, clip = native.load_lora(model, clip, name, strength, clip_strength)
+            loaded.append(lora_tag(name, strength, clip_strength))
+            words.append(entry.get("words") or file_words(folder_paths.get_full_path_or_raise("loras", name)))
+        message = merge_words(words)
+        return io.NodeOutput(model, clip, message, " ".join(loaded), ui={"trigger_words": [message]})
+
+
+class MooBoxTriggerWords(io.ComfyNode):
+    @classmethod
+    def define_schema(cls):
+        return io.Schema(
+            node_id="MooBoxTriggerWords",
+            display_name="Trigger Words (MooBox)",
+            category="MooBox/LoRA",
+            inputs=[
+                io.String.Input("selection", default='{"source":"","groups":[]}', extra_dict={"widgetType": "MOOBOX_TRIGGERS"}),
+                io.Boolean.Input("default_active", default=False, tooltip="Initial state of new groups. Existing selections are kept."),
+                io.String.Input("trigger_words", optional=True, force_input=True),
+            ],
+            outputs=[io.String.Output("filtered_trigger_words")],
+        )
+
+    @classmethod
+    def execute(cls, selection, default_active=False, trigger_words=None):
+        state = read_state(selection)
+        source = state.get("source", "") if trigger_words is None else trigger_words
+        return io.NodeOutput(filter_words(source, state, default_active), ui={"source": [source]})
+
+
+class MooBoxTagPrompt(io.ComfyNode):
+    @classmethod
+    def define_schema(cls):
+        return io.Schema(
+            node_id="MooBoxTagPrompt",
+            display_name="Tag Prompt (MooBox)",
+            category="MooBox/Prompt",
+            inputs=[io.String.Input("tags", default="", extra_dict={"widgetType": "MOOBOX_TAGS"})],
+            outputs=[io.String.Output("tags")],
+        )
+
+    @classmethod
+    def execute(cls, tags):
+        return io.NodeOutput(format_tags(tags))
+
+
+class MooBoxTagTextPrompt(io.ComfyNode):
+    @classmethod
+    def define_schema(cls):
+        return io.Schema(
+            node_id="MooBoxTagTextPrompt",
+            display_name="Tag + Text Prompt (MooBox)",
+            category="MooBox/Prompt",
+            inputs=[
+                io.String.Input("tags", default="", extra_dict={"widgetType": "MOOBOX_TAGS"}),
+                io.String.Input("natural_text", default="", multiline=True),
+                io.Combo.Input("order", options=["tags first", "text first"]),
+            ],
+            outputs=[io.String.Output("prompt"), io.String.Output("tags"), io.String.Output("natural_language")],
+        )
+
+    @classmethod
+    def execute(cls, tags, natural_text, order):
+        parts = (format_tags(tags), natural_text.strip())
+        return io.NodeOutput(join_prompt(*(parts if order == "tags first" else parts[::-1])), *parts)
+
+
+class MooBoxWildcards(io.ComfyNode):
+    @classmethod
+    def define_schema(cls):
+        return io.Schema(
+            node_id="MooBoxWildcards",
+            display_name="Wildcards (MooBox)",
+            category="MooBox/Prompt",
+            description="Replaces __key__ with a value of an active wildcard pack of MooBox LM and {a|b} with one of its options; the seed decides the picks.",
+            inputs=[
+                io.String.Input("text", default="", multiline=True),
+                io.Int.Input("seed", default=0, min=0, max=0xffffffffffffffff, control_after_generate=True),
+            ],
+            outputs=[io.String.Output("text")],
+        )
+
+    # The active revision changes with every change of the active packs, so the node runs again after one.
+    @classmethod
+    def fingerprint_inputs(cls, text, seed):
+        return text, seed, wildcards_revision()
+
+    @classmethod
+    def execute(cls, text, seed):
+        table = active_wildcards()
+        if table is None:
+            return io.NodeOutput(text)
+        picks = random.Random(seed)
+        return io.NodeOutput(expand(text, table, lambda weights: picks.choices(range(len(weights)), weights)[0]))
+
+
+MAX_SEEDS = 16
+MAX_RANDOM = 2 ** 50
+
+
+class MooBoxSeeds(io.ComfyNode):
+    @classmethod
+    def define_schema(cls):
+        return io.Schema(
+            node_id="MooBoxSeeds",
+            display_name="Seeds (MooBox)",
+            category="MooBox/Utility",
+            inputs=[io.String.Input("seeds", default="[-1]", socketless=True, extra_dict={"widgetType": "MOOBOX_SEEDS"})],
+            outputs=[io.Int.Output(f"seed_{i}") for i in range(1, MAX_SEEDS + 1)],
+        )
+
+    # The editor replaces -1 when queueing; API prompts that still hold -1 get a new random seed on every run.
+    @classmethod
+    def fingerprint_inputs(cls, seeds):
+        return float("nan") if -1 in json.loads(seeds) else seeds
+
+    @classmethod
+    def execute(cls, seeds):
+        values = [random.randrange(MAX_RANDOM) if seed == -1 else seed for seed in map(int, json.loads(seeds))]
+        if not 1 <= len(values) <= MAX_SEEDS:
+            raise ValueError(f"Use 1 to {MAX_SEEDS} seeds.")
+        return io.NodeOutput(*values, *[0] * (MAX_SEEDS - len(values)))
+
+
+class MooBoxIllustriousTags(io.ComfyNode):
+    @classmethod
+    def define_schema(cls):
+        return io.Schema(
+            node_id="MooBoxIllustriousTags",
+            display_name="Illustrious Tags (MooBox)",
+            category="MooBox/Prompt",
+            inputs=[
+                io.String.Input("tags", default="", extra_dict={"widgetType": "MOOBOX_TAGS"}),
+                io.Combo.Input("quality_tags", options=["front", "end"], tooltip="Where quality, year and rating tags go. The rest is ordered: count, character, series, artist, general, meta, then tags missing from the tag list (such as LoRA trigger words)."),
+                io.String.Input("trigger_words", optional=True, force_input=True),
+            ],
+            outputs=[io.String.Output("tags")],
+        )
+
+    @classmethod
+    def execute(cls, tags, quality_tags, trigger_words=None):
+        return io.NodeOutput(order_illustrious(join_prompt(tags, trigger_words or ""), tag_categories(), quality_tags == "front"))
+
+
+class MooBoxPromptEncode(io.ComfyNode):
+    @classmethod
+    def define_schema(cls):
+        return io.Schema(
+            node_id="MooBoxPromptEncode",
+            display_name="Prompt Encode (MooBox)",
+            category="MooBox/Prompt",
+            description="Encodes the text plus trigger words as positive and builds the negative from its own text or by zeroing out the positive.",
+            inputs=[
+                io.Clip.Input("clip"),
+                io.String.Input("text", default="", multiline=True),
+                io.String.Input("trigger_words", optional=True, force_input=True),
+                io.Combo.Input("negative_mode", options=["text", "zero out"], tooltip="text: encode negative_text, for SDXL, Anima and MOSS. zero out: zero the positive conditioning, for models without a negative prompt such as Krea 2."),
+                io.String.Input("negative_text", default="", multiline=True, tooltip="Only used when negative_mode is text."),
+            ],
+            outputs=[io.Conditioning.Output("positive"), io.Conditioning.Output("negative"), io.String.Output("prompt")],
+        )
+
+    @classmethod
+    def execute(cls, clip, text, negative_mode, negative_text, trigger_words=None):
+        prompt = join_prompt(text, trigger_words or "")
+        positive = nodes.CLIPTextEncode().encode(clip, prompt)[0]
+        if negative_mode == "zero out":
+            negative = nodes.ConditioningZeroOut().zero_out(positive)[0]
+        else:
+            negative = nodes.CLIPTextEncode().encode(clip, negative_text)[0]
+        return io.NodeOutput(positive, negative, prompt)
+
+
+class MooBoxGroupsToggle(io.ComfyNode):
+    @classmethod
+    def define_schema(cls):
+        return io.Schema(
+            node_id="MooBoxGroupsToggle",
+            display_name="Groups Toggle (MooBox)",
+            category="MooBox/Utility",
+            description="One switch per group to bypass or mute all nodes in it. Frontend only; never runs.",
+            inputs=[
+                io.Combo.Input("action", options=["bypass", "mute"], tooltip="What switching a group off does to its nodes."),
+                io.String.Input("match_title", default="", tooltip="Only show groups whose title matches this text or regular expression."),
+                io.String.Input("match_colors", default="", tooltip="Only show groups with these colors: ComfyUI color names or hex values, comma separated."),
+                io.Combo.Input("sort", options=["position", "alphanumeric"]),
+                io.Boolean.Input("root_graph", display_name="root graph", default=True, tooltip="On: list the groups of the graph this node is in. Off: list the groups inside subgraphs instead and choose one below."),
+                io.Combo.Input("match_subgraph", display_name="subgraph", options=["(all)"], tooltip="Only list the groups of this subgraph and the subgraphs inside it. The list is filled in by the editor."),
+            ],
+            outputs=[],
+        )
+
+    @classmethod
+    def execute(cls, action, match_title, match_colors, sort, root_graph, match_subgraph):
+        return io.NodeOutput()
+
+
+# Fixed IMAGE types: core's ComfySwitchNode resolves its "*" types on queue, which changes the saved workflow after every run.
+class MooBoxImageSwitch(io.ComfyNode):
+    @classmethod
+    def define_schema(cls):
+        return io.Schema(
+            node_id="MooBoxImageSwitch",
+            display_name="Image Switch (MooBox)",
+            category="MooBox/Utility",
+            description="Passes on_true or on_false through. Only the selected branch runs.",
+            inputs=[
+                io.Boolean.Input("switch", default=False),
+                io.Image.Input("on_false", lazy=True, optional=True),
+                io.Image.Input("on_true", lazy=True, optional=True),
+            ],
+            outputs=[io.Image.Output()],
+        )
+
+    # ComfyUI passes None for a connected but not yet evaluated lazy input and leaves out an
+    # unconnected one, so _MISSING means "not connected". Requesting an unconnected input fails the prompt.
+    @classmethod
+    def check_lazy_status(cls, switch, on_false=_MISSING, on_true=_MISSING):
+        name, value = ("on_true", on_true) if switch else ("on_false", on_false)
+        if value is None:
+            return [name]
+        return None
+
+    @classmethod
+    def execute(cls, switch, on_false=_MISSING, on_true=_MISSING):
+        name, value = ("on_true", on_true) if switch else ("on_false", on_false)
+        if value is _MISSING:
+            raise ValueError(f"Image Switch: switch is {'on' if switch else 'off'} but {name} is not connected.")
+        return io.NodeOutput(value)
+
+
+class MooBoxImg2ImgPass(io.ComfyNode):
+    @classmethod
+    def define_schema(cls):
+        return io.Schema(
+            node_id="MooBoxImg2ImgPass",
+            display_name="Img2Img Pass (MooBox)",
+            category="MooBox/Utility",
+            description="VAE Encode, KSampler and VAE Decode in one node. When disabled the image passes through and model, conditioning and VAE are not evaluated.",
+            inputs=[
+                io.Image.Input("image"),
+                io.Model.Input("model", lazy=True),
+                io.Conditioning.Input("positive", lazy=True),
+                io.Conditioning.Input("negative", lazy=True),
+                io.Vae.Input("vae", lazy=True),
+                io.Int.Input("seed", default=0, min=0, max=0xffffffffffffffff),
+                io.Int.Input("steps", default=20, min=1, max=10000),
+                io.Float.Input("cfg", default=8.0, min=0.0, max=100.0, step=0.1, round=0.01),
+                io.Combo.Input("sampler_name", options=comfy.samplers.KSampler.SAMPLERS),
+                io.Combo.Input("scheduler", options=comfy.samplers.KSampler.SCHEDULERS),
+                io.Float.Input("denoise", default=1.0, min=0.0, max=1.0, step=0.01),
+                io.Boolean.Input("enabled", default=True, tooltip="Off: the image passes through unchanged."),
+            ],
+            outputs=[io.Image.Output()],
+        )
+
+    @classmethod
+    def check_lazy_status(cls, image, model, positive, negative, vae, seed, steps, cfg, sampler_name, scheduler, denoise, enabled):
+        if not enabled:
+            return None
+        return [name for name, value in (("model", model), ("positive", positive), ("negative", negative), ("vae", vae)) if value is None] or None
+
+    @classmethod
+    def execute(cls, image, model, positive, negative, vae, seed, steps, cfg, sampler_name, scheduler, denoise, enabled):
+        if not enabled:
+            return io.NodeOutput(image)
+        latent = nodes.VAEEncode().encode(vae, image)[0]
+        latent = nodes.common_ksampler(model, seed, steps, cfg, sampler_name, scheduler, positive, negative, latent, denoise=denoise)[0]
+        return io.NodeOutput(nodes.VAEDecode().decode(vae, latent)[0])
+
+
+# Fixed slots: Autogrow repeats a single socket and forces widgets to sockets, so it cannot hold an image plus strength widgets per lock.
+UNION_LOCKS = 4
+
+
+def union_lock_inputs():
+    return [
+        io.Image.Input("image", optional=True, tooltip="Without an image this lock does nothing."),
+        io.Float.Input("strength", default=1.0, min=0.0, max=10.0, step=0.01),
+        io.Float.Input("start_percent", default=0.0, min=0.0, max=1.0, step=0.001),
+        io.Float.Input("end_percent", default=1.0, min=0.0, max=1.0, step=0.001),
+    ]
+
+
+class MooBoxUnionControlNetStack(io.ComfyNode):
+    @classmethod
+    def define_schema(cls):
+        union_types = ["auto"] + list(UNION_CONTROLNET_TYPES)
+        return io.Schema(
+            node_id="MooBoxUnionControlNetStack",
+            display_name="Union ControlNet Stack (MooBox)",
+            category="MooBox/Utility",
+            description="Applies up to four locks of one union ControlNet in order, each with Set Union ControlNet Type and Apply ControlNet.",
+            inputs=[
+                io.Conditioning.Input("positive"),
+                io.Conditioning.Input("negative"),
+                io.ControlNet.Input("control_net"),
+                io.Vae.Input("vae", optional=True),
+                *[io.DynamicCombo.Input(f"lock_{i}", options=[io.DynamicCombo.Option("off", [])] + [io.DynamicCombo.Option(name, union_lock_inputs()) for name in union_types],
+                                        tooltip="The union ControlNet type of this lock, or off.") for i in range(1, UNION_LOCKS + 1)],
+            ],
+            outputs=[io.Conditioning.Output("positive"), io.Conditioning.Output("negative")],
+        )
+
+    @classmethod
+    def execute(cls, positive, negative, control_net, vae=None, **locks):
+        set_type = nodes.NODE_CLASS_MAPPINGS["SetUnionControlNetType"]
+        for i in range(1, UNION_LOCKS + 1):
+            lock = locks[f"lock_{i}"]
+            if lock[f"lock_{i}"] == "off" or lock.get("image") is None:
+                continue
+            typed = set_type.execute(control_net, lock[f"lock_{i}"]).result[0]
+            positive, negative = nodes.ControlNetApplyAdvanced().apply_controlnet(positive, negative, typed, lock["image"], lock["strength"], lock["start_percent"], lock["end_percent"], vae=vae)
+        return io.NodeOutput(positive, negative)
+
+
+class MooBoxUpscaleRefine(io.ComfyNode):
+    @classmethod
+    def define_schema(cls):
+        return io.Schema(
+            node_id="MooBoxUpscaleRefine",
+            display_name="Upscale Refine (MooBox)",
+            category="MooBox/Utility",
+            description="Upscale Image (using Model) and Upscale Image By, then optionally VAE Encode, Latent Multiply, KSampler and VAE Decode with an optional union ControlNet tile lock. Inputs that are not needed are not evaluated.",
+            inputs=[
+                io.Image.Input("image"),
+                io.UpscaleModel.Input("upscale_model", lazy=True),
+                io.Float.Input("scale_by", default=0.5, min=0.01, max=8.0, step=0.01, tooltip="Applied after the upscale model, for example 0.5 turns a 4x model into 2x."),
+                io.Combo.Input("upscale_method", options=nodes.ImageScaleBy.upscale_methods, default="lanczos"),
+                io.Boolean.Input("refine", default=True, tooltip="Off: only the model upscale and scaling run; model, conditioning, VAE and ControlNet are not evaluated."),
+                io.Float.Input("latent_multiplier", default=1.0, min=-10.0, max=10.0, step=0.01, tooltip="Latent Multiply before sampling, to compensate brightness."),
+                io.Model.Input("model", lazy=True),
+                io.Conditioning.Input("positive", lazy=True),
+                io.Conditioning.Input("negative", lazy=True),
+                io.Vae.Input("vae", lazy=True),
+                io.Int.Input("seed", default=0, min=0, max=0xffffffffffffffff),
+                io.Int.Input("steps", default=20, min=1, max=10000),
+                io.Float.Input("cfg", default=5.0, min=0.0, max=100.0, step=0.1, round=0.01),
+                io.Combo.Input("sampler_name", options=comfy.samplers.KSampler.SAMPLERS, default="dpmpp_2m"),
+                io.Combo.Input("scheduler", options=comfy.samplers.KSampler.SCHEDULERS, default="karras"),
+                io.Float.Input("denoise", default=0.3, min=0.0, max=1.0, step=0.01),
+                io.ControlNet.Input("control_net", lazy=True, optional=True, tooltip="A union ControlNet for the tile lock on the scaled image."),
+                io.Float.Input("tile_strength", default=0.0, min=0.0, max=10.0, step=0.01, tooltip="0: no tile lock."),
+                io.Float.Input("tile_start_percent", default=0.0, min=0.0, max=1.0, step=0.001),
+                io.Float.Input("tile_end_percent", default=1.0, min=0.0, max=1.0, step=0.001),
+                io.Boolean.Input("enabled", default=True, tooltip="Off: the image passes through unchanged."),
+            ],
+            outputs=[io.Image.Output()],
+        )
+
+    @classmethod
+    def check_lazy_status(cls, image, upscale_model, scale_by, upscale_method, refine, latent_multiplier, model, positive, negative, vae, seed, steps, cfg, sampler_name, scheduler, denoise,
+                          tile_strength, tile_start_percent, tile_end_percent, enabled, control_net=_MISSING):
+        if not enabled:
+            return None
+        needed = [("upscale_model", upscale_model)]
+        if refine:
+            needed += [("model", model), ("positive", positive), ("negative", negative), ("vae", vae)]
+            if tile_strength > 0:
+                needed.append(("control_net", control_net))
+        return [name for name, value in needed if value is None] or None
+
+    @classmethod
+    def execute(cls, image, upscale_model, scale_by, upscale_method, refine, latent_multiplier, model, positive, negative, vae, seed, steps, cfg, sampler_name, scheduler, denoise,
+                tile_strength, tile_start_percent, tile_end_percent, enabled, control_net=_MISSING):
+        if not enabled:
+            return io.NodeOutput(image)
+        image = nodes.NODE_CLASS_MAPPINGS["ImageUpscaleWithModel"].execute(upscale_model, image).result[0]
+        image = nodes.ImageScaleBy().upscale(image, upscale_method, scale_by)[0]
+        if not refine:
+            return io.NodeOutput(image)
+        if control_net is not _MISSING and tile_strength > 0:
+            tile = nodes.NODE_CLASS_MAPPINGS["SetUnionControlNetType"].execute(control_net, "tile").result[0]
+            positive, negative = nodes.ControlNetApplyAdvanced().apply_controlnet(positive, negative, tile, image, tile_strength, tile_start_percent, tile_end_percent, vae=vae)
+        latent = nodes.VAEEncode().encode(vae, image)[0]
+        latent = nodes.NODE_CLASS_MAPPINGS["LatentMultiply"].execute(latent, latent_multiplier).result[0]
+        latent = nodes.common_ksampler(model, seed, steps, cfg, sampler_name, scheduler, positive, negative, latent, denoise=denoise)[0]
+        return io.NodeOutput(nodes.VAEDecode().decode(vae, latent)[0])
+
+
+def sigma_schedule(model, steps, sampler_name, scheduler):
+    return comfy.samplers.KSampler(model, steps, model.load_device, sampler_name, scheduler, 1.0, model.model_options).sigmas.tolist()
+
+
+def zero_conditioning(conditioning):
+    out = []
+    for cond, extra in conditioning:
+        extra = {key: torch.zeros_like(value) if key in ("pooled_output", "conditioning_lyrics") and value is not None else value for key, value in extra.items()}
+        out.append([torch.zeros_like(cond), extra])
+    return out
+
+
+class MooBoxKrea2ModelSampling(io.ComfyNode):
+    @classmethod
+    def define_schema(cls):
+        return io.Schema(
+            node_id="MooBoxKrea2ModelSampling",
+            display_name="Krea 2 Model Sampling (MooBox)",
+            category="MooBox/Utility",
+            description="Sets the sampling shift of a Krea 2 model: raw follows the image size, turbo is fixed at 1.15, manual uses manual_shift.",
+            inputs=[
+                io.Model.Input("model"),
+                io.DynamicCombo.Input("sampling_mode", options=[
+                    io.DynamicCombo.Option("raw_dynamic", [io.Int.Input("width", default=1024, min=16, max=nodes.MAX_RESOLUTION, step=8), io.Int.Input("height", default=1024, min=16, max=nodes.MAX_RESOLUTION, step=8)]),
+                    io.DynamicCombo.Option("turbo_fixed", []),
+                    io.DynamicCombo.Option("manual", [io.Float.Input("manual_shift", default=1.15, min=0.0, max=100.0, step=0.01, round=False)]),
+                ]),
+            ],
+            outputs=[io.Model.Output()],
+        )
+
+    @classmethod
+    def execute(cls, model, sampling_mode):
+        class ModelSamplingKrea2(comfy.model_sampling.ModelSamplingFlux, comfy.model_sampling.CONST):
+            pass
+
+        model_sampling = ModelSamplingKrea2(model.model.model_config)
+        model_sampling.set_parameters(shift=krea2_shift(sampling_mode["sampling_mode"], sampling_mode.get("width", 0), sampling_mode.get("height", 0), sampling_mode.get("manual_shift", 0)))
+        patched = model.clone()
+        patched.add_object_patch("model_sampling", model_sampling)
+        return io.NodeOutput(patched)
+
+
+class MooBoxTwoStageSampler(io.ComfyNode):
+    @classmethod
+    def define_schema(cls):
+        samplers, schedulers = comfy.samplers.KSampler.SAMPLERS, comfy.samplers.KSampler.SCHEDULERS
+        return io.Schema(
+            node_id="MooBoxTwoStageSampler",
+            display_name="Two-Stage Sampler (MooBox)",
+            category="MooBox/Utility",
+            description="Two models share one noise schedule: stage 1 (for example a raw model) denoises the first part, stage 2 (for example a turbo model) finishes it. The leftover noise is handed over at the same sigma, or the latent is resized and renoised.",
+            inputs=[
+                io.Model.Input("stage1_model"),
+                io.Model.Input("stage2_model"),
+                io.Conditioning.Input("positive"),
+                io.Conditioning.Input("negative"),
+                io.Latent.Input("latent_image"),
+                io.Int.Input("seed", default=0, min=0, max=0xffffffffffffffff, control_after_generate=True),
+                io.Float.Input("handoff_percent", default=16.67, min=0.0, max=100.0, step=0.01, tooltip="Share of stage 1 steps that stage 1 runs. 0: stage 2 does everything. 100: stage 1 does everything."),
+                io.Int.Input("stage1_steps", default=52, min=1, max=10000),
+                io.Float.Input("stage1_cfg", default=4.0, min=0.0, max=100.0, step=0.1, round=0.01),
+                io.Combo.Input("stage1_sampler_name", options=samplers, default="euler"),
+                io.Combo.Input("stage1_scheduler", options=schedulers, default="simple"),
+                io.Int.Input("stage2_steps", default=12, min=1, max=10000),
+                io.Float.Input("stage2_cfg", default=1.0, min=0.0, max=100.0, step=0.1, round=0.01),
+                io.Combo.Input("stage2_sampler_name", options=samplers, default="euler"),
+                io.Combo.Input("stage2_scheduler", options=schedulers, default="simple"),
+                io.Float.Input("upscale_by", default=1.0, min=0.01, max=8.0, step=0.01, tooltip="Resizes the latent between the stages. Above or below 1, stage 1 ends fully denoised and stage 2 adds fresh noise."),
+                io.Combo.Input("upscale_method", options=nodes.LatentUpscaleBy.upscale_methods, default="bislerp"),
+                io.Conditioning.Input("stage2_positive", optional=True, tooltip="Defaults to positive."),
+                io.Conditioning.Input("stage2_negative", optional=True, tooltip="Defaults to negative."),
+            ],
+            outputs=[io.Latent.Output()],
+        )
+
+    @classmethod
+    def execute(cls, stage1_model, stage2_model, positive, negative, latent_image, seed, handoff_percent, stage1_steps, stage1_cfg, stage1_sampler_name, stage1_scheduler,
+                stage2_steps, stage2_cfg, stage2_sampler_name, stage2_scheduler, upscale_by, upscale_method, stage2_positive=None, stage2_negative=None):
+        mappings = nodes.NODE_CLASS_MAPPINGS
+        sample = lambda model, noise, cfg, pos, neg, sampler_name, schedule, latent: mappings["SamplerCustom"].execute(
+            model, noise, seed, cfg, pos, neg, mappings["KSamplerSelect"].execute(sampler_name).result[0], torch.tensor(schedule), latent).result[0]
+        stage2_positive = positive if stage2_positive is None else stage2_positive
+        stage2_negative = negative if stage2_negative is None else stage2_negative
+        if stage2_cfg == 1.0:
+            stage2_negative = zero_conditioning(stage2_negative)
+        resize = upscale_by != 1.0
+        stage1_sigmas = sigma_schedule(stage1_model, stage1_steps, stage1_sampler_name, stage1_scheduler)
+        stage2_sigmas = sigma_schedule(stage2_model, stage2_steps, stage2_sampler_name, stage2_scheduler)
+        if handoff_percent >= 100:
+            return io.NodeOutput(sample(stage1_model, True, stage1_cfg, positive, negative, stage1_sampler_name, stage1_sigmas, latent_image))
+        if handoff_percent <= 0:
+            if resize:
+                latent_image = nodes.LatentUpscaleBy().upscale(latent_image, upscale_method, upscale_by)[0]
+            return io.NodeOutput(sample(stage2_model, True, stage2_cfg, stage2_positive, stage2_negative, stage2_sampler_name, stage2_sigmas, latent_image))
+        stage1_sigmas, stage2_sigmas = split_sigmas(stage1_sigmas, stage2_sigmas, handoff_percent, resize)
+        latent = sample(stage1_model, True, stage1_cfg, positive, negative, stage1_sampler_name, stage1_sigmas, latent_image)
+        if resize:
+            latent = nodes.LatentUpscaleBy().upscale(latent, upscale_method, upscale_by)[0]
+        return io.NodeOutput(sample(stage2_model, resize, stage2_cfg, stage2_positive, stage2_negative, stage2_sampler_name, stage2_sigmas, latent))
+
+
+class MooBoxIllustriousResolution(io.ComfyNode):
+    @classmethod
+    def define_schema(cls):
+        return io.Schema(
+            node_id="MooBoxIllustriousResolution",
+            display_name="Illustrious Resolution (MooBox)",
+            category="MooBox/Utility",
+            inputs=[io.Combo.Input("resolution", options=list(ILLUSTRIOUS_RESOLUTIONS), default="Portrait 832 x 1216 (13:19)")],
+            outputs=[io.Int.Output("width"), io.Int.Output("height")],
+        )
+
+    @classmethod
+    def execute(cls, resolution):
+        return io.NodeOutput(*ILLUSTRIOUS_RESOLUTIONS[resolution])

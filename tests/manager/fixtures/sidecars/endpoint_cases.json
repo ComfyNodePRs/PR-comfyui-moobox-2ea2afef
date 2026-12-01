@@ -1,0 +1,279 @@
+{
+  "_source": "Written by hand. Requests are the ones the web app sends (ui/src/api/maintenance.ts, ui/src/composables/useSidecarStorage.ts before commit eecb922). All sample data is invented; no value comes from a real library.",
+  "_how": "URLs are written without /api/lm/. POST requests carry the header X-LM-Client: lm-ui unless `headers` says otherwise. {L} is the only loras root, {C} a checkpoints root, {U} the fake user folder (<user dir>), {H} the fake home folder. Bodies are compared key by key; extra keys are allowed; `body_exact` exactly. {M} is the central folder. Migration runs: migration_cases.json.",
+  "cases": [
+    {
+      "name": "settings answer carries the derived keys (default)",
+      "request": "settings",
+      "status": 200,
+      "body": {
+        "settings": {
+          "sidecar_storage_mode": "alongside",
+          "sidecar_storage_path": "",
+          "sidecar_storage_root": "{U}/moobox/sidecars",
+          "sidecar_storage_root_is_default": true,
+          "sidecar_storage_root_in_repo": false
+        }
+      }
+    },
+    {
+      "name": "save centralized with a folder",
+      "request": {
+        "method": "POST",
+        "url": "settings",
+        "body": {
+          "sidecar_storage_mode": "centralized",
+          "sidecar_storage_path": "E:/meta"
+        }
+      },
+      "status": 200,
+      "then": {
+        "request": "settings",
+        "body": {
+          "settings": {
+            "sidecar_storage_mode": "centralized",
+            "sidecar_storage_path": "E:/meta",
+            "sidecar_storage_root": "E:/meta",
+            "sidecar_storage_root_is_default": false
+          }
+        }
+      }
+    },
+    {
+      "name": "save a central folder inside a library root",
+      "request": {
+        "method": "POST",
+        "url": "settings",
+        "body": {
+          "sidecar_storage_path": "{L}/meta"
+        }
+      },
+      "status": 400,
+      "body": {
+        "code": "invalid_parameter"
+      }
+    },
+    {
+      "name": "a derived key is not a setting",
+      "request": {
+        "method": "POST",
+        "url": "settings",
+        "body": {
+          "sidecar_storage_root": "E:/x"
+        }
+      },
+      "status": 400,
+      "body": {
+        "code": "invalid_parameter",
+        "error": "Unknown setting: sidecar_storage_root."
+      }
+    },
+    {
+      "name": "first-scan/start stores the choice",
+      "request": {
+        "method": "POST",
+        "url": "first-scan/start",
+        "body": {
+          "sidecar_storage_mode": "centralized",
+          "sidecar_storage_path": "E:/meta",
+          "defer": true
+        }
+      },
+      "status": 200,
+      "body": {
+        "status": "deferred"
+      },
+      "then": {
+        "request": "first-run-info",
+        "body": {
+          "sidecar_storage_mode": "centralized",
+          "sidecar_storage_path": "E:/meta"
+        }
+      }
+    },
+    {
+      "name": "first-scan/start with centralized and an empty path uses the default folder",
+      "request": {
+        "method": "POST",
+        "url": "first-scan/start",
+        "body": {
+          "sidecar_storage_mode": "centralized",
+          "sidecar_storage_path": "",
+          "defer": true
+        }
+      },
+      "status": 200
+    },
+    {
+      "name": "first-scan/start with a relative path",
+      "request": {
+        "method": "POST",
+        "url": "first-scan/start",
+        "body": {
+          "sidecar_storage_mode": "centralized",
+          "sidecar_storage_path": "meta"
+        }
+      },
+      "status": 400,
+      "body": {
+        "code": "invalid_parameter",
+        "error": "sidecar_storage_path is required"
+      }
+    },
+    {
+      "name": "status before any run",
+      "request": "sidecars/migrate/status",
+      "status": 200,
+      "body_exact": {
+        "success": true,
+        "running": false,
+        "progress": {
+          "status": "completed",
+          "total": 0,
+          "processed": 0,
+          "moved": 0,
+          "skipped": 0,
+          "conflicts": 0,
+          "errors": 0,
+          "current": ""
+        }
+      }
+    },
+    {
+      "name": "status during a run",
+      "setup": "a run over 4 models held after the second",
+      "request": "sidecars/migrate/status",
+      "status": 200,
+      "body": {
+        "running": true,
+        "progress": {
+          "status": "processing",
+          "total": 4,
+          "processed": 2
+        }
+      }
+    },
+    {
+      "name": "migrate from a foreign page",
+      "request": {
+        "method": "POST",
+        "url": "sidecars/migrate",
+        "body": {
+          "direction": "to_centralized"
+        },
+        "headers": {
+          "Sec-Fetch-Site": "cross-site",
+          "Origin": "https://evil.example"
+        }
+      },
+      "status": 403,
+      "body": {
+        "success": false,
+        "code": "csrf_blocked"
+      }
+    },
+    {
+      "name": "open-location from another computer",
+      "mode": "centralized",
+      "peer": "192.168.1.20",
+      "request": {
+        "method": "POST",
+        "url": "sidecars/open-location",
+        "body": {}
+      },
+      "status": 200,
+      "body_exact": {
+        "success": true,
+        "mode": "clipboard",
+        "path": "{M}"
+      }
+    },
+    {
+      "name": "open-location when the folder does not exist",
+      "mode": "alongside",
+      "request": {
+        "method": "POST",
+        "url": "sidecars/open-location",
+        "body": {}
+      },
+      "status": 400,
+      "body": {
+        "code": "no_central_folder"
+      }
+    },
+    {
+      "name": "open-sidecar-location follows the mode",
+      "mode": "centralized",
+      "peer": "192.168.1.20",
+      "setup": "{L}/a.safetensors with its sidecar in the mirror",
+      "request": {
+        "method": "POST",
+        "url": "models/open-sidecar-location",
+        "body": {
+          "file_path": "{L}/a.safetensors"
+        }
+      },
+      "status": 200,
+      "body": {
+        "mode": "clipboard",
+        "path": "{M}/loras/<root key>"
+      }
+    },
+    {
+      "name": "previews serves a mirror file",
+      "mode": "centralized",
+      "request": "previews?path={M}/loras/<root key>/a.jpeg",
+      "status": 200
+    },
+    {
+      "name": "previews refuses a path outside roots and central folder",
+      "mode": "centralized",
+      "request": "previews?path={H}/secret.jpeg",
+      "status": 404
+    }
+  ],
+  "reversal_of_commit_6a80b1a": [
+    {
+      "name": "the code sidecar_mode_unsupported is gone",
+      "grep": {
+        "pattern": "sidecar_mode_unsupported",
+        "in": "manager/",
+        "matches": 0
+      }
+    },
+    {
+      "name": "a stored centralized without a marker file reads as alongside",
+      "settings_file": {
+        "sidecar_storage_mode": "centralized",
+        "sidecar_storage_path": "E:/old-central"
+      },
+      "central_has_marker": false,
+      "effective_mode": "alongside",
+      "settings_answer_mode": "centralized",
+      "doctor_check": {
+        "id": "sidecar_mirror_orphans",
+        "status": "warning"
+      }
+    },
+    {
+      "name": "the same with a marker file is effective",
+      "central_has_marker": true,
+      "effective_mode": "centralized"
+    },
+    {
+      "name": "the earlier manager's two keys are not imported",
+      "legacy_settings": {
+        "sidecar_storage_mode": "centralized",
+        "sidecar_storage_path": "D:/lm-central",
+        "blur_mature_content": false
+      },
+      "imported": {
+        "blur_mature_content": false
+      },
+      "not_imported": [
+        "sidecar_storage_mode",
+        "sidecar_storage_path"
+      ]
+    }
+  ]
+}

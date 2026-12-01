@@ -1,0 +1,29 @@
+{
+  
+  "cases": [
+    {
+      "state": "fresh database, nothing scanned",
+      "request": "GET /api/lm/loras/list?page=1&page_size=60&sort_by=name%3Aasc",
+      "status": 200,
+      "response": { "success": true, "items": [], "total": 0, "page": 1, "page_size": 60, "total_pages": 0 }
+    },
+    {
+      "state": "scanned, the root folder holds no model",
+      "request": "GET /api/lm/loras/list?page=1&page_size=60&sort_by=name%3Aasc",
+      "status": 200,
+      "response": { "success": true, "items": [], "total": 0, "page": 1, "page_size": 60, "total_pages": 0 }
+    },
+    {
+      "state": "scanned, the root folder holds no model",
+      "request": "GET /api/lm/loras/unified-folder-tree?include_empty=true",
+      "status": 200,
+      "response": { "success": true, "tree": {} }
+    },
+    {
+      "state": "no root configured for the library",
+      "request": "GET /api/lm/loras/roots",
+      "status": 200,
+      "response": { "success": true, "roots": [] }
+    }
+  ]
+}

@@ -1,0 +1,68 @@
+{
+  "_source": "Shapes as in ui/README.md and ui/src/api/types.ts.",
+  "_how": "Every case starts from a fresh copy of tests/manager/fixtures/library/library_tree.json built in {L} and scanned once. Each case is POST /api/lm/loras/bulk-save-metadata with the JSON `body`; `status` is 200 unless given. `sidecars` lists, per sidecar, the top-level keys that must hold these values afterwards (everything else unchanged); `unwritten` lists sidecars whose modification time must not change. After an `errors` or `dry_run` case no file below {L} changed. {L} = the root with forward slashes; {PATHS:n} = n distinct strings.",
+  "ok": [
+    {
+      "name": "favorite, one unknown path, one already set",
+      "body": { "file_paths": ["{L}/alpha.safetensors", "{L}/Beta10.safetensors", "{L}/nope.safetensors", "{L}/beta2.safetensors"], "updates": { "favorite": true } },
+      "answer": { "success": true, "updated": 3, "failed": 1, "cancelled": false, "results": [{ "file_path": "{L}/nope.safetensors", "success": false, "error": "Model not found in the library." }] },
+      "sidecars": { "Beta10.metadata.json": { "favorite": true }, "beta2.metadata.json": { "favorite": true } },
+      "unwritten": ["alpha.metadata.json"],
+      "_note": "alpha is already a favourite: counted as updated, not rewritten"
+    },
+    {
+      "name": "added tags only",
+      "body": { "file_paths": ["{L}/alpha.safetensors", "{L}/beta2.safetensors", "{L}/styles/9lives.pt"], "updates": {}, "add_tags": [" New ", "STYLE", "new"] },
+      "answer": { "success": true, "updated": 3, "failed": 0, "cancelled": false, "results": [] },
+      "sidecars": { "alpha.metadata.json": { "tags": ["style", "anime", "new"] }, "beta2.metadata.json": { "tags": ["new", "style"] }, "styles/9lives.metadata.json": { "tags": ["new", "style"] } },
+      "_note": "beta2's stored `tags` is not a list and counts as empty; 9lives gets a sidecar holding only `tags`"
+    },
+    {
+      "name": "base model, rating and refresh flag",
+      "body": { "file_paths": ["{L}/Beta10.safetensors"], "updates": { "base_model": " Flux.1 D ", "preview_nsfw_level": 4, "skip_metadata_refresh": true } },
+      "answer": { "success": true, "updated": 1, "failed": 0, "cancelled": false, "results": [] },
+      "sidecars": { "Beta10.metadata.json": { "base_model": "Flux.1 D", "preview_nsfw_level": 4, "skip_metadata_refresh": true } }
+    },
+    {
+      "name": "a deleted file fails alone",
+      "before": "delete {L}/Beta10.safetensors",
+      "body": { "file_paths": ["{L}/Beta10.safetensors", "{L}/styles/ink.safetensors"], "updates": { "favorite": true } },
+      "answer": { "success": true, "updated": 1, "failed": 1, "cancelled": false, "results": [{ "file_path": "{L}/Beta10.safetensors", "success": false, "error": "Model file no longer exists" }] },
+      "sidecars": { "styles/ink.metadata.json": { "favorite": true } }
+    },
+    {
+      "name": "the failed path is echoed as sent",
+      "body": { "file_paths": ["{L}\\nope.safetensors"], "updates": { "favorite": true } },
+      "answer": { "success": true, "updated": 0, "failed": 1, "cancelled": false, "results": [{ "file_path": "{L}\\nope.safetensors", "success": false, "error": "Model not found in the library." }] }
+    }
+  ],
+  "dry_run": [
+    {
+      "body": { "file_paths": ["{L}/alpha.safetensors", "{L}/Beta10.safetensors", "{L}/nope.safetensors"], "updates": { "favorite": true }, "dry_run": true },
+      "answer": {
+        "success": true,
+        "dry_run": true,
+        "summary": { "total": 3, "ok": 1, "skipped": 1, "conflicts": 0, "errors": 1 },
+        "plan": [
+          { "op": "bulk_metadata", "source": "{L}/alpha.safetensors", "target": null, "status": "skip", "reason": "unchanged" },
+          { "op": "bulk_metadata", "source": "{L}/Beta10.safetensors", "target": null, "status": "ok", "reason": null },
+          { "op": "bulk_metadata", "source": "{L}/nope.safetensors", "target": null, "status": "error", "reason": "not_found" }
+        ]
+      }
+    }
+  ],
+  "errors": [
+    { "name": "empty list", "body": { "file_paths": [], "updates": { "favorite": true } }, "status": 400, "code": "invalid_parameter" },
+    { "name": "no list", "body": { "updates": { "favorite": true } }, "status": 400, "code": "invalid_parameter" },
+    { "name": "a path that is not a string", "body": { "file_paths": ["{L}/alpha.safetensors", 5], "updates": { "favorite": true } }, "status": 400, "code": "invalid_parameter" },
+    { "name": "2,001 paths", "body": { "file_paths": "{PATHS:2001}", "updates": { "favorite": true } }, "status": 400, "code": "invalid_parameter" },
+    { "name": "2,000 paths are accepted", "body": { "file_paths": "{PATHS:2000}", "updates": { "favorite": true } }, "status": 200, "_note": "unknown paths: updated 0, failed 2000" },
+    { "name": "a key outside the allow-list", "body": { "file_paths": ["{L}/alpha.safetensors"], "updates": { "notes": "x" } }, "status": 400, "code": "invalid_parameter" },
+    { "name": "wrong type", "body": { "file_paths": ["{L}/alpha.safetensors"], "updates": { "favorite": "yes" } }, "status": 400, "code": "invalid_parameter" },
+    { "name": "level outside the set", "body": { "file_paths": ["{L}/alpha.safetensors"], "updates": { "preview_nsfw_level": 5 } }, "status": 400, "code": "invalid_parameter" },
+    { "name": "updates is not an object", "body": { "file_paths": ["{L}/alpha.safetensors"], "updates": [] }, "status": 400, "code": "invalid_parameter" },
+    { "name": "nothing to update", "body": { "file_paths": ["{L}/alpha.safetensors"], "updates": {} }, "status": 400, "code": "invalid_parameter" },
+    { "name": "only blank tags", "body": { "file_paths": ["{L}/alpha.safetensors"], "updates": {}, "add_tags": ["  ", ""] }, "status": 400, "code": "invalid_parameter" },
+    { "name": "add_tags is not a list", "body": { "file_paths": ["{L}/alpha.safetensors"], "updates": {}, "add_tags": "x" }, "status": 400, "code": "invalid_parameter" }
+  ]
+}

@@ -1,0 +1,92 @@
+{
+  "_source": "Taken from the tests: the requests their clients really send and the mocked answers their code is tested against. UI (ui/tests): api.test.ts; downloadDialog.test.ts; updates.test.ts; updatesPhase2.test.ts; versionManagement.test.ts; states.test.ts; sourceDownload.test.ts. Browser extension (tests): compat.test.ts; queue.test.ts; status-cache.test.ts; request-guard.test.ts.",
+  "_how": "`requests`: the backend must accept each path and query (ids and paths are the tests' placeholders; check that the route exists, is a GET and answers JSON with `success`, not the outcome). `answers`: per route, shapes the clients are tested with; the real answer for the same situation must contain every listed field with that JSON type. `client_rules`: behaviour the clients' code relies on. Where a mock holds null or an empty object for `item`, `worker`, `source` or `stats`, the real answer holds an object or a string; both clients accept that.",
+  "requests": [
+    { "client": "ui", "path": "/api/lm/downloads/queue/move-to-top?download_id=abc" },
+    { "client": "ui", "path": "/api/lm/downloads/queue/add?model_id=12&source=civitai" },
+    { "client": "ui", "path": "/api/lm/downloads/queue/add?model_id=1&model_version_id=2&source=civitai&file_params=%7B%22id%22%3A3%2C%22name%22%3A%22f.safetensors%22%2C%22type%22%3A%22Model%22%7D&model_root=D%3A%2Floras&relative_path=a+b&use_default_paths=false&model_name=M&version_name=V&thumbnail_url=https%3A%2F%2Fimg%2Fx.jpeg",
+      "_note": "`a+b` is the form-encoded folder `a b`; D:/loras is a root in that test." },
+    { "client": "ui", "path": "/api/lm/downloads/queue/add?model_id=5&model_version_id=11&source=civitai&model_root=D%3A%5CModels%5CLoras&relative_path=styles%2Fink&use_default_paths=false",
+      "_note": "Updates page: the root is sent with backslashes as the roots endpoint spelled it." },
+    { "client": "ui", "path": "/api/lm/downloads/queue/add?model_id=5&model_version_id=11&source=civitai&model_root=E%3A%2FMore%2FLoras%2F&use_default_paths=false",
+      "_note": "relative_path is empty and therefore not sent; the root has a trailing slash." },
+    { "client": "ui", "path": "/api/lm/downloads/queue/add?model_id=5&model_version_id=11&source=civitai&model_root=E%3A%2Fmore&use_default_paths=true" },
+    { "client": "ui", "path": "/api/lm/downloads/queue/add?replace_file_path=D%3A%2Fa%2Fone.safetensors&replace_file_path=D%3A%2Fa%2Ftwo.safetensors&model_id=5&model_version_id=11&source=civitai",
+      "_note": "Answers 400 replace_unsupported." },
+    { "client": "ui", "path": "/api/lm/downloads/queue/pause-all" },
+    { "client": "ui", "path": "/api/lm/downloads/history?limit=100&offset=0" },
+    { "client": "ui", "path": "/api/lm/downloads/history?limit=50&offset=0" },
+    { "client": "ui", "path": "/api/lm/downloads/history/retry?download_id=abc&start=false" },
+    { "client": "ui", "path": "/api/lm/download-progress/x%201" },
+    { "client": "extension", "path": "/api/lm/downloads/queue/add?download_id=3f2b9c1e-6d0a-4c57-9b1e-0a1b2c3d4e5f&model_id=5&model_version_id=6&model_name=M" },
+    { "client": "extension", "path": "/api/lm/downloads/queue/add?download_id=3f2b9c1e-6d0a-4c57-9b1e-0a1b2c3d4e60&model_id=1&model_version_id=11&model_name=Model&version_name=v11&thumbnail_url=https%3A%2F%2Fimage.civitai.com%2Fx%2Fy%2Fz.jpeg" },
+    { "client": "extension", "path": "/api/lm/downloads/queue/move-to-top?download_id=3f2b9c1e-6d0a-4c57-9b1e-0a1b2c3d4e5f" },
+    { "client": "extension", "path": "/api/lm/downloads/history?limit=30" },
+    { "client": "extension", "path": "/api/lm/downloads/queue/status?download_id=d1&status=queued" },
+    { "client": "extension", "path": "/api/lm/downloads/queue/complete?download_id=d1&status=canceled&error=Canceled" },
+    { "client": "extension", "path": "/api/lm/downloads/history/retry?download_id=d1&id=1" },
+    { "client": "extension", "path": "/api/lm/downloads/history/delete?download_id=d1&id=1" },
+    { "client": "extension", "path": "/api/lm/model-versions-status?modelId=5" },
+    { "client": "extension", "path": "/api/lm/model-versions-status?modelId=5&refresh=1" },
+    { "client": "extension", "path": "/api/lm/check-models-exist?modelIds=1,2,3" }
+  ],
+  "answers": {
+    "GET downloads/queue (extension, live answer of an idle backend)": {
+      "success": true, "queue": [],
+      "stats": { "queued": 0, "downloading": 0, "paused": 0, "completed": 0, "failed": 0, "canceled": 0 },
+      "queue_worker": true,
+      "worker": { "loop_running": true, "paused": false, "max_concurrent": 4, "active": 0, "rate_limited": false, "rate_limited_until": null, "retry_after": 0, "rate_limit_error": null }
+    },
+    "GET downloads/queue (ui mock)": { "success": true, "queue": [], "stats": {}, "worker": null, "queue_worker": true },
+    "queue row (extension, with destination)": {
+      "download_id": "d1", "model_id": 1, "model_version_id": 2, "model_name": "M", "version_name": "v", "thumbnail_url": "", "source": null, "file_params": null,
+      "destination": "{\"model_root\": \"G:/loras\", \"relative_path\": \"x\", \"use_default_paths\": false}",
+      "status": "queued", "priority": 0, "progress": 0, "bytes_downloaded": 0, "total_bytes": null, "bytes_per_second": 0, "error": null, "file_path": null, "added_at": 1, "started_at": null, "completed_at": null
+    },
+    "queue rows (ui, the fields the Updates page reads)": [
+      { "download_id": "a", "model_version_id": 11, "status": "downloading", "progress": 42.4 },
+      { "download_id": "b", "model_version_id": 12, "status": "queued" },
+      { "download_id": "e", "model_version_id": 15, "status": "paused" }
+    ],
+    "history rows (ui)": [
+      { "download_id": "c", "model_version_id": 13, "status": "completed" },
+      { "download_id": "d", "model_version_id": 14, "status": "failed", "error": "disk full" }
+    ],
+    "GET downloads/history": { "success": true, "items": [], "total": 0 },
+    "GET downloads/queue/add (added)": { "success": true, "queued": true, "duplicate": false, "reason": null, "item": { "download_id": "x" } },
+    "GET downloads/queue/add (duplicate, ui mock)": { "success": true, "queued": false, "duplicate": true, "reason": "already_queued", "item": null },
+    "GET downloads/queue/add (not added, extension fake)": { "success": false, "queued": false, "duplicate": false, "item": {} },
+    "GET downloads/queue/pause-all": { "success": true, "worker": { "loop_running": true, "paused": true, "max_concurrent": 2, "active": 0, "rate_limited": false, "rate_limited_until": null, "retry_after": 0, "rate_limit_error": null } },
+    "GET download-progress/{id}": { "success": true, "progress": 42, "bytes_per_second": 1048576 },
+    "GET model-versions-status": {
+      "success": true, "modelId": 2670968, "modelName": "2.5D anime aesthetic", "modelType": "lora", "supported": true, "cached": true, "stale": true, "source": "cache",
+      "versions": [ { "id": 2999153, "name": "v1.0", "thumbnailUrl": null, "inLibrary": true, "hasBeenDownloaded": true } ]
+    },
+    "GET check-models-exist": {
+      "success": true,
+      "results": [ { "modelId": 2670968, "modelType": "lora", "versions": [ { "versionId": 2999153, "name": "v1.0", "fileName": "x", "hasBeenDownloaded": true } ], "downloadedVersionIds": [] } ]
+    }
+  },
+  "error_shapes": {
+    "queue/add refused (ui)": { "status": 400, "body": { "success": false, "error": "model_root is not a configured model root" }, "_note": "The UI shows `error` in a toast (updates.test.ts)." },
+    "queue/add server error (ui)": { "status": 500, "body": { "error": "boom" }, "_note": "The row fails with the text `boom` and stays selected (downloadDialog.test.ts)." },
+    "request guard": { "status": 403, "body": { "success": false, "error": "<any sentence>", "code": "csrf_blocked" }, "_note": "The extension recognises it by `code` only (request-guard.test.ts) and makes no fallback call (compat.test.ts)." },
+    "model-versions-status rate limited (extension)": { "status": 429, "body": { "success": false, "error": "Rate limited", "cached": false, "retryAfter": 42.5 }, "_note": "`retryAfter` is read as seconds, number or numeric string (compat.test.ts)." },
+    "download-progress unknown id (ui)": { "status": 404, "body": { "success": false, "error": "Download ID not found" } },
+    "resume of a lost task (extension fake)": { "status": 400, "body": { "success": false, "error": "Download task not found" }, "_note": "The new backend answers 200 with `Download not found in queue`; the extension only tests /not found/i (src/background/queue.ts)." },
+    "queue/status unknown row (extension fake)": { "status": 200, "body": { "success": false, "error": "Download not found in queue" } }
+  },
+  "client_rules": [
+    "The UI lists a queue row under Active only when `status` is `downloading`, and under Waiting only when it is `queued` or `paused` (ui/src/composables/useDownloadQueue.ts); a row with any other status is invisible.",
+    "The UI draws the progress bar from the queue row itself: `bytes_downloaded / total_bytes` when both are positive, else `progress` (ui/src/utils/format.ts).",
+    "The UI reloads the history when `stats.completed + stats.failed + stats.canceled` changes (ui/src/pages/DownloadsPage.vue).",
+    "The UI shows the rate-limit banner when `worker.rate_limited` is true and prints `worker.retry_after` seconds when it is positive (ui/tests/states.test.ts).",
+    "The UI treats `queue_worker: false` as 'no backend worker' and hides Pause queue (ui/src/pages/DownloadsPage.vue).",
+    "The extension treats the queue answer as broken unless `stats` is an object and `queue` is an array or absent (src/background/queue.ts).",
+    "The extension reads `worker` only when `queue_worker` is exactly true, and replaces a missing or mistyped worker field by a neutral default (compat.test.ts).",
+    "The extension's badge counts every queue row and is blue while one is `downloading` (src/background/queue.ts).",
+    "The extension needs `item.download_id` in a successful or duplicate add answer; without it the add counts as failed (src/background/queue.ts).",
+    "The extension never calls a route that starts a download itself (queue.test.ts): the worker starts every row.",
+    "The extension polls only downloads/queue, downloads/history, download-progress, health-check, model-versions-status and check-models-exist (compat.test.ts)."
+  ]
+}

@@ -1,0 +1,434 @@
+{
+  "_how": "Create an empty temporary folder {M} and build the app with the dev server's models directory {M} (python -m manager.devserver --models-dir {M}): {M}/loras is the only loras root, {M}/checkpoints the checkpoint root, {M}/diffusion_models a diffusion model root ({M}/unet does not exist), {M}/embeddings the embeddings root, {M}/vae and {M}/upscale_models roots of the other library. Create every entry of `files` below {M}: `size` bytes of zeros, or the UTF-8 JSON text of `json`. Post `settings` to /api/lm/settings, then run the first scan. Every other fixture of this folder describes answers for this tree and these settings. {M} in answers = that folder as an absolute path with forward slashes. No model has usage data.",
+  "settings": {
+    "enable_other_models": true
+  },
+  "files": [
+    {
+      "path": "loras/aria.safetensors",
+      "size": 1000
+    },
+    {
+      "path": "loras/aria.metadata.json",
+      "json": {
+        "model_name": "Aria",
+        "base_model": "Illustrious",
+        "tags": [
+          "character",
+          "anime"
+        ],
+        "sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+        "hash_status": "completed",
+        "favorite": true,
+        "preview_nsfw_level": 1,
+        "metadata_source": "civitai_api",
+        "civitai": {
+          "id": 101,
+          "modelId": 10,
+          "name": "v1",
+          "publishedAt": "2024-01-01T00:00:00.000Z",
+          "trainedWords": [
+            "aria"
+          ],
+          "model": {
+            "name": "m10",
+            "type": "LORA"
+          }
+        }
+      }
+    },
+    {
+      "path": "loras/aria.webp",
+      "size": 10
+    },
+    {
+      "path": "loras/aria_v2.safetensors",
+      "size": 1100
+    },
+    {
+      "path": "loras/aria_v2.metadata.json",
+      "json": {
+        "model_name": "Aria",
+        "base_model": "illustrious",
+        "tags": [
+          "Character",
+          "Anime",
+          "style"
+        ],
+        "sha256": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+        "hash_status": "completed",
+        "metadata_source": "civitai_api",
+        "civitai": {
+          "id": 102,
+          "modelId": 10,
+          "name": "v2",
+          "publishedAt": "2024-06-01T00:00:00.000Z",
+          "trainedWords": [],
+          "model": {
+            "name": "m10",
+            "type": "LORA"
+          }
+        }
+      }
+    },
+    {
+      "path": "loras/chars/bolt.safetensors",
+      "size": 2000
+    },
+    {
+      "path": "loras/chars/bolt.metadata.json",
+      "json": {
+        "model_name": "Bolt",
+        "base_model": "Illustrious",
+        "tags": [
+          "character"
+        ],
+        "sha256": "cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc",
+        "hash_status": "completed",
+        "preview_nsfw_level": 8,
+        "metadata_source": "civitai_api",
+        "civitai": {
+          "id": 201,
+          "modelId": 20,
+          "name": "v1.0",
+          "publishedAt": "2024-02-01T00:00:00.000Z",
+          "trainedWords": [
+            "bolt"
+          ],
+          "model": {
+            "name": "m20",
+            "type": "LoCon"
+          }
+        }
+      }
+    },
+    {
+      "path": "loras/chars/bolt.jpeg",
+      "size": 10
+    },
+    {
+      "path": "loras/chars/hero/cid.safetensors",
+      "size": 3000
+    },
+    {
+      "path": "loras/chars/hero/cid.metadata.json",
+      "json": {
+        "model_name": "Cid",
+        "base_model": "Pony",
+        "tags": [
+          "character",
+          "style"
+        ]
+      }
+    },
+    {
+      "path": "loras/styles/dusk.safetensors",
+      "size": 4000
+    },
+    {
+      "path": "loras/styles/dusk.metadata.json",
+      "json": {
+        "model_name": "Dusk",
+        "base_model": "Pony",
+        "tags": [
+          "style"
+        ],
+        "sha256": "dddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd",
+        "hash_status": "completed",
+        "metadata_source": "civitai_api",
+        "civitai": {
+          "id": 301,
+          "modelId": 30,
+          "name": "v3",
+          "publishedAt": "2024-04-01T00:00:00.000Z",
+          "trainedWords": [
+            "dusk"
+          ],
+          "model": {
+            "name": "m30",
+            "type": "DoRA"
+          }
+        }
+      }
+    },
+    {
+      "path": "loras/styles/dusk.png",
+      "size": 10
+    },
+    {
+      "path": "loras/styles/9ink.safetensors",
+      "size": 500
+    },
+    {
+      "path": "loras/styles/copy/aria_copy.safetensors",
+      "size": 1000
+    },
+    {
+      "path": "loras/styles/copy/aria_copy.metadata.json",
+      "json": {
+        "model_name": "Aria copy",
+        "base_model": "Illustrious",
+        "tags": [
+          "anime"
+        ],
+        "sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+        "hash_status": "completed"
+      }
+    },
+    {
+      "path": "loras/chars/Dusk.safetensors",
+      "size": 4100
+    },
+    {
+      "path": "loras/chars/Dusk.metadata.json",
+      "json": {
+        "model_name": "Evening",
+        "base_model": "Anima",
+        "tags": [],
+        "sha256": "eeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeee",
+        "hash_status": "completed"
+      }
+    },
+    {
+      "path": "loras/hidden.safetensors",
+      "size": 700
+    },
+    {
+      "path": "loras/hidden.metadata.json",
+      "json": {
+        "model_name": "Hidden",
+        "base_model": "Pony",
+        "tags": [
+          "style",
+          "secret"
+        ],
+        "sha256": "ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff",
+        "hash_status": "completed",
+        "exclude": true,
+        "metadata_source": "civitai_api",
+        "civitai": {
+          "id": 401,
+          "modelId": 40,
+          "name": "v1",
+          "publishedAt": "2024-05-01T00:00:00.000Z",
+          "trainedWords": [
+            "hidden"
+          ],
+          "model": {
+            "name": "m40",
+            "type": "LORA"
+          }
+        }
+      }
+    },
+    {
+      "path": "loras/chars/zed.safetensors",
+      "size": 800
+    },
+    {
+      "path": "loras/chars/zed.metadata.json",
+      "json": {
+        "model_name": "Zed",
+        "base_model": "Pony",
+        "tags": [
+          "secret"
+        ],
+        "exclude": true
+      }
+    },
+    {
+      "path": "checkpoints/mixA.safetensors",
+      "size": 9000
+    },
+    {
+      "path": "checkpoints/mixA.metadata.json",
+      "json": {
+        "model_name": "Mix A",
+        "base_model": "Illustrious",
+        "tags": [
+          "base model",
+          "anime"
+        ],
+        "sha256": "1111111111111111111111111111111111111111111111111111111111111111",
+        "hash_status": "completed",
+        "metadata_source": "civitai_api",
+        "civitai": {
+          "id": 501,
+          "modelId": 50,
+          "name": "A1",
+          "publishedAt": "2024-01-05T00:00:00.000Z",
+          "trainedWords": [],
+          "model": {
+            "name": "m50",
+            "type": "Checkpoint"
+          }
+        }
+      }
+    },
+    {
+      "path": "checkpoints/sub/mixB.safetensors",
+      "size": 9500
+    },
+    {
+      "path": "checkpoints/sub/mixB.metadata.json",
+      "json": {
+        "model_name": "Mix B",
+        "base_model": "Pony",
+        "tags": [
+          "base model"
+        ],
+        "sha256": "2222222222222222222222222222222222222222222222222222222222222222",
+        "hash_status": "completed",
+        "metadata_source": "civitai_api",
+        "civitai": {
+          "id": 103,
+          "modelId": 10,
+          "name": "ckpt",
+          "publishedAt": "2024-03-01T00:00:00.000Z",
+          "trainedWords": [],
+          "model": {
+            "name": "m10",
+            "type": "Checkpoint"
+          }
+        }
+      }
+    },
+    {
+      "path": "diffusion_models/flow.safetensors",
+      "size": 12000
+    },
+    {
+      "path": "diffusion_models/flow.metadata.json",
+      "json": {
+        "model_name": "Flow",
+        "base_model": "Anima",
+        "tags": [
+          "base model"
+        ],
+        "sha256": "3333333333333333333333333333333333333333333333333333333333333333",
+        "hash_status": "completed",
+        "metadata_source": "civitai_api",
+        "civitai": {
+          "id": 601,
+          "modelId": 60,
+          "name": "fp16",
+          "publishedAt": "2024-07-01T00:00:00.000Z",
+          "trainedWords": [],
+          "model": {
+            "name": "m60",
+            "type": "Checkpoint"
+          }
+        }
+      }
+    },
+    {
+      "path": "embeddings/neg.pt",
+      "size": 50
+    },
+    {
+      "path": "embeddings/neg.metadata.json",
+      "json": {
+        "model_name": "Neg",
+        "base_model": "Illustrious",
+        "tags": [
+          "negative"
+        ],
+        "sha256": "4444444444444444444444444444444444444444444444444444444444444444",
+        "hash_status": "completed",
+        "metadata_source": "civitai_api",
+        "civitai": {
+          "id": 701,
+          "modelId": 70,
+          "name": "v1",
+          "publishedAt": "2024-01-09T00:00:00.000Z",
+          "trainedWords": [
+            "neg"
+          ],
+          "model": {
+            "name": "m70",
+            "type": "TextualInversion"
+          }
+        }
+      }
+    },
+    {
+      "path": "embeddings/pos.safetensors",
+      "size": 60
+    },
+    {
+      "path": "vae/v1.safetensors",
+      "size": 300
+    },
+    {
+      "path": "vae/v1.metadata.json",
+      "json": {
+        "model_name": "VAE One",
+        "base_model": "SDXL 1.0",
+        "tags": [],
+        "sha256": "5555555555555555555555555555555555555555555555555555555555555555",
+        "hash_status": "completed",
+        "metadata_source": "civitai_api",
+        "civitai": {
+          "id": 801,
+          "modelId": 80,
+          "name": "v1",
+          "publishedAt": "2024-01-02T00:00:00.000Z",
+          "trainedWords": [],
+          "model": {
+            "name": "m80",
+            "type": "VAE"
+          }
+        }
+      }
+    },
+    {
+      "path": "upscale_models/up4x.pth",
+      "size": 400
+    },
+    {
+      "path": "upscale_models/up4x.metadata.json",
+      "json": {
+        "model_name": "Up 4x",
+        "base_model": "Other",
+        "tags": [
+          "Anime",
+          "General Upscaler"
+        ],
+        "sha256": "6666666666666666666666666666666666666666666666666666666666666666",
+        "hash_status": "completed",
+        "metadata_source": "openmodeldb"
+      }
+    }
+  ],
+  "listed": {
+    "loras": [
+      "9ink",
+      "aria",
+      "aria_v2",
+      "aria_copy",
+      "bolt",
+      "cid",
+      "dusk",
+      "Dusk"
+    ],
+    "checkpoints": [
+      "flow",
+      "mixA",
+      "mixB"
+    ],
+    "embeddings": [
+      "neg",
+      "pos"
+    ],
+    "other": [
+      "up4x",
+      "v1"
+    ]
+  },
+  "excluded": {
+    "loras": [
+      "hidden",
+      "zed"
+    ]
+  }
+}

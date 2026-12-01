@@ -1,0 +1,64 @@
+{
+  "_source": "Every entry is taken from the code and tests (file per entry): the requests they send and the answers their mocked backends give.",
+  "requests_asserted": [
+    { "from": "ui/tests/recipes.test.ts", "method": "GET", "url": "/api/lm/recipes", "query": { "page": 2, "page_size": 60, "sort_by": "name:asc", "search": "cabin", "folder": "portraits", "recursive": "true", "base_models": "SDXL 1.0,Pony", "tag_include": ["a", "b"], "favorite": "true", "lora_availability": "missing" } },
+    { "from": "ui/tests/recipes.test.ts", "method": "GET", "url": "/api/lm/recipes?...tag_include=x&tag_include=y...base_models=A%2CB" },
+    { "from": "ui/src/pages/RecipesPage.vue", "method": "GET", "url": "/api/lm/recipes", "_note": "page_size 60; sort_by one of date:desc, date:asc, name:asc, name:desc, loras_count:desc, opened:desc; lora_availability=missing for 'missing only'" },
+    { "from": "ui/src/api/suggestSource.ts", "method": "GET", "url": "/api/lm/recipes?page=1&page_size=<N>&search=<text>", "_note": "no sort_by" },
+    { "from": "web/widgets.js", "method": "GET", "url": "/lm/recipes?page=1&page_size=30&sort_by=date&search=<text>", "_note": "no /api prefix, a bare sort key, search may be empty; reads items[].id, title, file_url, base_model, loras[].file_name, strength, modelName, exclude, isDeleted, inLibrary (web/state.js)" },
+    { "from": "ui/tests/recipes.test.ts", "method": "PUT", "url": "/api/lm/recipe/r%201/update", "body": { "title": "New", "tags": ["a"], "favorite": true } },
+    { "from": "ui/tests/recipes.test.ts", "method": "DELETE", "url": "/api/lm/recipe/abc" },
+    { "from": "ui/tests/recipes.test.ts", "method": "POST", "url": "/api/lm/recipes/bulk-delete", "body": { "recipe_ids": ["a", "b"] } },
+    { "from": "ui/tests/recipes.test.ts", "method": "POST", "url": "/api/lm/recipe/move", "body": { "recipe_id": "a", "target_path": "portraits/new" } },
+    { "from": "ui/tests/recipes.test.ts", "method": "POST", "url": "/api/lm/recipes/move-bulk", "body": { "recipe_ids": ["a", "b"], "target_path": "x" } },
+    { "from": "ui/src/components/RecipeMoveDialog.vue", "_note": "target_path is relative to the root with forward slashes; the root itself is sent as the absolute path recipes/roots answered" },
+    { "from": "ui/tests/recipes.test.ts", "method": "GET", "url": "/api/lm/recipe/a/syntax" },
+    { "from": "ui/tests/recipes.test.ts", "method": "POST", "url": "/api/lm/recipe/a/opened", "_note": "no body" },
+    { "from": "ui/src/api/recipes.ts", "method": "GET", "url": "/api/lm/recipes/for-lora?hash=<sha256 of the model item>" },
+    { "from": "ui/src/api/recipes.ts", "method": "GET", "urls": ["/api/lm/recipes/search-tags?q=<text>&limit=8", "/api/lm/recipes/top-tags?limit=40", "/api/lm/recipes/base-models?limit=100", "/api/lm/recipes/roots", "/api/lm/recipes/unified-folder-tree"] },
+    { "from": "ui/src/pages/RecipesPage.vue", "method": "GET", "urls": ["/api/lm/init-status?page=recipes", "/api/lm/recipes/scan"] },
+    { "from": "ui/tests/recipes.test.ts", "method": "POST", "url": "/api/lm/recipes/analyze-image", "_note": "multipart whose only part is `image` (file name cabin.png), or the JSON body {\"url\": \"https://civitai.com/images/123\"}" },
+    { "from": "ui/tests/recipes.test.ts", "method": "POST", "url": "/api/lm/recipes/analyze-local-image", "bodies": [{ "path": "D:/pics/a.png" }, { "path": "D:\\pics\\cabin.webp" }] },
+    { "from": "ui/tests/recipes.test.ts", "method": "POST", "url": "/api/lm/recipes/save", "_note": "multipart part order: image, name, tags, metadata (an upload) or image_base64, name, tags, metadata, extension (a URL or local import; extension '.jpg' in the test)" },
+    { "from": "ui/tests/recipes.test.ts", "method": "POST", "url": "/api/lm/undo-delete", "body": { "batch_id": "0123456789abcdef0123456789abcdef" } }
+  ],
+  "answers_mocked": [
+    { "from": "ui/tests/recipes.test.ts", "for": "GET recipes", "body": { "items": [], "total": 0, "page": 1, "total_pages": 0 } },
+    { "from": "ui/tests/recipes.test.ts", "for": "one item of GET recipes", "body": { "id": "a", "title": "Recipe a", "file_path": "D:/loras/recipes/a.webp", "file_url": "/api/lm/previews?path=a", "folder": "", "base_model": "SDXL 1.0", "tags": ["portrait"], "favorite": false,
+        "loras": [
+          { "file_name": "film_grain", "hash": "aa", "strength": 0.8, "modelVersionId": 111, "modelName": "Film Grain", "inLibrary": true, "localPath": "D:/loras/film_grain.safetensors" },
+          { "file_name": "ghost", "hash": "cc", "strength": 0.5, "modelVersionId": 999, "modelName": "Ghost", "inLibrary": false },
+          { "file_name": "gone", "hash": "dd", "strength": 1, "modelVersionId": 555, "modelName": "Gone", "inLibrary": false, "isDeleted": true }] } },
+    { "from": "ui/tests/recipes.test.ts", "for": "POST recipes/analyze-image", "body": {
+        "base_model": "SDXL 1.0",
+        "gen_params": { "prompt": "a cozy cabin in the snowy woods at night, warm light from the windows, cinematic", "negative_prompt": "blurry", "steps": 30 },
+        "loras": [
+          { "name": "Film Grain", "version": "v2", "file_name": "film_grain", "hash": "aa", "weight": 0.8, "id": 111, "modelId": 11, "existsLocally": true, "localPath": "D:/loras/film_grain.safetensors", "thumbnailUrl": "/api/lm/previews?path=x" },
+          { "name": "Ghost", "version": "v3", "hash": "cc", "weight": 0.5, "id": 999, "modelId": 99, "existsLocally": false, "thumbnailUrl": "https://image.civitai.com/x.jpeg" },
+          { "name": "Gone", "hash": "dd", "weight": 1, "existsLocally": false, "isDeleted": true }],
+        "model": { "name": "Base XL", "modelVersionId": 5, "existsLocally": false },
+        "raw_metadata": { "prompt": "raw" },
+        "diagnostics": { "channel": "upload", "exif_present": true },
+        "matching_recipes": [{ "id": "old", "title": "Old copy", "lora_count": 3 }] },
+      "_note": "the UI reads `checkpoint` first and `model` second (ui/src/utils/recipes.ts); the new backend sends `checkpoint` only" },
+    { "from": "ui/tests/recipes.test.ts", "for": "POST recipes/analyze-image without generation data", "status": 200, "body": { "error": "No metadata found in this image", "loras": [] } },
+    { "from": "ui/tests/recipes.test.ts", "for": "POST recipes/analyze-image, download failure", "status": 400, "body": { "error": "Failed to download image", "loras": [] }, "_note": "the UI shows `error` for any non-2xx status (ui/src/api/http.ts)" },
+    { "from": "ui/tests/recipes.test.ts", "for": "POST recipes/analyze-image {url} and analyze-local-image", "body_adds": { "image_base64": "QUJD", "extension": ".jpg" } },
+    { "from": "ui/tests/recipes.test.ts", "for": "POST recipes/save", "body": { "success": true, "recipe_id": "new-id", "matching_recipes": [] } },
+    { "from": "ui/tests/recipes.test.ts", "for": "POST recipes/save, failure", "status": 500, "body": { "error": "disk full" } },
+    { "from": "ui/tests/recipes.test.ts", "for": "DELETE recipe/{id}", "body": { "success": true, "batch_id": "0123456789abcdef0123456789abcdef" } },
+    { "from": "ui/tests/recipes.test.ts", "for": "DELETE recipe/{id} without undo", "body": { "success": true, "batch_id": null } },
+    { "from": "ui/tests/recipes.test.ts", "for": "POST undo-delete of a recipe batch", "body": { "success": true, "kind": "recipe" } },
+    { "from": "ui/tests/recipes.test.ts", "for": "POST recipes/bulk-delete", "body": { "success": true, "deleted": ["a"], "failed": [{ "id": "b", "reason": "Recipe not found" }], "batch_id": "ffffffffffffffffffffffffffffffff" } },
+    { "from": "ui/tests/recipes.test.ts", "for": "GET recipe/{id}/syntax", "body": { "success": true, "syntax": "<lora:a:1>" } },
+    { "from": "ui/src/api/recipes.ts", "for": "one entry of POST recipes/move-bulk results", "body": { "recipe_id": "a", "success": true, "message": "", "folder": "x", "new_file_path": "D:/loras/recipes/x/a.webp" } }
+  ],
+  "ui_reads": {
+    "_note": "Fields the consumers read, by file. A field no consumer reads may be added but none of these may be renamed.",
+    "RecipeItem": "ui/src/api/types.ts; card ui/src/components/RecipeCard.vue; drawer ui/src/components/RecipeDrawer.vue; model drawer tab ui/src/components/ModelDrawer.vue; suggestions ui/src/api/suggestSource.ts",
+    "RecipeLora": "ui/src/api/types.ts; ui/src/utils/recipes.ts",
+    "RecipeCheckpoint": "ui/src/api/types.ts; ui/src/components/RecipeDrawer.vue",
+    "RecipeAnalysis": "ui/src/api/types.ts; ui/src/utils/recipes.ts; ui/src/components/RecipeImportDialog.vue",
+    "gen_params keys shown": "ui/src/utils/generation.ts"
+  }
+}

@@ -1,0 +1,80 @@
+# What to verify in a real ComfyUI
+
+The tests use fakes: a dev server instead of ComfyUI, a fake websocket transport, a fake editor (`app`, `api`, graph objects). Nothing below has been
+run against a real ComfyUI frontend. Go through it once in **Nodes 2.0 (Vue)** and once in the **classic view**, and note what differs.
+
+## 0. Start
+
+- [ ] Restart ComfyUI with the pack updated. The log has no traceback from `comfyui-moobox`, and no line about the manager failing to start.
+- [ ] `MOOBOX_MANAGER` is not set: the manager runs. With `MOOBOX_MANAGER=0` the nodes still work and the manager parts stay hidden (try it once).
+- [ ] First start after the update: the settings and usage of a previous installation (its settings folder in `%LOCALAPPDATA%`) were
+      copied once. Check `<user>/moobox/settings.json` (Civitai key, folders) and `<user>/moobox/legacy_import.json`. The old folders are unchanged.
+
+## 1. The web app (`/lm-ui/`)
+
+- [ ] `http://127.0.0.1:8188/lm-ui/` loads, also via the MooBox LM button in the top bar and behind your usual URL/proxy. Browser console: no errors.
+- [ ] The MooBox LM button (box logo, tooltip "MooBox LM") sits in the top action bar with the new menu and in the floating menu with `Comfy.UseNewMenu` = Disabled; the logo follows the light and dark theme, a click opens `/lm-ui/` in a new tab, and with `MOOBOX_MANAGER=0` there is no button.
+- [ ] Libraries: LoRAs, Checkpoints, Embeddings list with previews; open a detail drawer; edit a note; change a preview.
+- [ ] A scan of the real library finishes; the numbers match your folders. Folders from ComfyUI's `extra_model_paths.yaml` are listed.
+- [ ] About shows the credit line and MIT.
+- [ ] Download from Hugging Face (`user/repo` URL), ModelScope and OpenModelDB: pick a small file, watch the queue, the file lands in the chosen folder with a sidecar.
+      A ModelScope International URL is shown as a link only. (These providers were checked against live answers once on 2026-12-01.)
+- [ ] Workflows and Wildcards libraries: set the folders in Settings > Library, switch them on, scan.
+
+## 2. LoRA loader with the manager
+
+- [ ] A new LoRA Loader has no loader setting, also not under the advanced inputs; **family** is the only extra setting and has no socket.
+- [ ] Convert a workflow saved before the loader setting was removed (`python migrate_workflow.py <file>`) and open the `-moobox` copy: the card list is intact,
+      **family** shows the saved family (not a former loader value such as `ComfyUI` or `MooBox`) and the workflow queues. Open the unconverted original once and note what
+      ComfyUI does with the old value in **family**.
+- [ ] Adding a LoRA by search or Quick Pick fills its trigger words from the manager; with the manager off they come from the sidecar or header.
+- [ ] The info button, Quick Pick and the Manager links show on the loader once the manager answers `/lm/health-check` (a loader created before the answer
+      should show them a moment later without a reload).
+- [ ] Add a LoRA with Quick Pick, run the workflow: it runs, and the LoRA's usage count goes up in the web app (Statistics, the model's "Times used").
+- [ ] With the manager off (`MOOBOX_MANAGER=0`) the loader works and those parts are hidden.
+
+## 3. Send to ComfyUI (bridge)
+
+- [ ] From `/lm-ui/` on a LoRA: **Send to ComfyUI** with one MooBox LoRA Loader open: the LoRA appears in the loader (append), strengths as sent.
+      Shift or the replace option replaces the list.
+- [ ] Two ComfyUI tabs: the send goes to the tab you used last (focus it first). A subgraph loader is reached too.
+- [ ] A checkpoint, VAE or upscaler **Send to ComfyUI** sets the matching combo widget (`ckpt_name`, `vae_name`, ...), also with the other path separator.
+- [ ] From the browser extension: Send to ComfyUI reaches the same tab. (Owner's extension; not part of this pack.)
+- [ ] A recipe: **Send workflow** opens the embedded workflow as a **new tab** and does not replace the one you were working in.
+- [ ] Workflows library: **Open in ComfyUI** opens a saved workflow in a new tab; edit it in ComfyUI, then **Update from ComfyUI** in the library: the file on
+      disk changes, the card shows the new node count. Reload the workflow in ComfyUI: it is still linked (no stray data in the saved file).
+- [ ] Undo (Ctrl+Z) after a send undoes the send.
+
+## 4. Mark as menu
+
+- [ ] Right-click a node: **Mark as** with **Send Prompt Target** and **Not a Send Target**, the active one ends in "(on)". Works in both views, also in the Nodes 2.0 menu.
+- [ ] Mark a custom prompt node as **Send Prompt Target**: Send of a prompt text from the web app writes into it. Mark a loader **Not a Send Target**: it no longer appears
+      in the send list. Save and reload the workflow: the marks survive; undo reverts a mark.
+- [ ] Open question to settle: does the editor tell the extension about a property change (`graphChanged`)? The mark schedules its own report, so it should work either way.
+
+## 5. Wildcards node
+
+- [ ] Add **Wildcards (MooBox)** (MooBox/Prompt). Switch a pack on in the web app (Wildcards page, set an alias if you like), then use `__key__` in the node's text.
+- [ ] Queue twice with the same seed: the same text; with "randomize" seed: different picks. `{a|b}` groups work; `2::value` weighs. Unknown keys stay as written.
+- [ ] Switch the pack off: the node runs again on the next queue and leaves the key as written.
+- [ ] With `MOOBOX_MANAGER=0` the text passes through unchanged.
+
+## 6. Usage counting
+
+- [ ] After a run, the models used (LoRAs of the MooBox loader, checkpoint, VAE, embeddings in prompts) get a count; a repeat of the same prompt id is counted once.
+- [ ] A run queued through the API without the editor is **not** counted (known limit).
+
+## 7. Diagnostics, backups, storage, extras
+
+- [ ] Diagnostics page (rail): the report loads; Rebuild cache finishes; the support bundle downloads and holds no key, proxy or user folder name.
+- [ ] Settings > Backups: Download now gives a zip; restore it again: settings stay, a pre-restore snapshot appears in the list.
+- [ ] Settings > Metadata storage: switch to central on a small test library, run the move, check the mirror folder, move back.
+- [ ] With aria2c installed and `download_backend: aria2`: a small download runs through aria2c (label on the row); with a wrong `aria2c_path` the fallback notice shows and the built-in engine is used.
+- [ ] With a local OpenAI-compatible server (for example Ollama): Load models, Enrich metadata on one model, and one assistant chat with a confirmed change.
+
+## Known limits to expect
+
+- ModelScope International downloads are off (link only); CivArchive is a hash-lookup fallback only and its answers were never checked against the real site.
+- A stored centralized storage mode from before is used only after it is saved again in Settings (the central folder gets its marker file then).
+- The metadata archive is never used for lookups until its record format is checked against a real file; the Hugging Face and ModelScope README addresses for AI enrichment are not recorded yet, so those models are skipped.
+- The app's own update check was cut.

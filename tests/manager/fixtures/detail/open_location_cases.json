@@ -1,0 +1,51 @@
+{
+  "_source": "Shapes as in ui/README.md, ui/src/api/maintenance.ts and ui/src/components/ModelDrawer.vue.",
+  "_how": "Library: tests/manager/fixtures/library/library_tree.json built in {L} and scanned once; {L} is the only root of the loras library and no other library has a root. {OUT} = an existing temporary folder outside {L} holding the file `secret.txt`. The process launcher is replaced by a recorder that receives (action, path): action `select` (show the file selected in its folder) or `open` (open the directory), path in the system's own form. The file system probe (exists, is file) is replaced by a recorder too, so `no_fs_call` can be asserted. `D9` is POST /api/lm/open-file-location, `D10` is POST /api/lm/models/open-sidecar-location, both with the JSON body `{file_path}`. Unless a case says otherwise the request comes from 127.0.0.1 without forwarding headers on a system that can show a file manager. `status` is 200 unless given. {N:<path>} = <path> with the system's separator.",
+  "D9_paths": [
+    { "file_path": "{L}/alpha.safetensors", "answer": { "success": true }, "launch": { "action": "select", "path": "{N:{L}/alpha.safetensors}" } },
+    { "file_path": "{L}\\styles\\ink.safetensors", "_note": "backslashes accepted", "answer": { "success": true }, "launch": { "action": "select", "path": "{N:{L}/styles/ink.safetensors}" } },
+    { "file_path": "{L}/styles", "answer": { "success": true }, "launch": { "action": "open", "path": "{N:{L}/styles}" } },
+    { "file_path": "{L}", "_note": "the root itself", "answer": { "success": true }, "launch": { "action": "open", "path": "{N:{L}}" } },
+    { "file_path": "{L}/notes.txt", "_note": "any existing file inside a root, not only models", "answer": { "success": true }, "launch": { "action": "select", "path": "{N:{L}/notes.txt}" } },
+    { "file_path": "{L}/nope.safetensors", "status": 404, "code": "not_found", "launch": null },
+    { "file_path": "{OUT}/secret.txt", "status": 400, "code": "outside_library", "launch": null, "no_fs_call": true },
+    { "file_path": "{L}/../secret.txt", "status": 400, "code": "outside_library", "launch": null, "no_fs_call": true },
+    { "file_path": "{L}/styles/../../secret.txt", "status": 400, "code": "outside_library", "launch": null, "no_fs_call": true },
+    { "file_path": "{L}/./alpha.safetensors", "status": 400, "code": "outside_library", "launch": null, "no_fs_call": true },
+    { "file_path": "{L}x/alpha.safetensors", "_note": "shares the root's text but not a segment boundary", "status": 400, "code": "outside_library", "launch": null, "no_fs_call": true },
+    { "file_path": "styles/ink.safetensors", "_note": "relative", "status": 400, "code": "outside_library", "launch": null, "no_fs_call": true },
+    { "file_path": "//server/share/a.safetensors", "_note": "UNC: refused as a string", "status": 400, "code": "outside_library", "launch": null, "no_fs_call": true },
+    { "file_path": "\\\\server\\share\\a.safetensors", "status": 400, "code": "outside_library", "launch": null, "no_fs_call": true },
+    { "file_path": "//?/C:/Windows/notepad.exe", "status": 400, "code": "outside_library", "launch": null, "no_fs_call": true },
+    { "file_path": "//./pipe/x", "status": 400, "code": "outside_library", "launch": null, "no_fs_call": true },
+    { "file_path": "{L}/a\u0000b", "status": 400, "code": "outside_library", "launch": null, "no_fs_call": true },
+    { "file_path": "", "status": 400, "code": "invalid_parameter", "launch": null, "no_fs_call": true },
+    { "file_path": 5, "status": 400, "code": "invalid_parameter", "launch": null, "no_fs_call": true },
+    { "body": {}, "status": 400, "code": "invalid_parameter", "launch": null, "no_fs_call": true }
+  ],
+  "D10_paths": [
+    { "file_path": "{L}/alpha.safetensors", "_note": "the sidecar exists", "answer": { "success": true }, "launch": { "action": "select", "path": "{N:{L}/alpha.metadata.json}" } },
+    { "file_path": "{L}/styles/9lives.pt", "_note": "no sidecar yet: its folder", "answer": { "success": true }, "launch": { "action": "open", "path": "{N:{L}/styles}" } },
+    { "file_path": "{L}/styles", "_note": "inside the root but not a model", "status": 404, "code": "not_found", "launch": null },
+    { "file_path": "{L}/notes.txt", "status": 404, "code": "not_found", "launch": null },
+    { "file_path": "{OUT}/secret.txt", "status": 400, "code": "outside_library", "launch": null, "no_fs_call": true }
+  ],
+  "modes": [
+    { "name": "Windows, local", "platform": "win32", "peer": "127.0.0.1", "route": "D9", "file_path": "{L}/alpha.safetensors", "answer": { "success": true }, "launch": { "action": "select", "path": "{N:{L}/alpha.safetensors}" } },
+    { "name": "macOS, local over IPv6", "platform": "darwin", "peer": "::1", "route": "D9", "file_path": "{L}/alpha.safetensors", "answer": { "success": true }, "launch": { "action": "select", "path": "{L}/alpha.safetensors" } },
+    { "name": "Linux with a display: the folder is opened", "platform": "linux", "env": { "DISPLAY": ":0" }, "xdg_open": true, "peer": "127.0.0.1", "route": "D9", "file_path": "{L}/alpha.safetensors", "answer": { "success": true }, "launch": { "action": "open", "path": "{L}" } },
+    { "name": "Linux with Wayland only", "platform": "linux", "env": { "WAYLAND_DISPLAY": "wayland-0" }, "xdg_open": true, "peer": "127.0.0.1", "route": "D9", "file_path": "{L}/styles", "answer": { "success": true }, "launch": { "action": "open", "path": "{L}/styles" } },
+    { "name": "Linux without a display", "platform": "linux", "env": {}, "xdg_open": true, "peer": "127.0.0.1", "route": "D9", "file_path": "{L}/alpha.safetensors", "answer": { "success": true, "mode": "clipboard", "path": "{L}" }, "launch": null },
+    { "name": "Linux without xdg-open", "platform": "linux", "env": { "DISPLAY": ":0" }, "xdg_open": false, "peer": "127.0.0.1", "route": "D9", "file_path": "{L}/alpha.safetensors", "answer": { "success": true, "mode": "clipboard", "path": "{L}" }, "launch": null },
+    { "name": "a browser on another computer", "platform": "win32", "peer": "192.168.1.20", "route": "D9", "file_path": "{L}/styles/ink.safetensors", "answer": { "success": true, "mode": "clipboard", "path": "{L}/styles" }, "launch": null },
+    { "name": "behind a reverse proxy", "platform": "win32", "peer": "127.0.0.1", "headers": { "X-Forwarded-For": "203.0.113.9" }, "route": "D9", "file_path": "{L}/alpha.safetensors", "answer": { "success": true, "mode": "clipboard", "path": "{L}" }, "launch": null },
+    { "name": "Forwarded header", "platform": "win32", "peer": "127.0.0.1", "headers": { "Forwarded": "for=203.0.113.9" }, "route": "D9", "file_path": "{L}/alpha.safetensors", "answer": { "success": true, "mode": "clipboard", "path": "{L}" }, "launch": null },
+    { "name": "a directory target on another computer", "platform": "win32", "peer": "192.168.1.20", "route": "D9", "file_path": "{L}/styles", "answer": { "success": true, "mode": "clipboard", "path": "{L}/styles" }, "launch": null },
+    { "name": "the launcher cannot start", "platform": "win32", "peer": "127.0.0.1", "launcher_raises": true, "route": "D9", "file_path": "{L}/alpha.safetensors", "answer": { "success": true, "mode": "clipboard", "path": "{L}" } },
+    { "name": "sidecar route on another computer", "platform": "win32", "peer": "192.168.1.20", "route": "D10", "file_path": "{L}/alpha.safetensors", "answer": { "success": true, "mode": "clipboard", "path": "{L}" }, "launch": null }
+  ],
+  "manual_names": {
+    "_note": "File names for the hand check of the real command: each must end up selected (Windows, macOS) or its folder opened (Linux).",
+    "names": ["with space.safetensors", "comma,name.safetensors", "amp&percent%20.safetensors", "漢字 ünï.safetensors", "-dash.safetensors"]
+  }
+}

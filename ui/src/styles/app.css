@@ -1,0 +1,478 @@
+/*
+ * Base rules and shared component classes, on top of Tailwind's preflight.
+ * Everything resolves to design tokens (tokens.css maps Tailwind's theme onto
+ * the --lm-* custom properties from src/themes/). Raw colors, radii, fonts,
+ * shadows and default-palette utilities are rejected by
+ * tests/styleTokens.test.ts.
+ *
+ * Layer order (declared by Tailwind): theme, base, components, utilities.
+ * Utilities therefore always win over the classes below, so `lm-btn px-2`
+ * works as expected. State rules (:hover, .is-selected, ...) live here when
+ * their precedence matters; one-off styling belongs in utility classes.
+ */
+
+@layer base {
+  html,
+  body {
+    height: 100%;
+  }
+
+  body {
+    @apply bg-page font-sans text-md leading-normal text-fg;
+    -webkit-font-smoothing: antialiased;
+  }
+
+  #app {
+    height: 100%;
+  }
+
+  h1,
+  h2,
+  h3,
+  h4 {
+    @apply leading-tight font-bold;
+  }
+
+  a {
+    @apply text-accent underline;
+  }
+
+  /*
+   * `revert-layer` inside the base layer rolls back to the browser defaults
+   * that preflight removes: placeholder color, legend padding, the native
+   * look of checkboxes/radios/sliders.
+   */
+  ::placeholder {
+    color: revert-layer;
+    opacity: revert-layer;
+  }
+
+  legend {
+    padding-inline: revert-layer;
+  }
+
+  input:where([type='checkbox'], [type='radio'], [type='range']) {
+    margin: revert-layer;
+    background-color: revert-layer;
+  }
+
+  :focus-visible {
+    outline: var(--lm-focus-ring-width) solid var(--lm-color-focus);
+    outline-offset: 2px;
+  }
+}
+
+@layer components {
+  /* Buttons: lm-btn + optional --primary / --danger / --ghost and --icon / --sm. */
+  .lm-btn {
+    @apply inline-flex min-h-control cursor-pointer items-center justify-center gap-2 rounded-md hairline border-border bg-surface px-3 text-sm font-regular whitespace-nowrap text-fg no-underline;
+    transition:
+      background var(--lm-motion-fast) var(--lm-ease),
+      border-color var(--lm-motion-fast) var(--lm-ease);
+  }
+
+  .lm-btn:hover:not(:disabled) {
+    @apply border-border-strong bg-sunken;
+  }
+
+  /* Disabled: muted colours instead of opacity, so the label keeps text contrast (no sub-4.5:1 text). */
+  .lm-btn:disabled,
+  .lm-btn[aria-disabled='true'] {
+    @apply cursor-not-allowed border-border bg-field-disabled text-muted;
+  }
+
+  .lm-btn--primary {
+    @apply border-accent bg-accent font-medium text-on-accent;
+  }
+
+  .lm-btn--primary:hover:not(:disabled) {
+    @apply border-accent-hover bg-accent-hover;
+  }
+
+  .lm-btn--danger {
+    @apply border-danger bg-danger text-on-danger;
+  }
+
+  .lm-btn--danger:hover:not(:disabled) {
+    @apply border-danger bg-danger opacity-90;
+  }
+
+  .lm-btn--ghost {
+    @apply border-transparent bg-transparent;
+  }
+
+  .lm-btn--ghost:hover:not(:disabled) {
+    @apply border-transparent bg-sunken;
+  }
+
+  /* A disabled ghost button (prev / next at the end of the list) stays bare: only its icon dims. */
+  .lm-btn--ghost:disabled {
+    @apply border-transparent bg-transparent;
+  }
+
+  .lm-btn--icon {
+    @apply w-control p-0;
+  }
+
+  .lm-btn--sm {
+    @apply min-h-control-sm px-2 text-xs;
+  }
+
+  .lm-btn--sm.lm-btn--icon {
+    @apply w-control-sm p-0;
+  }
+
+  /* Bare icon button inside a chip (remove tag, remove filter). */
+  .lm-icon-btn {
+    @apply inline-grid cursor-pointer place-items-center;
+  }
+
+  /*
+   * Form controls. Fields use their own surface tokens so they never blend
+   * into the panel: --lm-color-field background, a --lm-color-field-border
+   * outline (>= 3:1 against every surface, tests/contrast.test.ts), a hover
+   * step, a solid focus ring in --lm-color-focus, a disabled background and
+   * a placeholder color with text contrast.
+   */
+  .lm-input,
+  .lm-select,
+  .lm-textarea {
+    @apply min-h-control w-full rounded-md hairline border-field-border bg-field px-3 text-sm text-fg;
+    transition:
+      background-color var(--lm-motion-fast) var(--lm-ease),
+      border-color var(--lm-motion-fast) var(--lm-ease);
+  }
+
+  .lm-textarea {
+    @apply resize-y py-2 leading-normal;
+    min-height: calc(var(--lm-control-height) * 3);
+  }
+
+  .lm-input::placeholder,
+  .lm-textarea::placeholder {
+    @apply text-placeholder opacity-100;
+  }
+
+  .lm-input:hover:not(:disabled, :focus),
+  .lm-select:hover:not(:disabled, :focus),
+  .lm-textarea:hover:not(:disabled, :focus) {
+    @apply border-field-border-hover bg-field-hover;
+  }
+
+  .lm-input:focus,
+  .lm-select:focus,
+  .lm-textarea:focus {
+    @apply border-focus outline-none;
+    box-shadow: 0 0 0 var(--lm-focus-ring-width) var(--lm-color-focus);
+  }
+
+  .lm-input:disabled,
+  .lm-select:disabled,
+  .lm-textarea:disabled {
+    @apply cursor-not-allowed bg-field-disabled text-muted;
+  }
+
+  .lm-input[aria-invalid='true'],
+  .lm-select[aria-invalid='true'],
+  .lm-textarea[aria-invalid='true'] {
+    @apply border-danger;
+  }
+
+  .lm-input[aria-invalid='true']:focus,
+  .lm-textarea[aria-invalid='true']:focus {
+    box-shadow: 0 0 0 var(--lm-focus-ring-width) var(--lm-color-danger);
+  }
+
+  /* Checkbox row: <label class="lm-check"><input type="checkbox" /> Text</label> */
+  .lm-check {
+    @apply flex cursor-pointer items-center gap-2;
+  }
+
+  .lm-check input {
+    @apply accent-accent;
+  }
+
+  /*
+   * On/off switch: <input type="checkbox" role="switch" class="lm-switch">.
+   * Track in the field tokens (outline >= 3:1), the knob is a radial
+   * gradient that slides across (a shape, allow-listed in
+   * tests/styleTokens.test.ts); accent track when on.
+   */
+  .lm-switch {
+    @apply relative inline-block h-[22px] w-[40px] flex-none cursor-pointer appearance-none rounded-pill hairline border-field-border bg-field;
+    background-image: radial-gradient(circle, var(--lm-color-muted) 0 7px, transparent 7.5px);
+    background-size: 20px 20px;
+    background-repeat: no-repeat;
+    background-position: 0 center;
+    transition:
+      background-position var(--lm-motion-fast) var(--lm-ease),
+      background-color var(--lm-motion-fast) var(--lm-ease),
+      border-color var(--lm-motion-fast) var(--lm-ease);
+  }
+
+  .lm-switch:hover:not(:disabled) {
+    @apply border-field-border-hover;
+  }
+
+  .lm-switch:checked {
+    @apply border-accent bg-accent;
+    background-image: radial-gradient(circle, var(--lm-color-on-accent) 0 7px, transparent 7.5px);
+    background-position: 100% center;
+  }
+
+  .lm-switch:disabled {
+    @apply cursor-not-allowed border-border-strong bg-field-disabled;
+  }
+
+  .lm-switch:checked:disabled {
+    @apply border-muted bg-muted;
+  }
+
+  /*
+   * Segmented control (concept `.scale`): radios in one outlined strip, the
+   * chosen one filled with the highlight.
+   * <div class="lm-seg"><label><input type="radio" class="peer sr-only" /><span class="lm-seg__opt">…</span></label>…</div>
+   */
+  .lm-seg {
+    @apply flex overflow-hidden rounded-md hairline border-border-strong;
+  }
+
+  .lm-seg > label {
+    @apply min-w-0 flex-1;
+  }
+
+  .lm-seg > label + label {
+    @apply hairline-l border-border-strong;
+  }
+
+  .lm-seg__opt {
+    @apply flex h-full cursor-pointer items-center justify-center gap-2 bg-surface px-2 py-[0.375rem] text-center text-sm text-muted;
+    transition:
+      background-color var(--lm-motion-fast) var(--lm-ease),
+      color var(--lm-motion-fast) var(--lm-ease);
+  }
+
+  .lm-seg__opt:hover {
+    @apply bg-sunken text-fg;
+  }
+
+  :checked + .lm-seg__opt {
+    @apply bg-accent font-medium text-on-accent;
+  }
+
+  /* The strip clips, so the keyboard ring sits inside the segment. */
+  :focus-visible + .lm-seg__opt {
+    outline: var(--lm-focus-ring-width) solid var(--lm-color-focus);
+    outline-offset: calc(var(--lm-focus-ring-width) * -2);
+  }
+
+  :checked:focus-visible + .lm-seg__opt {
+    outline-color: var(--lm-color-on-accent);
+  }
+
+  /* Small variant inside a heading row (filter Any / All). */
+  .lm-seg--sm {
+    @apply rounded-sm;
+  }
+
+  .lm-seg--sm .lm-seg__opt {
+    @apply px-2 py-px text-xs;
+  }
+
+  /* Field label (concept `.fld label`): small and muted, the value carries the weight. */
+  .lm-label {
+    @apply mb-1 block text-sm text-muted;
+  }
+
+  .lm-hint {
+    @apply mt-1 text-xs text-muted;
+  }
+
+  .lm-error-text {
+    @apply mt-1 text-xs text-danger;
+  }
+
+  /* Section label (filter groups, drawer sections, popover groups): concept `.group h4` / `.sec h5`, sentence case, muted. */
+  .lm-overline {
+    @apply text-sm font-medium text-muted;
+  }
+
+  /* Chips and badges */
+  .lm-chip {
+    @apply inline-flex max-w-full items-center gap-1 rounded-pill hairline border-border-strong bg-surface px-2 py-[2px] text-xs leading-[1.6] whitespace-nowrap text-fg;
+  }
+
+  .lm-chip--active {
+    @apply border-accent bg-accent-soft text-accent;
+  }
+
+  button.lm-chip {
+    @apply cursor-pointer;
+  }
+
+  .lm-badge {
+    @apply inline-flex items-center gap-[3px] rounded-sm bg-sunken px-2 py-px text-xs font-medium whitespace-nowrap text-muted;
+  }
+
+  /* Highlighted badge and counter (concept `.pill` / `.cnt`): solid highlight. */
+  .lm-badge--accent {
+    @apply bg-accent font-bold text-on-accent tabular-nums;
+  }
+
+  .lm-badge--success {
+    @apply bg-success-soft text-success;
+  }
+
+  .lm-badge--warning {
+    @apply bg-warning-soft text-warning;
+  }
+
+  .lm-badge--danger {
+    @apply bg-danger-soft text-danger;
+  }
+
+  /* Surfaces */
+  .lm-panel {
+    @apply rounded-md hairline border-border bg-surface;
+  }
+
+  /*
+   * Button row of a ModalShell dialog: the last child of the dialog's
+   * scrolling body (px-5 pb-5), pinned to its bottom edge with a top border so
+   * the actions stay visible while a long body scrolls.
+   */
+  .lm-dialog-footer {
+    @apply sticky bottom-0 mt-auto -mx-5 -mb-5 flex flex-none flex-wrap items-center justify-end gap-2 hairline-t border-border bg-rail px-5 py-3;
+  }
+
+  .lm-skeleton {
+    @apply animate-skeleton bg-skeleton;
+  }
+
+  /* Image well: thumbnails and their placeholders (size set per use). */
+  .lm-thumb {
+    @apply flex-none rounded-sm bg-sunken object-cover;
+  }
+
+  /*
+   * Media zoom on hover / keyboard focus: put lm-zoom-host on the card (which
+   * clips with overflow-hidden + its radius) and lm-zoom-media on the img/video.
+   * Only the media scales; the card's size and position never change.
+   * --lm-card-zoom (1 = off) is reset to 1 for prefers-reduced-motion.
+   */
+  .lm-zoom-media {
+    transform-origin: center;
+    transition: scale var(--lm-motion-normal) var(--lm-ease);
+  }
+
+  @media (hover: hover) {
+    .lm-zoom-host:hover .lm-zoom-media {
+      scale: var(--lm-card-zoom);
+      will-change: scale;
+    }
+  }
+
+  .lm-zoom-host:has(:focus-visible) .lm-zoom-media,
+  .lm-zoom-host:focus-visible .lm-zoom-media {
+    scale: var(--lm-card-zoom);
+  }
+
+  /*
+   * LazyMedia (components/LazyMedia.vue): skeleton under the media while it
+   * loads, then the media fades in. The skeleton pulse starts after a short
+   * delay (no flash for fast loads) and is off for prefers-reduced-motion. The fade keeps
+   * the zoom transition of .lm-zoom-media in the same declaration.
+   */
+  .lm-media-placeholder {
+    background-color: var(--lm-color-skeleton);
+  }
+
+  .lm-media-placeholder.is-loading {
+    @apply animate-skeleton;
+    animation-delay: 0.25s;
+  }
+
+  .lm-fade {
+    opacity: 0;
+    transition:
+      opacity var(--lm-fade-duration) var(--lm-ease),
+      scale var(--lm-motion-normal) var(--lm-ease);
+  }
+
+  .lm-fade.is-loaded {
+    opacity: 1;
+  }
+
+  .lm-fade.is-instant {
+    transition: scale var(--lm-motion-normal) var(--lm-ease);
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .lm-media-placeholder.is-loading {
+      animation: none;
+    }
+  }
+
+  /*
+   * Selectable row (menu links, folder tree, "all folders", theme options).
+   * .is-selected comes last so a selected row keeps its colors on hover.
+   */
+  .lm-row {
+    @apply rounded-md;
+  }
+
+  .lm-row:hover {
+    @apply bg-sunken;
+  }
+
+  .lm-row--nav {
+    @apply text-muted;
+  }
+
+  .lm-row--nav:hover {
+    @apply text-fg;
+  }
+
+  /* Selected folder: the highlight fill with its own text colour (concept `.fold.on`). */
+  .lm-row.is-selected {
+    @apply bg-accent font-medium text-on-accent;
+  }
+
+  /* Key cap (concept `kbd`): outlined, mono, muted. */
+  .lm-kbd {
+    @apply inline-block rounded-sm hairline border-border-strong px-1 font-mono text-xs leading-normal text-muted;
+  }
+
+  .lm-muted {
+    @apply text-muted;
+  }
+
+  .lm-mono {
+    @apply font-mono text-xs break-all;
+  }
+
+  /*
+   * Sanitized HTML (model descriptions): give the allowed tags back the
+   * browser spacing and list markers that preflight removes.
+   */
+  .lm-prose {
+    @apply wrap-anywhere;
+  }
+
+  .lm-prose :where(p, ul, ol, blockquote, pre, h5, h6, hr) {
+    margin: revert;
+  }
+
+  .lm-prose :where(ul, ol) {
+    padding: revert;
+    list-style: revert;
+  }
+
+  .lm-prose :where(h1, h2, h3, h4, h5, h6) {
+    font-size: revert;
+  }
+
+  .lm-prose :where(h5, h6) {
+    font-weight: revert;
+  }
+}

@@ -1,0 +1,55 @@
+{
+  "_source": "Every entry is taken from the tests (file given per entry): the requests they assert and the payloads their mocked backends answer. `h` and `abcd` are the tests' stand-ins for a hash; a real hash has 64 hex characters.",
+  "requests_asserted": [
+    { "from": "ui/tests/b2b.test.ts", "method": "GET", "url": "/api/lm/example-image-files?model_hash=abcd", "_note": "the model's sha256 `ABCD` is sent lower-cased" },
+    { "from": "ui/tests/b2b.test.ts", "method": "POST", "url": "/api/lm/import-example-images", "multipart_keys": ["model_hash", "model_path", "files"], "_note": "one `files` part per accepted file; a .txt file was dropped by the UI before sending; model_hash = abcd" },
+    { "from": "ui/tests/b2b.test.ts", "multipart_key_order": ["model_hash", "model_path", "files", "files"], "_note": "buildImportForm('h', 'D:/m.safetensors', [a.png, b.mp4])" },
+    { "from": "ui/tests/b2b.test.ts", "method": "POST", "url": "/api/lm/delete-example-image", "body": { "model_hash": "abcd", "short_id": "x" } },
+    { "from": "ui/tests/b2b.test.ts", "method": "POST", "url": "/api/lm/example-images/set-nsfw-level", "body": { "model_hash": "h", "nsfw_level": 8, "source": "civitai", "index": 1 } },
+    { "from": "ui/tests/b2b.test.ts", "method": "POST", "url": "/api/lm/example-images/set-nsfw-level", "body": { "model_hash": "h", "nsfw_level": 2, "source": "custom", "id": "abc12345" } },
+    { "from": "ui/tests/b2b.test.ts", "method": "POST", "url": "/api/lm/force-download-example-images", "body": { "model_hashes": ["abcd"], "optimize": false, "model_types": ["checkpoint"] } },
+    { "from": "ui/tests/b2b.test.ts", "method": "POST", "url": "/api/lm/download-example-images", "body": { "optimize": true, "model_types": ["lora", "checkpoint", "embedding"] } },
+    { "from": "ui/tests/b2b.test.ts", "method": "GET", "url": "/api/lm/example-images-status?compact=1" },
+    { "from": "ui/tests/b2b.test.ts", "method": "GET", "url": "/api/lm/stats/model-usage-list?type=checkpoint&sort=desc&limit=50&offset=50" },
+    { "from": "ui/tests/exampleCleanup.test.ts", "method": "POST", "url": "/api/lm/cleanup-example-image-folders" },
+    { "from": "ui/src/api/maintenance.ts", "method": "POST", "urls": ["/api/lm/pause-example-images", "/api/lm/resume-example-images", "/api/lm/stop-example-images"], "body": {}, "_note": "not asserted by a test; the client sends an empty JSON object. open-example-images-folder sends {model_hash}." },
+    { "from": "ui/src/pages/StatsPage.vue", "method": "GET", "url": "/api/lm/stats/model-usage-list?type=lora&sort=desc&limit=20&offset=0", "_note": "not asserted by a test: the page asks for 20 rows, then for max(20, rows shown) on refresh" }
+  ],
+  "responses_mocked": [
+    { "from": "ui/tests/b2b.test.ts", "for": "GET example-image-files without a configured folder", "status": 400, "body": { "success": false, "error": "No example images path configured" }, "_note": "the UI then shows the 'not configured' note instead of an error (ui/src/composables/useExampleImages.ts)" },
+    { "from": "ui/tests/b2b.test.ts", "for": "GET example-image-files (the `files` array)", "body": [
+      { "name": "image_0.jpeg", "path": "/example_images_static/h/image_0.jpeg", "is_video": false },
+      { "name": "image_2.mp4", "path": "/example_images_static/h/image_2.mp4", "is_video": true },
+      { "name": "custom_abc12345.png", "path": "/example_images_static/h/custom_abc12345.png", "is_video": false },
+      { "name": "image_10.jpeg", "path": "/example_images_static/h/image_10.jpeg" }
+    ] },
+    { "from": "ui/tests/drawer.test.ts", "for": "GET example-image-files", "status": 200, "body": { "success": true, "files": [] } },
+    { "from": "ui/tests/b2b.test.ts", "for": "POST import-example-images", "status": 200, "body": { "success": true, "files": [ { "name": "custom_x.png", "path": "/p" } ], "regular_images": [ { "url": "https://image.civitai.com/a.jpeg" } ], "custom_images": [ { "id": "x", "url": "" } ] } },
+    { "from": "ui/tests/b2b.test.ts", "for": "POST delete-example-image", "status": 200, "body": { "success": true, "regular_images": [ { "url": "https://image.civitai.com/a.jpeg" } ], "custom_images": [] } },
+    { "from": "ui/tests/b2b.test.ts", "for": "POST example-images/set-nsfw-level", "status": 200, "body": { "success": true, "regular_images": [ { "url": "https://image.civitai.com/a.jpeg", "nsfwLevel": 8 } ], "custom_images": [] } },
+    { "from": "ui/tests/b2b.test.ts", "for": "POST force-download-example-images", "status": 200, "body": { "success": true, "result": { "total": 1, "processed": 1, "successful": 1, "errors": [] } } },
+    { "from": "ui/tests/b2b.test.ts", "for": "POST download-example-images", "status": 200, "body": { "success": true, "status": { "status": "running", "total": 5, "completed": 0 } } },
+    { "from": "ui/tests/b2b.test.ts", "for": "GET example-images-status", "status": 200, "body": { "success": true, "is_downloading": false, "status": { "status": "completed", "total": 5, "completed": 5 } } },
+    { "from": "ui/tests/b2b.test.ts", "for": "GET example-images-status (what the normaliser reads)", "body": { "is_downloading": true, "status": { "status": "paused", "total": 10, "completed": 4, "current_model": "Style (abcd1234)", "errors": ["a", "b", "c", "d"], "elapsed_seconds": 65.4, "failed_count": 2, "retryable_models": ["x"] } }, "_note": "the UI accepts `<key>_count` or a list `<key>_models` for failed and retryable; the manager answers the counts" },
+    { "from": "ui/tests/exampleCleanup.test.ts", "for": "GET example-images-status", "status": 200, "body": { "success": true, "is_downloading": false }, "_note": "a missing `status` object is read as idle" },
+    { "from": "ui/tests/exampleCleanup.test.ts", "for": "POST cleanup-example-image-folders", "status": 200, "body": { "success": true, "partial_success": false, "checked_folders": 12, "moved_empty_folders": 2, "moved_orphaned_folders": 1, "skipped_non_hash": 3, "move_failures": 0, "errors": [], "deleted_root": "D:/examples/_deleted", "moved_total": 3 } },
+    { "from": "ui/tests/exampleCleanup.test.ts", "for": "POST cleanup-example-image-folders, some moved and some failed", "status": 200, "body": { "success": false, "partial_success": true, "checked_folders": 12, "moved_empty_folders": 2, "moved_orphaned_folders": 1, "skipped_non_hash": 3, "move_failures": 2, "errors": ["x"], "deleted_root": "D:/examples/_deleted", "moved_total": 3 } },
+    { "from": "ui/tests/exampleCleanup.test.ts", "for": "POST cleanup-example-image-folders, errors with their own text", "status": 400, "bodies": [ { "success": false, "error": "english", "error_code": "path_not_configured" }, { "success": false, "error": "english", "error_code": "path_not_found" } ] },
+    { "from": "ui/tests/exampleCleanup.test.ts", "for": "POST cleanup-example-image-folders, any other failure", "status": 500, "body": { "success": false, "error": "boom", "error_code": "scanner_initialization_failed" }, "_note": "any other code shows `error`" },
+    { "from": "ui/tests/statsLinks.test.ts", "for": "GET stats/collection-overview", "status": 200, "body": { "success": true, "data": { "unused_loras": 12 } }, "_note": "every other stats route answers {success: true, data: {}} in that test: missing keys read as 0 or empty" },
+    { "from": "ui/tests/b2b.test.ts", "for": "GET stats/model-usage-list", "status": 200, "body": { "success": true, "data": { "items": [], "total": 0 } } },
+    { "from": "ui/tests/b2b.test.ts", "for": "collection-overview data the normaliser reads", "body": { "total_models": 10, "lora_count": 6, "unused_loras": 3, "unused_checkpoints": 1, "unused_embeddings": 0, "total_generations": 25, "model_types_distribution": { "lora": 5, "locon": 1 } }, "_note": "usage rate 60" },
+    { "from": "ui/tests/b2b.test.ts", "for": "base-model-distribution data", "body": { "loras": { "SDXL": 6, "Pony": 2 }, "checkpoints": { "SDXL": 2, "Flux": 5 }, "embeddings": {} } },
+    { "from": "ui/tests/b2b.test.ts", "for": "usage-analytics data.usage_timeline entries", "body": [ { "date": "2026-11-01", "lora_usage": 0, "checkpoint_usage": 2, "embedding_usage": 0, "total_usage": 2 }, { "date": "2026-11-02", "lora_usage": 7, "checkpoint_usage": 1, "embedding_usage": 0, "total_usage": 8 } ] },
+    { "from": "ui/tests/b2b.test.ts", "for": "tag-analytics data.top_tags entries", "body": [ { "tag": "style", "count": 10 }, { "tag": "anime", "count": 1 } ] },
+    { "from": "ui/tests/b2b.test.ts", "for": "storage-analytics data", "body": { "loras": [ { "name": "l", "size": 100000000, "usage_count": 4 } ], "checkpoints": [ { "name": "c", "size": 7000000000, "usage_count": 0 } ] } },
+    { "from": "ui/tests/b2b.test.ts", "for": "insights data", "body": { "insights": [ { "type": "warning", "key": "insights.unusedLoras.high", "params": { "percent": "60.0", "count": 6, "total": 10 } }, { "type": "odd", "key": "x.y" } ] }, "_note": "an unknown type reads as info; an unknown key shows the entry's own title, description and suggestion" }
+  ],
+  "ui_side_rules": [
+    { "from": "ui/src/utils/exampleImages.ts", "rule": "a regular entry matches the file `image_<index>.` by its index in civitai.images; a custom entry (string id) matches the first file whose name starts with `custom_<id>`" },
+    { "from": "ui/src/utils/exampleImages.ts", "rule": "the UI only uploads names ending in .jpg .jpeg .png .webp .gif .avif .jxl .mp4 .webm" },
+    { "from": "ui/src/composables/useExampleImages.ts", "rule": "the status is polled every 2000 ms while is_downloading is true" },
+    { "from": "ui/src/composables/useExampleCleanup.ts", "rule": "error_code path_not_configured / path_not_found pick their own text; a 200 answer with success false is shown as a result only when partial_success is true" },
+    { "from": "ui/src/utils/stats.ts", "rule": "insight keys the UI has texts for: insights.unusedLoras.high, insights.unusedCheckpoints.detected, insights.unusedEmbeddings.high (params percent, count, total), insights.collection.large (params size), insights.activity.active (params count)" }
+  ]
+}

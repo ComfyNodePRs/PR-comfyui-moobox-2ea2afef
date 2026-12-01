@@ -1,0 +1,64 @@
+{
+  "_source": "Written by hand: the route table of this phase with its guard class and one exact answer per route and per failure word. Paths and methods are the ones ui/src/api/endpoints.ts and ui/src/api/recipes.ts call; register-nodes and bridge/reply are new. The longer scenarios are in registry_cases.json, send_cases.json, workflow_cases.json, restore_cases.json and wildcard_cases.json.",
+  "_how": "Library, folders and placeholders of tree.json. `routes` is the complete list of this phase: a test builds the route table of manager/ and fails when a route below is missing, has another method, or when a POST of this list also answers GET (405 or 404 expected for the other method). `guard`: `none` = read-only GET, answered whatever the request headers are; `cross_site` = a request with the headers {Origin: https://evil.example, Sec-Fetch-Site: cross-site} and no X-LM-Client is answered 403 `blocked` before anything else happens. `failure_words` lists every answer whose `error` text a consumer compares; each must be produced exactly, with the listed status and code, plus a non-empty `message`.",
+  "blocked": { "status": 403, "body": { "success": false, "code": "csrf_blocked" } },
+  "routes": [
+    { "id": "B1", "method": "GET", "path": "/api/lm/get-registry", "guard": "none" },
+    { "id": "B2", "method": "POST", "path": "/api/lm/register-nodes", "guard": "cross_site" },
+    { "id": "B3", "method": "POST", "path": "/api/lm/update-lora-code", "guard": "cross_site" },
+    { "id": "B4", "method": "POST", "path": "/api/lm/update-node-widget", "guard": "cross_site" },
+    { "id": "B5", "method": "POST", "path": "/api/lm/bridge/reply", "guard": "cross_site" },
+    { "id": "B6", "method": "POST", "path": "/api/lm/recipe/{id}/send-workflow", "guard": "cross_site" },
+    { "id": "K1", "method": "POST", "path": "/api/lm/workflows/send-to-comfy", "guard": "cross_site" },
+    { "id": "K2", "method": "GET", "path": "/api/lm/workflows/content", "guard": "none" },
+    { "id": "K3", "method": "GET", "path": "/api/lm/workflows/comfyui-state", "guard": "none" },
+    { "id": "K4", "method": "POST", "path": "/api/lm/workflows/update-from-comfy", "guard": "cross_site" },
+    { "id": "K5", "method": "POST", "path": "/api/lm/workflows/restore", "guard": "cross_site" },
+    { "id": "C1", "method": "POST", "path": "/api/lm/wildcards/activate", "guard": "cross_site" },
+    { "id": "C2", "method": "POST", "path": "/api/lm/wildcards/deactivate", "guard": "cross_site" },
+    { "id": "C3", "method": "POST", "path": "/api/lm/wildcards/bulk-activate", "guard": "cross_site" },
+    { "id": "C4", "method": "POST", "path": "/api/lm/wildcards/bulk-deactivate", "guard": "cross_site" },
+    { "id": "C5", "method": "GET", "path": "/api/lm/wildcards/entries", "guard": "none" },
+    { "id": "C6", "method": "GET", "path": "/api/lm/wildcards/active", "guard": "none" },
+    { "id": "C7", "method": "POST", "path": "/api/lm/wildcards/import", "guard": "cross_site" }
+  ],
+  "scan_routes": [
+    { "method": "GET", "path": "/api/lm/workflows/scan", "guard": "state-changing GET: guard(request) as every {prefix}/scan" },
+    { "method": "GET", "path": "/api/lm/wildcards/scan", "guard": "state-changing GET: guard(request) as every {prefix}/scan" }
+  ],
+  "events": [
+    { "id": "W1", "event": "moobox_lm.lora_code", "data_keys": ["request_id", "targets", "code", "mode"], "sent_by": ["B3"], "wait_seconds": 5 },
+    { "id": "W2", "event": "moobox_lm.widget", "data_keys_set_widget": ["request_id", "targets", "action", "widget_name", "value"], "data_keys_inject_text": ["request_id", "targets", "action", "value", "mode"], "sent_by": ["B4"], "wait_seconds": 5 },
+    { "id": "W3", "event": "moobox_lm.open_workflow", "data_keys": ["request_id", "workflow", "format", "name", "file_path", "sha256"], "sent_by": ["K1", "B6"], "wait_seconds": 10 },
+    { "id": "W4", "event": "moobox_lm.capture_workflow", "data_keys": ["request_id", "file_path"], "sent_by": ["K4"], "wait_seconds": 15 }
+  ],
+  "_events_how": "Each event is sent with send(event, data, sid) to exactly one sid; data has exactly the listed keys; no other event name is ever sent by the manager, and none without a sid.",
+  "failure_words": [
+    { "error": "Standalone Mode Active", "code": "standalone", "status": 503, "routes": ["B1"] },
+    { "error": "Standalone Mode Active", "code": "standalone", "status": 400, "routes": ["B2", "B3", "B4", "B6", "K1", "K4"] },
+    { "error": "Empty Registry", "code": "empty_registry", "status": 200, "routes": ["B1"] },
+    { "error": "Empty Registry", "code": "empty_registry", "status": 409, "routes": ["B3", "B4"] },
+    { "error": "Workflow management is disabled", "code": "disabled", "status": 400, "routes": ["K1", "K2", "K4", "K5"] },
+    { "error": "not_a_workflow", "code": "not_a_workflow", "status": 404, "routes": ["K1", "K2", "K4", "K5"] },
+    { "error": "not_open", "code": "not_open", "status": 400, "routes": ["K4"] },
+    { "error": "no_changes", "code": "no_changes", "status": 400, "routes": ["K4"] },
+    { "error": "cancelled", "code": "cancelled", "status": 400, "routes": ["K4"] },
+    { "error": "timeout", "code": "timeout", "status": 400, "routes": ["K4"] },
+    { "error": "no_source", "code": "no_source", "status": 400, "routes": ["K5"] },
+    { "error": "download_failed", "code": "download_failed", "status": 502, "routes": ["K5"] },
+    { "error": "no_workflow", "code": "no_workflow", "status": 404, "routes": ["B6"] },
+    { "error": "Supported formats are ZIP, TXT, YAML and JSON", "code": "unsupported_format", "status": 400, "routes": ["C7"], "message_optional": true },
+    { "error": "No ComfyUI tab is open.", "code": "no_tab", "status": 409, "routes": ["B6", "K1"], "message_optional": true },
+    { "error": "ComfyUI did not answer in time.", "code": "timeout", "status": 504, "routes": ["B3", "B4", "B6", "K1"], "message_optional": true }
+  ],
+  "examples": [
+    { "id": "B1", "setup": "tab-a connected and reported registry_cases.json `tab_b` under client_id tab-a", "request": { "get": "get-registry" }, "status": 200,
+      "body_exact": { "success": true, "data": { "nodes": { "7": { "id": 7, "graph_id": null, "graph_name": null, "title": "Other tab loader", "comfy_class": "MooBoxLoraLoader", "mode": 0, "exclude_send": false, "marker_role": null, "capabilities": { "supports_lora": true, "widget_names": [], "has_text_widget": false, "text_widget_connected": false } } }, "node_count": 1, "tab_count": 1, "client_id": "tab-a", "workflow_name": "" } } },
+    { "id": "B2", "request": { "post": "register-nodes", "json": { "client_id": "tab-a", "workflow": null, "nodes": [] } }, "status": 200, "body_exact": { "success": true, "node_count": 0 } },
+    { "id": "B5", "request": { "post": "bridge/reply", "json": { "request_id": "0123456789abcdef0123456789abcdef", "client_id": "tab-a", "results": [] } }, "status": 404, "body_exact": { "success": false, "error": "<text>", "code": "unknown_request" } },
+    { "id": "K3", "request": { "get": "workflows/comfyui-state" }, "status": 200, "body_exact": { "success": true, "states": [] } },
+    { "id": "C6", "request": { "get": "wildcards/active" }, "status": 200, "body_exact": { "success": true, "resources": [], "manual": { "entries": [] }, "runtime_conflicts": [] } },
+    { "id": "C5", "request": { "get": "wildcards/entries?file_path={C}/colors.txt&key=colors" }, "status": 200, "body_exact": { "success": true, "key": "colors", "source_key": "colors", "source_path": "", "values": ["red", "2::blue", "green"], "total": 3, "offset": 0 } },
+    { "id": "K2", "request": { "get": "workflows/content?file_path={W}/sub/api_flow.json" }, "status": 200, "body_exact": { "success": true, "workflow": "documents.api_flow of tree.json" } }
+  ]
+}

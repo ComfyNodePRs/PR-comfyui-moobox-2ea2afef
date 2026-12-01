@@ -1,0 +1,99 @@
+{
+  "_source": "Every entry is taken from the tests (file given per entry): the requests they assert and the payloads their mocked backends answer. `ext/` is the browser extension worktree.",
+  "requests_asserted": [
+    { "from": "ui/tests/libraryScopes.test.ts", "method": "POST", "url": "/api/lm/loras/updates/refresh", "body": { "force": false } },
+    { "from": "ui/tests/libraryScopes.test.ts", "method": "POST", "url": "/api/lm/loras/updates/refresh", "body": { "force": false, "modelIds": [5] } },
+    { "from": "ui/tests/libraryScopes.test.ts", "method": "POST", "url": "/api/lm/embeddings/updates/refresh", "body": { "force": false, "folder_path": "styles/anime" } },
+    { "from": "ui/tests/updatesPhase2.test.ts", "method": "POST", "url": "/api/lm/loras/updates/ignore-version", "body": { "modelId": 1, "versionId": 11, "shouldIgnore": true } },
+    { "from": "ui/tests/updatesPhase2.test.ts", "method": "POST", "url": "/api/lm/checkpoints/updates/ignore", "body": { "modelId": 2, "shouldIgnore": false } },
+    { "from": "ui/tests/updatesPhase2.test.ts", "method": "POST", "url": "/api/lm/embeddings/cancel-task", "body": {} },
+    { "from": "ui/tests/updateFlag.test.ts", "method": "GET", "url_contains": ["/api/lm/loras/list", "update_available_only=true"] },
+    { "from": "ext/tests/compat.test.ts", "method": "GET", "url": "/api/lm/model-versions-status?modelId=5" },
+    { "from": "ext/tests/compat.test.ts", "method": "GET", "url": "/api/lm/model-versions-status?modelId=5&refresh=1" }
+  ],
+  "responses_mocked": [
+    {
+      "from": "ui/tests/updates.test.ts", "for": "GET /api/lm/loras/updates/overview",
+      "body": {
+        "success": true, "modelType": "lora",
+        "settings": { "hideEarlyAccessUpdates": false, "hidePaidUpdates": false },
+        "totals": { "likely": 1, "possible": 1, "hidden": 1, "groups": 3, "upToDate": 40 },
+        "models": { "local": 50, "tracked": 45, "checked": 40, "untracked": 5, "neverChecked": 5 },
+        "unchecked": 10, "oldestCheckedAt": "2026-11-13T00:00:00Z", "newestCheckedAt": "2026-11-24T00:00:00Z",
+        "groups": [
+          {
+            "key": "1:illustrious", "modelId": 1, "modelName": "Ink Style", "baseModel": "Illustrious", "tier": "likely", "isIgnored": false, "lastCheckedAt": "2026-11-13T00:00:00Z",
+            "ownedVersionIds": [10], "newestOwned": { "versionId": 10, "name": "v1.0", "releasedAt": "2026-11-01T00:00:00Z", "sizeBytes": 228000000 }, "previewNsfwLevel": 0,
+            "localCards": [ { "filePath": "D:/Models/Loras/styles/ink/model1.safetensors", "fileName": "model1", "folder": "styles/ink", "baseModel": "Illustrious", "versionId": 10, "versionName": "v1.0", "releasedAt": "2026-11-01T00:00:00Z", "sizeBytes": 228000000, "previewUrl": "/api/lm/previews?path=x", "previewNsfwLevel": 0 } ],
+            "candidates": [
+              { "versionId": 11, "name": "v2.0", "baseModel": "Illustrious", "releasedAt": "2026-11-04T00:00:00Z", "sizeBytes": 228000000, "fileCount": 1, "usageControl": "Download", "isEarlyAccess": false, "earlyAccessEndsAt": null, "isPaid": false, "previewUrl": "https://image.civitai.com/x/preview.jpeg", "hasBeenDownloaded": false, "isIgnored": false, "confidence": "likely", "reason": "next_version_same_base", "hiddenBecause": [] },
+              { "versionId": 12, "name": "v2.0 fp8", "baseModel": "Illustrious", "releasedAt": "2026-11-04T00:00:00Z", "sizeBytes": 228000000, "fileCount": 1, "usageControl": "Download", "isEarlyAccess": false, "earlyAccessEndsAt": null, "isPaid": false, "previewUrl": "https://image.civitai.com/x/preview.jpeg", "hasBeenDownloaded": false, "isIgnored": false, "confidence": "variant", "reason": "looks_like_format_variant", "hiddenBecause": [] }
+            ]
+          },
+          {
+            "key": "2:illustrious", "modelId": 2, "modelName": "Watercolor", "baseModel": "Illustrious", "tier": "possible", "isIgnored": false, "lastCheckedAt": "2026-11-13T00:00:00Z",
+            "ownedVersionIds": [20], "newestOwned": { "versionId": 20, "name": "v1.0", "releasedAt": "2026-11-01T00:00:00Z", "sizeBytes": 228000000 }, "previewNsfwLevel": 0,
+            "localCards": [ { "filePath": "D:/Models/Loras/styles/ink/model2.safetensors", "fileName": "model2", "folder": "styles/ink", "baseModel": "Illustrious", "versionId": 20, "versionName": "v1.0", "releasedAt": "2026-11-01T00:00:00Z", "sizeBytes": 228000000, "previewUrl": "/api/lm/previews?path=x", "previewNsfwLevel": 0 } ],
+            "candidates": [ { "versionId": 21, "name": "Ink v1", "baseModel": "Illustrious", "releasedAt": "2026-11-04T00:00:00Z", "sizeBytes": 228000000, "fileCount": 1, "usageControl": "Download", "isEarlyAccess": false, "earlyAccessEndsAt": null, "isPaid": false, "previewUrl": "https://image.civitai.com/x/preview.jpeg", "hasBeenDownloaded": false, "isIgnored": false, "confidence": "possible", "reason": "parallel_line", "hiddenBecause": [] } ]
+          },
+          {
+            "key": "3:illustrious", "modelId": 3, "modelName": "Big Checkpoint Remap", "baseModel": "Illustrious", "tier": "hidden", "isIgnored": false, "lastCheckedAt": "2026-11-13T00:00:00Z",
+            "ownedVersionIds": [30], "newestOwned": { "versionId": 30, "name": "v1.0", "releasedAt": "2026-11-01T00:00:00Z", "sizeBytes": 228000000 }, "previewNsfwLevel": 0,
+            "localCards": [ { "filePath": "D:/Models/Loras/styles/ink/model3.safetensors", "fileName": "model3", "folder": "styles/ink", "baseModel": "Illustrious", "versionId": 30, "versionName": "v1.0", "releasedAt": "2026-11-01T00:00:00Z", "sizeBytes": 228000000, "previewUrl": "/api/lm/previews?path=x", "previewNsfwLevel": 0 } ],
+            "candidates": [ { "versionId": 31, "name": "v1 remapped", "baseModel": "Illustrious", "releasedAt": "2026-11-04T00:00:00Z", "sizeBytes": 228000000, "fileCount": 1, "usageControl": "Download", "isEarlyAccess": false, "earlyAccessEndsAt": null, "isPaid": false, "previewUrl": "https://image.civitai.com/x/preview.jpeg", "hasBeenDownloaded": false, "isIgnored": false, "confidence": "variant", "reason": "looks_like_format_variant", "hiddenBecause": ["already_downloaded"] } ]
+          }
+        ]
+      }
+    },
+    {
+      "from": "ui/tests/updatesPhase2.test.ts", "for": "GET /api/lm/loras/updates/overview (the ignored lines of that fixture; only the keys that differ from the entry above)",
+      "groups_excerpt": [
+        { "modelId": 4, "modelName": "Paint", "tier": "possible", "isIgnored": false, "candidates": [ { "versionId": 41, "name": "alt", "confidence": "possible", "reason": "parallel_line", "isIgnored": false, "hiddenBecause": [] }, { "versionId": 42, "name": "old v2", "confidence": "likely", "reason": "next_version_same_base", "isIgnored": true, "hiddenBecause": ["ignored"] } ] },
+        { "modelId": 5, "modelName": "Remap", "tier": "hidden", "isIgnored": false, "candidates": [ { "versionId": 51, "confidence": "variant", "reason": "looks_like_format_variant", "isIgnored": false, "hiddenBecause": ["already_downloaded"] } ] },
+        { "modelId": 6, "modelName": "Muted", "tier": "hidden", "isIgnored": true, "candidates": [ { "versionId": 61, "confidence": "likely", "reason": "next_version_same_base", "isIgnored": true, "hiddenBecause": ["ignored"] } ] }
+      ]
+    },
+    { "from": "ui/tests/updates.test.ts; ui/tests/updatesPhase2.test.ts", "for": "POST /api/lm/{prefix}/updates/refresh", "status": 200, "body": { "success": true, "records": [], "events": [] } },
+    { "from": "ui/tests/libraryScopes.test.ts", "for": "POST /api/lm/loras/updates/refresh with modelIds [5]; the UI then says: Checked Model A: 1 with a new version.", "status": 200, "body": { "success": true, "records": [ { "modelId": 5 } ] } },
+    { "from": "ui/tests/updates.test.ts; ui/tests/libraryScopes.test.ts", "for": "POST /api/lm/loras/updates/refresh, rate limited", "status": 429, "body": { "success": false, "error": "Rate limited" } },
+    { "from": "ui/tests/updates.test.ts; ui/tests/libraryScopes.test.ts", "for": "POST /api/lm/loras/updates/refresh, offline", "status": 503, "body": { "success": false, "error": "offline" } },
+    { "from": "ui/tests/updatesPhase2.test.ts; ui/tests/libraryScopes.test.ts", "for": "POST /api/lm/loras/updates/refresh, stopped by cancel-task", "status": 200, "body": { "success": false, "status": "cancelled", "message": "Update refresh cancelled" } },
+    { "from": "ui/tests/libraryScopes.test.ts", "for": "POST /api/lm/loras/updates/refresh, any other failure", "status": 500, "body": { "success": false, "error": "boom" } },
+    { "from": "ui/tests/updatesPhase2.test.ts", "for": "POST /api/lm/{prefix}/updates/ignore-version and /updates/ignore", "status": 200, "body": { "success": true, "record": {} } },
+    { "from": "ui/tests/updatesPhase2.test.ts", "for": "POST /api/lm/{prefix}/cancel-task", "status": 200, "body": { "status": "success" } },
+    { "from": "ui/tests/drawer.test.ts", "for": "GET /api/lm/loras/updates/versions/5", "status": 200, "body": { "success": true, "record": { "modelId": 5, "hasUpdate": false, "versions": [] } } },
+    {
+      "from": "ui/tests/updatesPhase2.test.ts", "for": "GET /api/lm/loras/updates/versions/4", "status": 200,
+      "body": { "success": true, "record": { "modelId": 4, "hasUpdate": true, "versions": [ { "versionId": 41, "name": "alt", "isInLibrary": false }, { "versionId": 42, "name": "old v2", "isInLibrary": false }, { "versionId": 43, "name": "older", "isInLibrary": false }, { "versionId": 40, "name": "v1.0", "isInLibrary": true } ] } }
+    },
+    {
+      "from": "ui/tests/versionManagement.test.ts", "for": "GET /api/lm/loras/updates/versions/7000 (`localFiles` decides ownership, not `isInLibrary`)", "status": 200,
+      "body": { "success": true, "record": { "modelId": 7000, "hasUpdate": false, "versions": [
+        { "versionId": 7001, "name": "v1.0 Anima", "baseModel": "Anima", "isInLibrary": true, "localFiles": [ { "filePath": "D:/Models/Loras/chars/eldreda_v1_anima.safetensors", "fileName": "eldreda_v1_anima", "folder": "chars", "baseModel": "Anima", "sizeBytes": 2097152 } ] },
+        { "versionId": 7002, "name": "v2.0 Anima", "baseModel": "Anima", "isInLibrary": false, "releasedAt": "2026-06-01", "localFiles": [ { "filePath": "D:/Models/Loras/chars/eldreda_v2_anima.safetensors", "fileName": "eldreda_v2_anima", "folder": "chars", "baseModel": "Anima", "sizeBytes": 2097152 } ] },
+        { "versionId": 7003, "name": "v1.0 Illustrious", "baseModel": "Illustrious", "isInLibrary": true, "localFiles": [ { "filePath": "D:/Models/Loras/chars/eldreda_il.safetensors", "fileName": "eldreda_il", "folder": "chars", "baseModel": "Illustrious", "sizeBytes": 2097152 }, { "filePath": "D:/Models/Loras/chars/eldreda_il_fp8.safetensors", "fileName": "eldreda_il_fp8", "folder": "chars", "baseModel": "Illustrious", "sizeBytes": 2097152 } ] },
+        { "versionId": 7005, "name": "v2.0 Remapped Anima 2.9B", "baseModel": "Anima 2.9B", "isInLibrary": false, "localFiles": [] },
+        { "versionId": 7004, "name": "v1.0 Remapped Anima 2.9B", "baseModel": "Anima 2.9B", "isInLibrary": false, "localFiles": [] }
+      ] } }
+    },
+    {
+      "from": "ui/tests/versionManagement.test.ts", "for": "GET /api/lm/loras/updates/old-versions", "status": 200,
+      "body": {
+        "success": true, "modelType": "lora",
+        "totals": { "groups": 1, "olderVersions": 2, "olderFiles": 3, "olderBytes": 3145728 },
+        "groups": [ {
+          "key": "7000:anima", "modelId": 7000, "modelName": "Eldreda", "baseModel": "Anima",
+          "newest": { "versionId": 7002, "name": "v2.0", "releasedAt": "2026-06-01T00:00:00Z", "sizeBytes": 1, "files": [ { "filePath": "D:/Models/Loras/chars/eldreda_v2.safetensors", "fileName": "eldreda_v2.safetensors", "folder": "chars", "sizeBytes": 1, "modified": 1700000000, "previewUrl": null, "previewNsfwLevel": 0 } ] },
+          "older": [
+            { "versionId": 7015, "name": "v1.5", "releasedAt": "2026-03-01T00:00:00Z", "sizeBytes": 1048576, "files": [ { "filePath": "D:/Models/Loras/chars/eldreda_v15.safetensors", "fileName": "eldreda_v15.safetensors", "folder": "chars", "sizeBytes": 1048576, "modified": 1700000000, "previewUrl": null, "previewNsfwLevel": 0 } ] },
+            { "versionId": 7001, "name": "v1.0", "releasedAt": "2026-01-01T00:00:00Z", "sizeBytes": 2097152, "files": [ { "filePath": "D:/Models/Loras/chars/eldreda_v1.safetensors", "fileName": "eldreda_v1.safetensors", "folder": "chars", "sizeBytes": 1048576, "modified": 1700000000, "previewUrl": null, "previewNsfwLevel": 0 }, { "filePath": "D:/Models/Loras/chars/eldreda_v1_fp8.safetensors", "fileName": "eldreda_v1_fp8.safetensors", "folder": "chars", "sizeBytes": 1048576, "modified": 1700000000, "previewUrl": null, "previewNsfwLevel": 0 } ] }
+          ]
+        } ]
+      }
+    },
+    { "from": "ext/tests/status-cache.test.ts", "for": "GET /api/lm/model-versions-status?modelId=7", "status": 200, "body": { "success": true, "modelId": 7, "modelName": "Model 7", "modelType": "lora", "supported": true, "versions": [ { "id": 70, "name": "v1", "thumbnailUrl": null, "inLibrary": false, "hasBeenDownloaded": false } ] } },
+    { "from": "ext/tests/compat.test.ts", "for": "GET /api/lm/model-versions-status?modelId=2670968 (cache fields)", "status": 200, "body": { "success": true, "modelId": 2670968, "modelName": "2.5D anime aesthetic", "modelType": "lora", "supported": true, "cached": true, "stale": true, "source": "cache", "versions": [ { "id": 2999153, "name": "v1.0", "thumbnailUrl": null, "inLibrary": true, "hasBeenDownloaded": true } ] } },
+    { "from": "ext/tests/compat.test.ts", "for": "GET /api/lm/model-versions-status, rate limited; the extension reads `retryAfter` (seconds)", "status": 429, "body": { "success": false, "error": "Rate limited", "cached": false, "retryAfter": 42.5 } },
+    { "from": "ext/tests/request-guard.test.ts", "for": "GET /api/lm/model-versions-status", "status": 200, "body": { "success": true, "modelId": 1, "modelName": "M", "versions": [] } }
+  ]
+}

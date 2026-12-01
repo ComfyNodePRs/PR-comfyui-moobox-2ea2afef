@@ -1,0 +1,60 @@
+{
+  "_source": "Written by hand and UNVERIFIED. CivArchive publishes no API documentation (https://civarchive.com/docs, /api, /docs/api and /faq answered 404 on 2026-11-30; https://civarchive.com/about only says files are identified by their SHA256 and that pages follow Civitai's URL paths). The base URL, the two request paths and the key names below are the facts listed ('Facts taken from the old backend'); the sidecars hold no CivArchive answer. Before the fallback ships, record one real answer per request by hand and correct this file. All values are invented.",
+  "base_url": "https://civarchive.com/api",
+  "exchanges": {
+    "by_hash_found": {
+      "request": { "method": "GET", "url": "https://civarchive.com/api/sha256/cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc" },
+      "status": 200,
+      "body": {
+        "data": {
+          "model": {
+            "id": 1700,
+            "name": "Lost Style",
+            "type": "LORA",
+            "is_nsfw": false,
+            "description": "<p>Removed from Civitai.</p>",
+            "tags": ["style"],
+            "creator_username": "gone_user",
+            "creator_image": null,
+            "deletedAt": "2026-05-01T00:00:00.000Z"
+          },
+          "version": {
+            "id": 2700,
+            "modelId": 1700,
+            "name": "v1",
+            "baseModel": "Illustrious",
+            "trainedWords": ["lost style"],
+            "description": null,
+            "createdAt": "2026-04-01T00:00:00.000Z",
+            "publishedAt": "2026-04-01T00:00:00.000Z",
+            "deletedAt": null,
+            "nsfw_level": 1,
+            "files": [
+              {
+                "id": 3700,
+                "name": "lost_style.safetensors",
+                "type": "Model",
+                "sizeKB": 100000.0,
+                "sha256": "cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc",
+                "mirrors": [{ "url": "https://mirror.example/lost_style.safetensors", "filename": "lost_style.safetensors", "deletedAt": null }]
+              }
+            ],
+            "images": [
+              { "url": "https://image.civitai.com/example/33333333-3333-4333-8333-333333333333/original=true/lost.jpeg", "nsfwLevel": 1, "type": "image", "width": 832, "height": 1216 }
+            ]
+          }
+        }
+      }
+    },
+    "by_hash_not_found": {
+      "request": { "method": "GET", "url": "https://civarchive.com/api/sha256/eeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeee" },
+      "status": 404,
+      "body": { "error": "Not found" }
+    },
+    "by_model_and_version": {
+      "request": { "method": "GET", "url": "https://civarchive.com/api/models/1700?modelVersionId=2700" },
+      "status": 200,
+      "body_same_as": "by_hash_found"
+    }
+  }
+}

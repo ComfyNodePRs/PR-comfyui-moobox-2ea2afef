@@ -1,0 +1,1794 @@
+{
+  "_source": "Parameter names are the ones ui/src/api/endpoints.ts sends (pinned by ui/tests/api.test.ts); the answer shape is ui/src/api/types.ts and ui/tests/facets.test.ts.",
+  "_how": "Each case: post `settings` (reset after the case), then GET /api/lm/{library}/facets with `query` (a list value = a repeated key). The answer must equal {success: true, total, facets} exactly (key order of objects is free). GET /api/lm/{library}/list with the same query minus `facet` and with page_size=50 must answer the same `total` and the items `list_file_names` in order.",
+  "cases": [
+    {
+      "library": "loras",
+      "query": {},
+      "total": 8,
+      "list_file_names": [
+        "9ink",
+        "aria",
+        "aria_v2",
+        "aria_copy",
+        "bolt",
+        "cid",
+        "dusk",
+        "Dusk"
+      ],
+      "facets": {
+        "folder": {
+          "": {
+            "direct": 2,
+            "total": 8
+          },
+          "chars": {
+            "direct": 2,
+            "total": 3
+          },
+          "chars/hero": {
+            "direct": 1,
+            "total": 1
+          },
+          "styles": {
+            "direct": 2,
+            "total": 3
+          },
+          "styles/copy": {
+            "direct": 1,
+            "total": 1
+          }
+        },
+        "letter": {
+          "#": 1,
+          "A": 3,
+          "B": 1,
+          "C": 1,
+          "D": 1,
+          "E": 1,
+          "F": 0,
+          "G": 0,
+          "H": 0,
+          "I": 0,
+          "J": 0,
+          "K": 0,
+          "L": 0,
+          "M": 0,
+          "N": 0,
+          "O": 0,
+          "P": 0,
+          "Q": 0,
+          "R": 0,
+          "S": 0,
+          "T": 0,
+          "U": 0,
+          "V": 0,
+          "W": 0,
+          "X": 0,
+          "Y": 0,
+          "Z": 0,
+          "@": 0,
+          "漢": 0
+        },
+        "health": {
+          "no_preview": 5,
+          "no_hash": 2,
+          "no_metadata": 4,
+          "no_trigger_words": 5,
+          "never_used": 8
+        }
+      },
+      "_note": "no filter, no facet parameter: all three facets"
+    },
+    {
+      "library": "loras",
+      "query": {
+        "folder": "chars"
+      },
+      "total": 3,
+      "list_file_names": [
+        "bolt",
+        "cid",
+        "Dusk"
+      ],
+      "facets": {
+        "folder": {
+          "": {
+            "direct": 2,
+            "total": 8
+          },
+          "chars": {
+            "direct": 2,
+            "total": 3
+          },
+          "chars/hero": {
+            "direct": 1,
+            "total": 1
+          },
+          "styles": {
+            "direct": 2,
+            "total": 3
+          },
+          "styles/copy": {
+            "direct": 1,
+            "total": 1
+          }
+        },
+        "letter": {
+          "#": 0,
+          "A": 0,
+          "B": 1,
+          "C": 1,
+          "D": 0,
+          "E": 1,
+          "F": 0,
+          "G": 0,
+          "H": 0,
+          "I": 0,
+          "J": 0,
+          "K": 0,
+          "L": 0,
+          "M": 0,
+          "N": 0,
+          "O": 0,
+          "P": 0,
+          "Q": 0,
+          "R": 0,
+          "S": 0,
+          "T": 0,
+          "U": 0,
+          "V": 0,
+          "W": 0,
+          "X": 0,
+          "Y": 0,
+          "Z": 0,
+          "@": 0,
+          "漢": 0
+        },
+        "health": {
+          "no_preview": 2,
+          "no_hash": 1,
+          "no_metadata": 2,
+          "no_trigger_words": 2,
+          "never_used": 3
+        }
+      },
+      "_note": "folder counts ignore the selected folder; letter and health apply it"
+    },
+    {
+      "library": "loras",
+      "query": {
+        "folder": "chars",
+        "recursive": "false"
+      },
+      "total": 2,
+      "list_file_names": [
+        "bolt",
+        "Dusk"
+      ],
+      "facets": {
+        "folder": {
+          "": {
+            "direct": 2,
+            "total": 8
+          },
+          "chars": {
+            "direct": 2,
+            "total": 3
+          },
+          "chars/hero": {
+            "direct": 1,
+            "total": 1
+          },
+          "styles": {
+            "direct": 2,
+            "total": 3
+          },
+          "styles/copy": {
+            "direct": 1,
+            "total": 1
+          }
+        },
+        "letter": {
+          "#": 0,
+          "A": 0,
+          "B": 1,
+          "C": 0,
+          "D": 0,
+          "E": 1,
+          "F": 0,
+          "G": 0,
+          "H": 0,
+          "I": 0,
+          "J": 0,
+          "K": 0,
+          "L": 0,
+          "M": 0,
+          "N": 0,
+          "O": 0,
+          "P": 0,
+          "Q": 0,
+          "R": 0,
+          "S": 0,
+          "T": 0,
+          "U": 0,
+          "V": 0,
+          "W": 0,
+          "X": 0,
+          "Y": 0,
+          "Z": 0,
+          "@": 0,
+          "漢": 0
+        },
+        "health": {
+          "no_preview": 1,
+          "no_hash": 0,
+          "no_metadata": 1,
+          "no_trigger_words": 1,
+          "never_used": 2
+        }
+      }
+    },
+    {
+      "library": "loras",
+      "query": {
+        "first_letter": "A"
+      },
+      "total": 3,
+      "list_file_names": [
+        "aria",
+        "aria_v2",
+        "aria_copy"
+      ],
+      "facets": {
+        "folder": {
+          "": {
+            "direct": 2,
+            "total": 3
+          },
+          "styles": {
+            "direct": 0,
+            "total": 1
+          },
+          "styles/copy": {
+            "direct": 1,
+            "total": 1
+          }
+        },
+        "letter": {
+          "#": 1,
+          "A": 3,
+          "B": 1,
+          "C": 1,
+          "D": 1,
+          "E": 1,
+          "F": 0,
+          "G": 0,
+          "H": 0,
+          "I": 0,
+          "J": 0,
+          "K": 0,
+          "L": 0,
+          "M": 0,
+          "N": 0,
+          "O": 0,
+          "P": 0,
+          "Q": 0,
+          "R": 0,
+          "S": 0,
+          "T": 0,
+          "U": 0,
+          "V": 0,
+          "W": 0,
+          "X": 0,
+          "Y": 0,
+          "Z": 0,
+          "@": 0,
+          "漢": 0
+        },
+        "health": {
+          "no_preview": 2,
+          "no_hash": 0,
+          "no_metadata": 1,
+          "no_trigger_words": 2,
+          "never_used": 3
+        }
+      },
+      "_note": "letter counts ignore the letter; `styles` has no direct match but a total, so it is listed"
+    },
+    {
+      "library": "loras",
+      "query": {
+        "first_letter": "D"
+      },
+      "settings": {
+        "model_name_display": "file_name"
+      },
+      "total": 2,
+      "list_file_names": [
+        "Dusk",
+        "dusk"
+      ],
+      "facets": {
+        "folder": {
+          "": {
+            "direct": 0,
+            "total": 2
+          },
+          "chars": {
+            "direct": 1,
+            "total": 1
+          },
+          "styles": {
+            "direct": 1,
+            "total": 1
+          }
+        },
+        "letter": {
+          "#": 1,
+          "A": 3,
+          "B": 1,
+          "C": 1,
+          "D": 2,
+          "E": 0,
+          "F": 0,
+          "G": 0,
+          "H": 0,
+          "I": 0,
+          "J": 0,
+          "K": 0,
+          "L": 0,
+          "M": 0,
+          "N": 0,
+          "O": 0,
+          "P": 0,
+          "Q": 0,
+          "R": 0,
+          "S": 0,
+          "T": 0,
+          "U": 0,
+          "V": 0,
+          "W": 0,
+          "X": 0,
+          "Y": 0,
+          "Z": 0,
+          "@": 0,
+          "漢": 0
+        },
+        "health": {
+          "no_preview": 1,
+          "no_hash": 0,
+          "no_metadata": 1,
+          "no_trigger_words": 1,
+          "never_used": 2
+        }
+      },
+      "_note": "buckets follow the display name setting"
+    },
+    {
+      "library": "loras",
+      "query": {
+        "base_model": [
+          "illustrious"
+        ]
+      },
+      "total": 4,
+      "list_file_names": [
+        "aria",
+        "aria_v2",
+        "aria_copy",
+        "bolt"
+      ],
+      "facets": {
+        "folder": {
+          "": {
+            "direct": 2,
+            "total": 4
+          },
+          "chars": {
+            "direct": 1,
+            "total": 1
+          },
+          "styles": {
+            "direct": 0,
+            "total": 1
+          },
+          "styles/copy": {
+            "direct": 1,
+            "total": 1
+          }
+        },
+        "letter": {
+          "#": 0,
+          "A": 3,
+          "B": 1,
+          "C": 0,
+          "D": 0,
+          "E": 0,
+          "F": 0,
+          "G": 0,
+          "H": 0,
+          "I": 0,
+          "J": 0,
+          "K": 0,
+          "L": 0,
+          "M": 0,
+          "N": 0,
+          "O": 0,
+          "P": 0,
+          "Q": 0,
+          "R": 0,
+          "S": 0,
+          "T": 0,
+          "U": 0,
+          "V": 0,
+          "W": 0,
+          "X": 0,
+          "Y": 0,
+          "Z": 0,
+          "@": 0,
+          "漢": 0
+        },
+        "health": {
+          "no_preview": 2,
+          "no_hash": 0,
+          "no_metadata": 1,
+          "no_trigger_words": 2,
+          "never_used": 4
+        }
+      },
+      "_note": "base model compared case-insensitively"
+    },
+    {
+      "library": "loras",
+      "query": {
+        "tag_include": [
+          "character",
+          "style"
+        ],
+        "tag_logic": "all"
+      },
+      "total": 2,
+      "list_file_names": [
+        "aria_v2",
+        "cid"
+      ],
+      "facets": {
+        "folder": {
+          "": {
+            "direct": 1,
+            "total": 2
+          },
+          "chars": {
+            "direct": 0,
+            "total": 1
+          },
+          "chars/hero": {
+            "direct": 1,
+            "total": 1
+          }
+        },
+        "letter": {
+          "#": 0,
+          "A": 1,
+          "B": 0,
+          "C": 1,
+          "D": 0,
+          "E": 0,
+          "F": 0,
+          "G": 0,
+          "H": 0,
+          "I": 0,
+          "J": 0,
+          "K": 0,
+          "L": 0,
+          "M": 0,
+          "N": 0,
+          "O": 0,
+          "P": 0,
+          "Q": 0,
+          "R": 0,
+          "S": 0,
+          "T": 0,
+          "U": 0,
+          "V": 0,
+          "W": 0,
+          "X": 0,
+          "Y": 0,
+          "Z": 0,
+          "@": 0,
+          "漢": 0
+        },
+        "health": {
+          "no_preview": 2,
+          "no_hash": 1,
+          "no_metadata": 1,
+          "no_trigger_words": 2,
+          "never_used": 2
+        }
+      }
+    },
+    {
+      "library": "loras",
+      "query": {
+        "tag_include": [
+          "CHARACTER"
+        ],
+        "tag_exclude": [
+          "style"
+        ]
+      },
+      "total": 2,
+      "list_file_names": [
+        "aria",
+        "bolt"
+      ],
+      "facets": {
+        "folder": {
+          "": {
+            "direct": 1,
+            "total": 2
+          },
+          "chars": {
+            "direct": 1,
+            "total": 1
+          }
+        },
+        "letter": {
+          "#": 0,
+          "A": 1,
+          "B": 1,
+          "C": 0,
+          "D": 0,
+          "E": 0,
+          "F": 0,
+          "G": 0,
+          "H": 0,
+          "I": 0,
+          "J": 0,
+          "K": 0,
+          "L": 0,
+          "M": 0,
+          "N": 0,
+          "O": 0,
+          "P": 0,
+          "Q": 0,
+          "R": 0,
+          "S": 0,
+          "T": 0,
+          "U": 0,
+          "V": 0,
+          "W": 0,
+          "X": 0,
+          "Y": 0,
+          "Z": 0,
+          "@": 0,
+          "漢": 0
+        },
+        "health": {
+          "no_preview": 0,
+          "no_hash": 0,
+          "no_metadata": 0,
+          "no_trigger_words": 0,
+          "never_used": 2
+        }
+      }
+    },
+    {
+      "library": "loras",
+      "query": {
+        "health": [
+          "no_preview",
+          "no_hash"
+        ]
+      },
+      "total": 2,
+      "list_file_names": [
+        "9ink",
+        "cid"
+      ],
+      "facets": {
+        "folder": {
+          "": {
+            "direct": 0,
+            "total": 2
+          },
+          "chars": {
+            "direct": 0,
+            "total": 1
+          },
+          "chars/hero": {
+            "direct": 1,
+            "total": 1
+          },
+          "styles": {
+            "direct": 1,
+            "total": 1
+          }
+        },
+        "letter": {
+          "#": 1,
+          "A": 0,
+          "B": 0,
+          "C": 1,
+          "D": 0,
+          "E": 0,
+          "F": 0,
+          "G": 0,
+          "H": 0,
+          "I": 0,
+          "J": 0,
+          "K": 0,
+          "L": 0,
+          "M": 0,
+          "N": 0,
+          "O": 0,
+          "P": 0,
+          "Q": 0,
+          "R": 0,
+          "S": 0,
+          "T": 0,
+          "U": 0,
+          "V": 0,
+          "W": 0,
+          "X": 0,
+          "Y": 0,
+          "Z": 0,
+          "@": 0,
+          "漢": 0
+        },
+        "health": {
+          "no_preview": 5,
+          "no_hash": 2,
+          "no_metadata": 4,
+          "no_trigger_words": 5,
+          "never_used": 8
+        }
+      },
+      "_note": "health counts ignore the selected flags: each is the total that one flag alone would give; folder and letter apply both flags"
+    },
+    {
+      "library": "loras",
+      "query": {
+        "health": [
+          "no_metadata"
+        ],
+        "size_min": 1000
+      },
+      "total": 3,
+      "list_file_names": [
+        "aria_copy",
+        "cid",
+        "Dusk"
+      ],
+      "facets": {
+        "folder": {
+          "": {
+            "direct": 0,
+            "total": 3
+          },
+          "chars": {
+            "direct": 1,
+            "total": 2
+          },
+          "chars/hero": {
+            "direct": 1,
+            "total": 1
+          },
+          "styles": {
+            "direct": 0,
+            "total": 1
+          },
+          "styles/copy": {
+            "direct": 1,
+            "total": 1
+          }
+        },
+        "letter": {
+          "#": 0,
+          "A": 1,
+          "B": 0,
+          "C": 1,
+          "D": 0,
+          "E": 1,
+          "F": 0,
+          "G": 0,
+          "H": 0,
+          "I": 0,
+          "J": 0,
+          "K": 0,
+          "L": 0,
+          "M": 0,
+          "N": 0,
+          "O": 0,
+          "P": 0,
+          "Q": 0,
+          "R": 0,
+          "S": 0,
+          "T": 0,
+          "U": 0,
+          "V": 0,
+          "W": 0,
+          "X": 0,
+          "Y": 0,
+          "Z": 0,
+          "@": 0,
+          "漢": 0
+        },
+        "health": {
+          "no_preview": 4,
+          "no_hash": 1,
+          "no_metadata": 3,
+          "no_trigger_words": 4,
+          "never_used": 7
+        }
+      },
+      "_note": "the size range applies to every facet, health included"
+    },
+    {
+      "library": "loras",
+      "query": {
+        "search": "aria"
+      },
+      "total": 3,
+      "list_file_names": [
+        "aria",
+        "aria_v2",
+        "aria_copy"
+      ],
+      "facets": {
+        "folder": {
+          "": {
+            "direct": 2,
+            "total": 3
+          },
+          "styles": {
+            "direct": 0,
+            "total": 1
+          },
+          "styles/copy": {
+            "direct": 1,
+            "total": 1
+          }
+        },
+        "letter": {
+          "#": 0,
+          "A": 3,
+          "B": 0,
+          "C": 0,
+          "D": 0,
+          "E": 0,
+          "F": 0,
+          "G": 0,
+          "H": 0,
+          "I": 0,
+          "J": 0,
+          "K": 0,
+          "L": 0,
+          "M": 0,
+          "N": 0,
+          "O": 0,
+          "P": 0,
+          "Q": 0,
+          "R": 0,
+          "S": 0,
+          "T": 0,
+          "U": 0,
+          "V": 0,
+          "W": 0,
+          "X": 0,
+          "Y": 0,
+          "Z": 0,
+          "@": 0,
+          "漢": 0
+        },
+        "health": {
+          "no_preview": 2,
+          "no_hash": 0,
+          "no_metadata": 1,
+          "no_trigger_words": 2,
+          "never_used": 3
+        }
+      }
+    },
+    {
+      "library": "loras",
+      "query": {
+        "model_type": [
+          "locon",
+          "dora"
+        ]
+      },
+      "total": 2,
+      "list_file_names": [
+        "bolt",
+        "dusk"
+      ],
+      "facets": {
+        "folder": {
+          "": {
+            "direct": 0,
+            "total": 2
+          },
+          "chars": {
+            "direct": 1,
+            "total": 1
+          },
+          "styles": {
+            "direct": 1,
+            "total": 1
+          }
+        },
+        "letter": {
+          "#": 0,
+          "A": 0,
+          "B": 1,
+          "C": 0,
+          "D": 1,
+          "E": 0,
+          "F": 0,
+          "G": 0,
+          "H": 0,
+          "I": 0,
+          "J": 0,
+          "K": 0,
+          "L": 0,
+          "M": 0,
+          "N": 0,
+          "O": 0,
+          "P": 0,
+          "Q": 0,
+          "R": 0,
+          "S": 0,
+          "T": 0,
+          "U": 0,
+          "V": 0,
+          "W": 0,
+          "X": 0,
+          "Y": 0,
+          "Z": 0,
+          "@": 0,
+          "漢": 0
+        },
+        "health": {
+          "no_preview": 0,
+          "no_hash": 0,
+          "no_metadata": 0,
+          "no_trigger_words": 0,
+          "never_used": 2
+        }
+      }
+    },
+    {
+      "library": "loras",
+      "query": {
+        "favorites_only": "true"
+      },
+      "total": 1,
+      "list_file_names": [
+        "aria"
+      ],
+      "facets": {
+        "folder": {
+          "": {
+            "direct": 1,
+            "total": 1
+          }
+        },
+        "letter": {
+          "#": 0,
+          "A": 1,
+          "B": 0,
+          "C": 0,
+          "D": 0,
+          "E": 0,
+          "F": 0,
+          "G": 0,
+          "H": 0,
+          "I": 0,
+          "J": 0,
+          "K": 0,
+          "L": 0,
+          "M": 0,
+          "N": 0,
+          "O": 0,
+          "P": 0,
+          "Q": 0,
+          "R": 0,
+          "S": 0,
+          "T": 0,
+          "U": 0,
+          "V": 0,
+          "W": 0,
+          "X": 0,
+          "Y": 0,
+          "Z": 0,
+          "@": 0,
+          "漢": 0
+        },
+        "health": {
+          "no_preview": 0,
+          "no_hash": 0,
+          "no_metadata": 0,
+          "no_trigger_words": 0,
+          "never_used": 1
+        }
+      }
+    },
+    {
+      "library": "loras",
+      "query": {
+        "folder": "styles",
+        "first_letter": "A",
+        "health": [
+          "no_preview"
+        ]
+      },
+      "total": 1,
+      "list_file_names": [
+        "aria_copy"
+      ],
+      "facets": {
+        "folder": {
+          "": {
+            "direct": 1,
+            "total": 2
+          },
+          "styles": {
+            "direct": 0,
+            "total": 1
+          },
+          "styles/copy": {
+            "direct": 1,
+            "total": 1
+          }
+        },
+        "letter": {
+          "#": 1,
+          "A": 1,
+          "B": 0,
+          "C": 0,
+          "D": 0,
+          "E": 0,
+          "F": 0,
+          "G": 0,
+          "H": 0,
+          "I": 0,
+          "J": 0,
+          "K": 0,
+          "L": 0,
+          "M": 0,
+          "N": 0,
+          "O": 0,
+          "P": 0,
+          "Q": 0,
+          "R": 0,
+          "S": 0,
+          "T": 0,
+          "U": 0,
+          "V": 0,
+          "W": 0,
+          "X": 0,
+          "Y": 0,
+          "Z": 0,
+          "@": 0,
+          "漢": 0
+        },
+        "health": {
+          "no_preview": 1,
+          "no_hash": 0,
+          "no_metadata": 1,
+          "no_trigger_words": 1,
+          "never_used": 1
+        }
+      },
+      "_note": "each facet leaves out only its own dimension"
+    },
+    {
+      "library": "loras",
+      "query": {
+        "folder": "nowhere"
+      },
+      "total": 0,
+      "list_file_names": [],
+      "facets": {
+        "folder": {
+          "": {
+            "direct": 2,
+            "total": 8
+          },
+          "chars": {
+            "direct": 2,
+            "total": 3
+          },
+          "chars/hero": {
+            "direct": 1,
+            "total": 1
+          },
+          "styles": {
+            "direct": 2,
+            "total": 3
+          },
+          "styles/copy": {
+            "direct": 1,
+            "total": 1
+          }
+        },
+        "letter": {
+          "#": 0,
+          "A": 0,
+          "B": 0,
+          "C": 0,
+          "D": 0,
+          "E": 0,
+          "F": 0,
+          "G": 0,
+          "H": 0,
+          "I": 0,
+          "J": 0,
+          "K": 0,
+          "L": 0,
+          "M": 0,
+          "N": 0,
+          "O": 0,
+          "P": 0,
+          "Q": 0,
+          "R": 0,
+          "S": 0,
+          "T": 0,
+          "U": 0,
+          "V": 0,
+          "W": 0,
+          "X": 0,
+          "Y": 0,
+          "Z": 0,
+          "@": 0,
+          "漢": 0
+        },
+        "health": {
+          "no_preview": 0,
+          "no_hash": 0,
+          "no_metadata": 0,
+          "no_trigger_words": 0,
+          "never_used": 0
+        }
+      },
+      "_note": "no match: total 0, the folder facet still counts the other folders"
+    },
+    {
+      "library": "loras",
+      "query": {
+        "base_model": [
+          "no such base"
+        ]
+      },
+      "total": 0,
+      "list_file_names": [],
+      "facets": {
+        "folder": {},
+        "letter": {
+          "#": 0,
+          "A": 0,
+          "B": 0,
+          "C": 0,
+          "D": 0,
+          "E": 0,
+          "F": 0,
+          "G": 0,
+          "H": 0,
+          "I": 0,
+          "J": 0,
+          "K": 0,
+          "L": 0,
+          "M": 0,
+          "N": 0,
+          "O": 0,
+          "P": 0,
+          "Q": 0,
+          "R": 0,
+          "S": 0,
+          "T": 0,
+          "U": 0,
+          "V": 0,
+          "W": 0,
+          "X": 0,
+          "Y": 0,
+          "Z": 0,
+          "@": 0,
+          "漢": 0
+        },
+        "health": {
+          "no_preview": 0,
+          "no_hash": 0,
+          "no_metadata": 0,
+          "no_trigger_words": 0,
+          "never_used": 0
+        }
+      },
+      "_note": "nothing matches: folder is {} and every count is 0"
+    },
+    {
+      "library": "loras",
+      "query": {},
+      "settings": {
+        "show_only_sfw": true
+      },
+      "total": 7,
+      "list_file_names": [
+        "9ink",
+        "aria",
+        "aria_v2",
+        "aria_copy",
+        "cid",
+        "dusk",
+        "Dusk"
+      ],
+      "facets": {
+        "folder": {
+          "": {
+            "direct": 2,
+            "total": 7
+          },
+          "chars": {
+            "direct": 1,
+            "total": 2
+          },
+          "chars/hero": {
+            "direct": 1,
+            "total": 1
+          },
+          "styles": {
+            "direct": 2,
+            "total": 3
+          },
+          "styles/copy": {
+            "direct": 1,
+            "total": 1
+          }
+        },
+        "letter": {
+          "#": 1,
+          "A": 3,
+          "B": 0,
+          "C": 1,
+          "D": 1,
+          "E": 1,
+          "F": 0,
+          "G": 0,
+          "H": 0,
+          "I": 0,
+          "J": 0,
+          "K": 0,
+          "L": 0,
+          "M": 0,
+          "N": 0,
+          "O": 0,
+          "P": 0,
+          "Q": 0,
+          "R": 0,
+          "S": 0,
+          "T": 0,
+          "U": 0,
+          "V": 0,
+          "W": 0,
+          "X": 0,
+          "Y": 0,
+          "Z": 0,
+          "@": 0,
+          "漢": 0
+        },
+        "health": {
+          "no_preview": 5,
+          "no_hash": 2,
+          "no_metadata": 4,
+          "no_trigger_words": 5,
+          "never_used": 7
+        }
+      },
+      "_note": "bolt (level 8) is hidden everywhere"
+    },
+    {
+      "library": "loras",
+      "query": {
+        "civitai_model_id": 10
+      },
+      "total": 2,
+      "list_file_names": [
+        "aria_v2",
+        "aria"
+      ],
+      "facets": {
+        "folder": {
+          "": {
+            "direct": 2,
+            "total": 2
+          }
+        },
+        "letter": {
+          "#": 0,
+          "A": 2,
+          "B": 0,
+          "C": 0,
+          "D": 0,
+          "E": 0,
+          "F": 0,
+          "G": 0,
+          "H": 0,
+          "I": 0,
+          "J": 0,
+          "K": 0,
+          "L": 0,
+          "M": 0,
+          "N": 0,
+          "O": 0,
+          "P": 0,
+          "Q": 0,
+          "R": 0,
+          "S": 0,
+          "T": 0,
+          "U": 0,
+          "V": 0,
+          "W": 0,
+          "X": 0,
+          "Y": 0,
+          "Z": 0,
+          "@": 0,
+          "漢": 0
+        },
+        "health": {
+          "no_preview": 1,
+          "no_hash": 0,
+          "no_metadata": 0,
+          "no_trigger_words": 1,
+          "never_used": 2
+        }
+      },
+      "_note": "list order: newest version first"
+    },
+    {
+      "library": "loras",
+      "query": {
+        "sort_by": "name:asc",
+        "folder": "chars",
+        "recursive": "true",
+        "first_letter": "B",
+        "facet": [
+          "folder",
+          "letter"
+        ]
+      },
+      "total": 1,
+      "list_file_names": [
+        "bolt"
+      ],
+      "facets": {
+        "folder": {
+          "": {
+            "direct": 0,
+            "total": 1
+          },
+          "chars": {
+            "direct": 1,
+            "total": 1
+          }
+        },
+        "letter": {
+          "#": 0,
+          "A": 0,
+          "B": 1,
+          "C": 1,
+          "D": 0,
+          "E": 1,
+          "F": 0,
+          "G": 0,
+          "H": 0,
+          "I": 0,
+          "J": 0,
+          "K": 0,
+          "L": 0,
+          "M": 0,
+          "N": 0,
+          "O": 0,
+          "P": 0,
+          "Q": 0,
+          "R": 0,
+          "S": 0,
+          "T": 0,
+          "U": 0,
+          "V": 0,
+          "W": 0,
+          "X": 0,
+          "Y": 0,
+          "Z": 0,
+          "@": 0,
+          "漢": 0
+        }
+      },
+      "_note": "the query form of ui/tests/api.test.ts; only the named facets are answered"
+    },
+    {
+      "library": "loras",
+      "query": {
+        "facet": [
+          "letter",
+          "bogus"
+        ]
+      },
+      "total": 8,
+      "list_file_names": [
+        "9ink",
+        "aria",
+        "aria_v2",
+        "aria_copy",
+        "bolt",
+        "cid",
+        "dusk",
+        "Dusk"
+      ],
+      "facets": {
+        "letter": {
+          "#": 1,
+          "A": 3,
+          "B": 1,
+          "C": 1,
+          "D": 1,
+          "E": 1,
+          "F": 0,
+          "G": 0,
+          "H": 0,
+          "I": 0,
+          "J": 0,
+          "K": 0,
+          "L": 0,
+          "M": 0,
+          "N": 0,
+          "O": 0,
+          "P": 0,
+          "Q": 0,
+          "R": 0,
+          "S": 0,
+          "T": 0,
+          "U": 0,
+          "V": 0,
+          "W": 0,
+          "X": 0,
+          "Y": 0,
+          "Z": 0,
+          "@": 0,
+          "漢": 0
+        }
+      },
+      "_note": "unknown facet names are left out"
+    },
+    {
+      "library": "loras",
+      "query": {
+        "facet": [
+          "bogus"
+        ]
+      },
+      "total": 8,
+      "list_file_names": [
+        "9ink",
+        "aria",
+        "aria_v2",
+        "aria_copy",
+        "bolt",
+        "cid",
+        "dusk",
+        "Dusk"
+      ],
+      "facets": {},
+      "_note": "facets is {}"
+    },
+    {
+      "library": "checkpoints",
+      "query": {},
+      "total": 3,
+      "list_file_names": [
+        "flow",
+        "mixA",
+        "mixB"
+      ],
+      "facets": {
+        "folder": {
+          "": {
+            "direct": 2,
+            "total": 3
+          },
+          "sub": {
+            "direct": 1,
+            "total": 1
+          }
+        },
+        "letter": {
+          "#": 0,
+          "A": 0,
+          "B": 0,
+          "C": 0,
+          "D": 0,
+          "E": 0,
+          "F": 1,
+          "G": 0,
+          "H": 0,
+          "I": 0,
+          "J": 0,
+          "K": 0,
+          "L": 0,
+          "M": 2,
+          "N": 0,
+          "O": 0,
+          "P": 0,
+          "Q": 0,
+          "R": 0,
+          "S": 0,
+          "T": 0,
+          "U": 0,
+          "V": 0,
+          "W": 0,
+          "X": 0,
+          "Y": 0,
+          "Z": 0,
+          "@": 0,
+          "漢": 0
+        },
+        "health": {
+          "no_preview": 3,
+          "no_hash": 0,
+          "no_metadata": 0,
+          "never_used": 3
+        }
+      },
+      "_note": "checkpoint and diffusion model roots are one library; no no_trigger_words key outside loras"
+    },
+    {
+      "library": "checkpoints",
+      "query": {
+        "model_type": [
+          "diffusion_model"
+        ]
+      },
+      "total": 1,
+      "list_file_names": [
+        "flow"
+      ],
+      "facets": {
+        "folder": {
+          "": {
+            "direct": 1,
+            "total": 1
+          }
+        },
+        "letter": {
+          "#": 0,
+          "A": 0,
+          "B": 0,
+          "C": 0,
+          "D": 0,
+          "E": 0,
+          "F": 1,
+          "G": 0,
+          "H": 0,
+          "I": 0,
+          "J": 0,
+          "K": 0,
+          "L": 0,
+          "M": 0,
+          "N": 0,
+          "O": 0,
+          "P": 0,
+          "Q": 0,
+          "R": 0,
+          "S": 0,
+          "T": 0,
+          "U": 0,
+          "V": 0,
+          "W": 0,
+          "X": 0,
+          "Y": 0,
+          "Z": 0,
+          "@": 0,
+          "漢": 0
+        },
+        "health": {
+          "no_preview": 1,
+          "no_hash": 0,
+          "no_metadata": 0,
+          "never_used": 1
+        }
+      }
+    },
+    {
+      "library": "checkpoints",
+      "query": {
+        "health": [
+          "no_trigger_words"
+        ]
+      },
+      "total": 3,
+      "list_file_names": [
+        "flow",
+        "mixA",
+        "mixB"
+      ],
+      "facets": {
+        "folder": {
+          "": {
+            "direct": 2,
+            "total": 3
+          },
+          "sub": {
+            "direct": 1,
+            "total": 1
+          }
+        },
+        "letter": {
+          "#": 0,
+          "A": 0,
+          "B": 0,
+          "C": 0,
+          "D": 0,
+          "E": 0,
+          "F": 1,
+          "G": 0,
+          "H": 0,
+          "I": 0,
+          "J": 0,
+          "K": 0,
+          "L": 0,
+          "M": 2,
+          "N": 0,
+          "O": 0,
+          "P": 0,
+          "Q": 0,
+          "R": 0,
+          "S": 0,
+          "T": 0,
+          "U": 0,
+          "V": 0,
+          "W": 0,
+          "X": 0,
+          "Y": 0,
+          "Z": 0,
+          "@": 0,
+          "漢": 0
+        },
+        "health": {
+          "no_preview": 3,
+          "no_hash": 0,
+          "no_metadata": 0,
+          "never_used": 3
+        }
+      },
+      "_note": "ignored outside loras, as in the list"
+    },
+    {
+      "library": "embeddings",
+      "query": {},
+      "total": 2,
+      "list_file_names": [
+        "neg",
+        "pos"
+      ],
+      "facets": {
+        "folder": {
+          "": {
+            "direct": 2,
+            "total": 2
+          }
+        },
+        "letter": {
+          "#": 0,
+          "A": 0,
+          "B": 0,
+          "C": 0,
+          "D": 0,
+          "E": 0,
+          "F": 0,
+          "G": 0,
+          "H": 0,
+          "I": 0,
+          "J": 0,
+          "K": 0,
+          "L": 0,
+          "M": 0,
+          "N": 1,
+          "O": 0,
+          "P": 1,
+          "Q": 0,
+          "R": 0,
+          "S": 0,
+          "T": 0,
+          "U": 0,
+          "V": 0,
+          "W": 0,
+          "X": 0,
+          "Y": 0,
+          "Z": 0,
+          "@": 0,
+          "漢": 0
+        },
+        "health": {
+          "no_preview": 2,
+          "no_hash": 1,
+          "no_metadata": 1,
+          "never_used": 2
+        }
+      }
+    },
+    {
+      "library": "other",
+      "query": {},
+      "total": 2,
+      "list_file_names": [
+        "up4x",
+        "v1"
+      ],
+      "facets": {
+        "folder": {
+          "": {
+            "direct": 2,
+            "total": 2
+          }
+        },
+        "letter": {
+          "#": 0,
+          "A": 0,
+          "B": 0,
+          "C": 0,
+          "D": 0,
+          "E": 0,
+          "F": 0,
+          "G": 0,
+          "H": 0,
+          "I": 0,
+          "J": 0,
+          "K": 0,
+          "L": 0,
+          "M": 0,
+          "N": 0,
+          "O": 0,
+          "P": 0,
+          "Q": 0,
+          "R": 0,
+          "S": 0,
+          "T": 0,
+          "U": 1,
+          "V": 1,
+          "W": 0,
+          "X": 0,
+          "Y": 0,
+          "Z": 0,
+          "@": 0,
+          "漢": 0
+        },
+        "health": {
+          "no_preview": 2,
+          "no_hash": 0,
+          "no_metadata": 0,
+          "never_used": 2
+        }
+      }
+    },
+    {
+      "library": "other",
+      "query": {
+        "tag_include": [
+          "anime"
+        ]
+      },
+      "total": 1,
+      "list_file_names": [
+        "up4x"
+      ],
+      "facets": {
+        "folder": {
+          "": {
+            "direct": 1,
+            "total": 1
+          }
+        },
+        "letter": {
+          "#": 0,
+          "A": 0,
+          "B": 0,
+          "C": 0,
+          "D": 0,
+          "E": 0,
+          "F": 0,
+          "G": 0,
+          "H": 0,
+          "I": 0,
+          "J": 0,
+          "K": 0,
+          "L": 0,
+          "M": 0,
+          "N": 0,
+          "O": 0,
+          "P": 0,
+          "Q": 0,
+          "R": 0,
+          "S": 0,
+          "T": 0,
+          "U": 1,
+          "V": 0,
+          "W": 0,
+          "X": 0,
+          "Y": 0,
+          "Z": 0,
+          "@": 0,
+          "漢": 0
+        },
+        "health": {
+          "no_preview": 1,
+          "no_hash": 0,
+          "no_metadata": 0,
+          "never_used": 1
+        }
+      }
+    }
+  ],
+  "errors": [
+    {
+      "library": "loras",
+      "query": {
+        "health": "bogus"
+      },
+      "status": 400,
+      "code": "invalid_parameter"
+    },
+    {
+      "library": "loras",
+      "query": {
+        "first_letter": "AA"
+      },
+      "status": 400,
+      "code": "invalid_parameter"
+    },
+    {
+      "library": "loras",
+      "query": {
+        "sort_by": "bogus"
+      },
+      "status": 400,
+      "code": "invalid_parameter"
+    },
+    {
+      "library": "loras",
+      "query": {
+        "size_min": "-1"
+      },
+      "status": 400,
+      "code": "invalid_parameter"
+    },
+    {
+      "library": "loras",
+      "query": {
+        "tag_logic": "some"
+      },
+      "status": 400,
+      "code": "invalid_parameter"
+    },
+    {
+      "library": "loras",
+      "query": {
+        "folder": "../x"
+      },
+      "status": 400,
+      "code": "invalid_folder"
+    }
+  ],
+  "ignored_parameters": [
+    {
+      "library": "loras",
+      "query": {
+        "page": "0",
+        "page_size": "abc",
+        "section_by": "bogus"
+      },
+      "status": 200,
+      "total": 8,
+      "_note": "page, page_size and section_by are neither used nor validated"
+    }
+  ]
+}

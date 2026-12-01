@@ -1,0 +1,262 @@
+{
+  "_source": "Written by hand. `provider` names exchanges of civitai_api_responses.json / civarchive_api_responses.json that the fake transport answers, in order; any other outbound request fails the test. Library for every case: one loras root `{L}` with `fennec_style_v2.safetensors` (sha256 aaaa..., linked to Civitai version 2002 / model 1001 unless the case says otherwise), `fennec_style_v1.safetensors` (sha256 bbbb..., no sidecar) and `homemade.safetensors` (sha256 cccc..., no sidecar). `<item:stem>` is the list item for that file after the call. Bodies are compared key by key; extra keys are allowed.",
+  "cases": [
+    {
+      "name": "fetch_ok",
+      "request": { "method": "POST", "path": "/api/lm/loras/fetch-civitai", "json": { "file_path": "{L}/fennec_style_v2.safetensors" } },
+      "provider": ["version_by_hash_a", "model_1001"],
+      "status": 200,
+      "body": { "success": true, "metadata": "<item:fennec_style_v2>" }
+    },
+    {
+      "name": "fetch_not_found",
+      "request": { "method": "POST", "path": "/api/lm/loras/fetch-civitai", "json": { "file_path": "{L}/homemade.safetensors" } },
+      "provider": ["version_by_hash_unknown_404", "civarchive:by_hash_not_found"],
+      "status": 200,
+      "body": { "success": false, "error": "Not found on Civitai or CivArchive.", "code": "source_not_found", "metadata": "<item:homemade>" }
+    },
+    {
+      "name": "fetch_found_on_civarchive",
+      "request": { "method": "POST", "path": "/api/lm/loras/fetch-civitai", "json": { "file_path": "{L}/homemade.safetensors" } },
+      "provider": ["version_by_hash_unknown_404", "civarchive:by_hash_found"],
+      "status": 200,
+      "body": { "success": true, "metadata": "<item:homemade>" },
+      "sidecar_after": { "metadata_source": "civarchive", "from_civitai": true, "civitai_deleted": true, "model_name": "Lost Style", "base_model": "Illustrious" }
+    },
+    {
+      "name": "fetch_rate_limited",
+      "request": { "method": "POST", "path": "/api/lm/loras/fetch-civitai", "json": { "file_path": "{L}/fennec_style_v2.safetensors" } },
+      "provider": ["rate_limited_429_with_header@by-hash"],
+      "status": 429,
+      "headers": { "Retry-After": "17" },
+      "body": { "success": false, "code": "rate_limited", "error": "Civitai is rate limiting requests. Try again in 17 seconds.", "retry_after": 17, "retryAfter": 17 },
+      "then": { "_note": "A second call within the 17 s makes no outbound request and answers 429 with the remaining whole seconds.", "provider": [], "status": 429 }
+    },
+    {
+      "name": "fetch_offline",
+      "request": { "method": "POST", "path": "/api/lm/loras/fetch-civitai", "json": { "file_path": "{L}/fennec_style_v2.safetensors" } },
+      "provider": ["<connection error>", "<connection error>", "<connection error>"],
+      "status": 503,
+      "body": { "success": false, "code": "source_unavailable" }
+    },
+    {
+      "name": "fetch_unknown_file",
+      "request": { "method": "POST", "path": "/api/lm/loras/fetch-civitai", "json": { "file_path": "{L}/nope.safetensors" } },
+      "provider": [],
+      "status": 404,
+      "body": { "success": false, "code": "not_found" }
+    },
+    {
+      "name": "fetch_bad_body",
+      "request": { "method": "POST", "path": "/api/lm/loras/fetch-civitai", "json": {} },
+      "provider": [],
+      "status": 400,
+      "body": { "success": false, "code": "invalid_parameter" }
+    },
+    {
+      "name": "relink_ok",
+      "request": { "method": "POST", "path": "/api/lm/loras/relink-civitai", "json": { "file_path": "{L}/fennec_style_v2.safetensors", "model_id": 1001, "model_version_id": 2001 } },
+      "provider": ["version_by_id_2001", "model_1001"],
+      "status": 200,
+      "body": { "success": true, "metadata": "<item:fennec_style_v2>" }
+    },
+    {
+      "name": "relink_version_of_other_model",
+      "request": { "method": "POST", "path": "/api/lm/loras/relink-civitai", "json": { "file_path": "{L}/fennec_style_v2.safetensors", "model_id": 1500, "model_version_id": 2001 } },
+      "provider": ["version_by_id_2001"],
+      "status": 400,
+      "body": { "success": false, "code": "version_mismatch", "error": "Version 2001 belongs to Civitai model 1001, not 1500." }
+    },
+    {
+      "name": "relink_unknown_model",
+      "request": { "method": "POST", "path": "/api/lm/loras/relink-civitai", "json": { "file_path": "{L}/fennec_style_v2.safetensors", "model_id": 9999 } },
+      "provider": ["model_404"],
+      "status": 404,
+      "body": { "success": false, "code": "source_not_found", "error": "Civitai model 9999 was not found." }
+    },
+    {
+      "name": "versions_ok",
+      "request": { "method": "GET", "path": "/api/lm/loras/civitai/versions/1001" },
+      "provider": ["model_1001"],
+      "status": 200,
+      "body_is_array": true,
+      "body": [
+        {
+          "id": 2002,
+          "modelId": 1001,
+          "name": "v2.0",
+          "baseModel": "Illustrious",
+          "createdAt": "2026-03-01T10:00:00.000Z",
+          "availability": "EarlyAccess",
+          "images": [
+            { "url": "https://image.civitai.com/example/22222222-2222-4222-8222-222222222222/original=true/second.mp4", "type": "video", "nsfwLevel": 4 },
+            { "url": "https://image.civitai.com/example/11111111-1111-4111-8111-111111111111/original=true/first.jpeg", "type": "image", "nsfwLevel": 1 }
+          ],
+          "files": [
+            { "id": 3003, "name": "fennec_style_v2.safetensors", "type": "Model", "sizeKB": 223136.5, "primary": true, "metadata": { "format": "SafeTensor", "size": null, "fp": null } },
+            { "id": 3004, "name": "fennec_style_v2_training_data.zip", "type": "Training Data", "sizeKB": 12.25, "primary": false, "metadata": { "format": "Other" } }
+          ],
+          "existsLocally": true,
+          "localPath": "{L}/fennec_style_v2.safetensors",
+          "hasBeenDownloaded": false,
+          "downloadedFiles": [{ "fileId": 3003, "fileName": "fennec_style_v2.safetensors", "filePath": "{L}/fennec_style_v2.safetensors" }],
+          "modelSizeKB": 223136.5,
+          "modelTags": ["style", "anime", "fennec"],
+          "model": { "name": "Fennec Style", "type": "LORA" }
+        },
+        {
+          "id": 2001,
+          "modelId": 1001,
+          "name": "v1.0",
+          "baseModel": "Illustrious",
+          "createdAt": "2026-01-01T10:00:00.000Z",
+          "availability": "Public",
+          "images": [],
+          "existsLocally": false,
+          "hasBeenDownloaded": false,
+          "downloadedFiles": [],
+          "modelSizeKB": 111568.25,
+          "modelTags": ["style", "anime", "fennec"],
+          "model": { "name": "Fennec Style", "type": "LORA" }
+        }
+      ],
+      "then": { "_note": "A second call within 300 s answers the same without an outbound request; `existsLocally` is still computed at request time.", "provider": [], "status": 200 }
+    },
+    {
+      "name": "versions_type_mismatch",
+      "request": { "method": "GET", "path": "/api/lm/loras/civitai/versions/1500" },
+      "provider": ["model_1500_checkpoint"],
+      "status": 400,
+      "body": { "success": false, "code": "type_mismatch", "error": "Model type mismatch. Expected LORA, got Checkpoint" }
+    },
+    {
+      "name": "versions_not_found",
+      "request": { "method": "GET", "path": "/api/lm/loras/civitai/versions/9999" },
+      "provider": ["model_404"],
+      "status": 404,
+      "body": { "success": false, "code": "source_not_found", "error": "Civitai model 9999 was not found." }
+    },
+    {
+      "name": "versions_bad_id",
+      "request": { "method": "GET", "path": "/api/lm/loras/civitai/versions/abc" },
+      "provider": [],
+      "status": 400,
+      "body": { "success": false, "code": "invalid_parameter" }
+    },
+    {
+      "name": "version_info_ok",
+      "request": { "method": "GET", "path": "/api/lm/loras/civitai/model/version/2001" },
+      "provider": ["version_by_id_2001"],
+      "status": 200,
+      "body": { "id": 2001, "modelId": 1001, "name": "v1.0", "baseModel": "Illustrious", "model": { "name": "Fennec Style", "type": "LORA" } },
+      "body_must_not_have": ["success"]
+    },
+    {
+      "name": "version_info_private",
+      "request": { "method": "GET", "path": "/api/lm/loras/civitai/model/version/2600" },
+      "provider": ["unauthorized_401"],
+      "status": 401,
+      "body": { "success": false, "code": "source_unauthorized" }
+    },
+    {
+      "name": "licences",
+      "setup": "fennec_style_v2 is linked to model 1001 without licence keys; a second file `other.safetensors` is linked to model 9999 without licence keys.",
+      "request": { "method": "POST", "path": "/api/lm/loras/updates/fetch-missing-license", "json": {} },
+      "provider": ["model_1001", "model_404"],
+      "status": 200,
+      "body": { "success": true, "updated": [{ "modelId": 1001, "filePath": "{L}/fennec_style_v2.safetensors" }], "missingModelIds": [9999], "errors": [] }
+    },
+    {
+      "name": "fetch_all",
+      "setup": "fennec_style_v2 linked (not eligible); fennec_style_v1 and homemade not linked; CivArchive switched off.",
+      "request": { "method": "POST", "path": "/api/lm/loras/fetch-all-civitai", "json": {} },
+      "provider": ["batch_by_hash(bbbb..., cccc...) -> [version_by_id_2001]", "model_1001"],
+      "status": 200,
+      "body": { "success": true, "total": 2, "processed": 2, "updated": 1, "failure_count": 0, "not_found_count": 1, "skipped_count": 1, "cancelled": false },
+      "progress_after": { "success": true, "status": "completed", "total": 2, "processed": 2, "updated": 1, "failure_count": 0, "not_found_count": 1, "skipped_count": 1, "current": "", "retry_after": null }
+    },
+    {
+      "name": "fetch_all_nothing_to_do",
+      "setup": "every model linked",
+      "request": { "method": "POST", "path": "/api/lm/loras/fetch-all-civitai", "json": {} },
+      "provider": [],
+      "status": 200,
+      "body": { "success": true, "total": 0, "processed": 0, "updated": 0, "failure_count": 0, "not_found_count": 0, "cancelled": false }
+    },
+    {
+      "name": "progress_idle",
+      "request": { "method": "GET", "path": "/api/lm/loras/fetch-progress" },
+      "provider": [],
+      "status": 200,
+      "body": { "success": true, "status": "idle", "total": 0, "processed": 0, "updated": 0, "failure_count": 0, "not_found_count": 0, "skipped_count": 0, "current": "", "retry_after": null, "message": "" }
+    },
+    {
+      "name": "candidates",
+      "setup": "as fetch_all; checkpoints and embeddings empty; other models off",
+      "request": { "method": "GET", "path": "/api/lm/metadata-fetch-candidates" },
+      "provider": [],
+      "status": 200,
+      "body": { "success": true, "counts": { "loras": 2, "checkpoints": 0, "embeddings": 0 } }
+    },
+    {
+      "name": "model_sources",
+      "request": { "method": "GET", "path": "/api/lm/model-sources" },
+      "provider": [],
+      "status": 200,
+      "body_is_array": true,
+      "body": [
+        { "platform": "huggingface", "label": "Hugging Face", "supports_enrichment": true, "supports_download": true, "default_revision": "main", "example_url": "https://huggingface.co/user/repo" },
+        { "platform": "modelscope", "label": "ModelScope", "supports_enrichment": true, "supports_download": true, "default_revision": "master", "example_url": "https://modelscope.cn/models/user/repo" },
+        { "platform": "modelscope-ai", "label": "ModelScope (International)", "supports_enrichment": true, "supports_download": false, "default_revision": "master", "example_url": "https://www.modelscope.ai/models/user/repo" },
+        { "platform": "tensorart", "label": "TensorArt", "supports_enrichment": false, "supports_download": false, "default_revision": "", "example_url": "https://tensor.art/models/827823520299086029" },
+        { "platform": "openmodeldb", "label": "OpenModelDB", "supports_enrichment": true, "supports_download": true, "default_revision": "", "example_url": "https://openmodeldb.info/models/4x-UltraSharp" }
+      ]
+    },
+    {
+      "name": "source_files_of_a_platform_that_is_off",
+      "request": { "method": "GET", "path": "/api/lm/model-source-files?platform=modelscope-ai&repo=user%2Frepo" },
+      "provider": [],
+      "status": 501,
+      "body": { "success": false, "code": "source_not_supported" }
+    },
+    {
+      "name": "source_files_unknown_platform",
+      "request": { "method": "GET", "path": "/api/lm/model-source-files?platform=nope&repo=user%2Frepo" },
+      "provider": [],
+      "status": 400,
+      "body": { "success": false, "code": "unsupported_source" }
+    },
+    {
+      "name": "link_source",
+      "request": { "method": "POST", "path": "/api/lm/set-hf-url", "json": { "file_path": "{L}/homemade.safetensors", "source_url": "https://huggingface.co/user/repo/tree/main" } },
+      "provider": [],
+      "status": 200,
+      "body": { "success": true, "source_url": "https://huggingface.co/user/repo", "source_platform": "huggingface", "hf_url": "https://huggingface.co/user/repo" },
+      "sidecar_after": { "source_url": "https://huggingface.co/user/repo", "source_platform": "huggingface", "hf_url": "https://huggingface.co/user/repo" }
+    },
+    {
+      "name": "link_source_other_site_drops_hf_url",
+      "setup": "after link_source",
+      "request": { "method": "POST", "path": "/api/lm/set-hf-url", "json": { "file_path": "{L}/homemade.safetensors", "source_url": "https://modelscope.cn/models/user/repo" } },
+      "provider": [],
+      "status": 200,
+      "body": { "success": true, "source_url": "https://modelscope.cn/models/user/repo", "source_platform": "modelscope" },
+      "body_must_not_have": ["hf_url"],
+      "sidecar_after_absent": ["hf_url"]
+    },
+    {
+      "name": "link_source_unsupported",
+      "request": { "method": "POST", "path": "/api/lm/set-hf-url", "json": { "file_path": "{L}/homemade.safetensors", "source_url": "https://example.com/x" } },
+      "provider": [],
+      "status": 400,
+      "body": { "success": false, "code": "unsupported_source" }
+    },
+    {
+      "name": "link_source_outside_library",
+      "request": { "method": "POST", "path": "/api/lm/set-hf-url", "json": { "file_path": "C:/elsewhere/a.safetensors", "source_url": "https://huggingface.co/user/repo" } },
+      "provider": [],
+      "status": 400,
+      "body": { "success": false, "code": "not_in_library", "error": "File is not within any configured model directory." }
+    }
+  ]
+}

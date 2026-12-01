@@ -1,0 +1,109 @@
+{
+  "_source": "Written by hand. Key sets and types follow the extension's types (src/lib/types.ts), the UI's types (ui/src/api/types.ts) and the payloads of the extension's tests (tests/compat.test.ts live queue answer, 219-245 a row with `destination`). Values are invented and match provider.json.",
+  "_how": "A real row must carry exactly these keys with these JSON types (`number|null` where the example shows null and `_types` says so). Extra keys are allowed; none of these may be missing.",
+  "_types": {
+    "queue_row": {
+      "download_id": "string", "model_id": "int|null", "model_version_id": "int|null", "model_name": "string", "version_name": "string", "thumbnail_url": "string",
+      "source": "string", "file_params": "string|null", "destination": "string|null", "status": "queued|downloading|paused", "priority": "int",
+      "progress": "number", "bytes_downloaded": "int", "total_bytes": "int|null", "bytes_per_second": "number", "error": "string|null", "file_path": "string|null",
+      "added_at": "number", "started_at": "number|null", "completed_at": "null", "stage": "string|null", "replace_targets": "null", "replace_status": "null"
+    },
+    "history_row": {
+      "id": "int", "download_id": "string", "model_id": "int|null", "model_version_id": "int|null", "model_name": "string", "version_name": "string", "thumbnail_url": "string",
+      "source": "string", "file_params": "string|null", "destination": "string|null", "status": "completed|failed|canceled|skipped", "error": "string|null", "error_code": "string|null",
+      "file_path": "string|null", "bytes_downloaded": "int", "total_bytes": "int|null", "progress": "number", "added_at": "number", "started_at": "number|null", "completed_at": "number",
+      "is_already_exists": "0|1", "replace_targets": "null", "replace_status": "null"
+    },
+    "stats": { "queued": "int", "downloading": "int", "paused": "int", "completed": "int", "failed": "int", "canceled": "int", "skipped": "int" },
+    "worker": { "loop_running": "bool", "paused": "bool", "max_concurrent": "int", "active": "int", "rate_limited": "bool", "rate_limited_until": "number|null", "retry_after": "int", "rate_limit_error": "string|null" }
+  },
+  "queue_row_new": {
+    "download_id": "3f2b9c1e-6d0a-4c57-9b1e-0a1b2c3d4e5f",
+    "model_id": 7001, "model_version_id": 7002, "model_name": "Fennec Tail", "version_name": "v2.0",
+    "thumbnail_url": "https://image.civitai.com/example/tail_v2.jpeg",
+    "source": "civitai", "file_params": "{\"id\": 9003, \"name\": \"fennec_tail_v2.safetensors\", \"type\": \"Model\"}",
+    "destination": "{\"model_root\": \"{L}\", \"relative_path\": \"characters/fennec\", \"use_default_paths\": false}",
+    "status": "queued", "priority": 0, "progress": 0, "bytes_downloaded": 0, "total_bytes": null, "bytes_per_second": 0,
+    "error": null, "file_path": null, "added_at": 1796040000.0, "started_at": null, "completed_at": null, "stage": null,
+    "replace_targets": null, "replace_status": null
+  },
+  "queue_row_minimal": {
+    "_note": "The Downloads page's quick add: only a model id (ui/tests/api.test.ts).",
+    "download_id": "<uuid4 made by the backend>",
+    "model_id": 7001, "model_version_id": null, "model_name": "", "version_name": "", "thumbnail_url": "",
+    "source": "civitai", "file_params": null, "destination": null,
+    "status": "queued", "priority": 0, "progress": 0, "bytes_downloaded": 0, "total_bytes": null, "bytes_per_second": 0,
+    "error": null, "file_path": null, "added_at": 1796040000.0, "started_at": null, "completed_at": null, "stage": null,
+    "replace_targets": null, "replace_status": null
+  },
+  "queue_row_downloading": {
+    "download_id": "3f2b9c1e-6d0a-4c57-9b1e-0a1b2c3d4e5f",
+    "model_id": 7001, "model_version_id": 7002, "model_name": "Fennec Tail", "version_name": "v2.0",
+    "thumbnail_url": "https://image.civitai.com/example/tail_v2.jpeg",
+    "source": "civitai", "file_params": "{\"id\": 9003, \"name\": \"fennec_tail_v2.safetensors\", \"type\": \"Model\"}",
+    "destination": "{\"model_root\": \"{L}\", \"relative_path\": \"characters/fennec\", \"use_default_paths\": false}",
+    "status": "downloading", "priority": 0, "progress": 33.3, "bytes_downloaded": 1048576, "total_bytes": 3145851, "bytes_per_second": 524288.0,
+    "error": null, "file_path": "{L}/characters/fennec/fennec_tail_v2.safetensors", "added_at": 1796040000.0, "started_at": 1796040002.5, "completed_at": null, "stage": null,
+    "replace_targets": null, "replace_status": null
+  },
+  "queue_row_after_cooldown": {
+    "_note": "Back in line after a 429; the .part is kept.",
+    "status": "queued", "error": "Rate limited by Civitai; retrying automatically.", "bytes_downloaded": 1048576, "total_bytes": 3145851, "progress": 33.3, "bytes_per_second": 0
+  },
+  "history_row_completed": {
+    "id": 12, "download_id": "3f2b9c1e-6d0a-4c57-9b1e-0a1b2c3d4e5f",
+    "model_id": 7001, "model_version_id": 7002, "model_name": "Fennec Tail", "version_name": "v2.0",
+    "thumbnail_url": "https://image.civitai.com/example/tail_v2.jpeg",
+    "source": "civitai", "file_params": "{\"id\": 9003, \"name\": \"fennec_tail_v2.safetensors\", \"type\": \"Model\"}",
+    "destination": "{\"model_root\": \"{L}\", \"relative_path\": \"characters/fennec\", \"use_default_paths\": false}",
+    "status": "completed", "error": null, "error_code": null,
+    "file_path": "{L}/characters/fennec/fennec_tail_v2.safetensors", "bytes_downloaded": 3145851, "total_bytes": 3145851, "progress": 100,
+    "added_at": 1796040000.0, "started_at": 1796040002.5, "completed_at": 1796040010.0, "is_already_exists": 0,
+    "replace_targets": null, "replace_status": null
+  },
+  "history_row_already_exists": {
+    "_note": "The library already held a file with the provider's SHA-256: nothing was downloaded.",
+    "status": "completed", "error": null, "error_code": null, "is_already_exists": 1, "bytes_downloaded": 0, "total_bytes": 3145851,
+    "file_path": "{L}/old place/fennec_tail_v2.safetensors", "progress": 100
+  },
+  "history_row_failed": {
+    "status": "failed", "error": "Not enough free disk space in {L}/characters/fennec (3.0 MB needed, 1.0 MB free).", "error_code": "disk_full",
+    "file_path": null, "bytes_downloaded": 0, "total_bytes": 3145851, "is_already_exists": 0
+  },
+  "history_row_canceled": { "status": "canceled", "error": "Canceled", "error_code": null, "file_path": null, "is_already_exists": 0 },
+  "history_row_skipped": { "status": "skipped", "error": "Skipped: base model Pony is on the skip list (Settings > Downloads).", "error_code": "skipped_base_model", "file_path": null, "is_already_exists": 0 },
+  "stats_example": { "queued": 2, "downloading": 1, "paused": 0, "completed": 5, "failed": 1, "canceled": 0, "skipped": 1 },
+  "worker_idle": { "loop_running": true, "paused": false, "max_concurrent": 2, "active": 0, "rate_limited": false, "rate_limited_until": null, "retry_after": 0, "rate_limit_error": null },
+  "worker_paused": { "loop_running": true, "paused": true, "max_concurrent": 2, "active": 1, "rate_limited": false, "rate_limited_until": null, "retry_after": 0, "rate_limit_error": null },
+  "worker_rate_limited": { "loop_running": true, "paused": false, "max_concurrent": 2, "active": 0, "rate_limited": true, "rate_limited_until": 1796040027.0, "retry_after": 17, "rate_limit_error": "429 Too Many Requests" },
+  "queue_answer_empty": {
+    "success": true, "queue": [],
+    "stats": { "queued": 0, "downloading": 0, "paused": 0, "completed": 0, "failed": 0, "canceled": 0, "skipped": 0 },
+    "queue_worker": true,
+    "worker": { "loop_running": true, "paused": false, "max_concurrent": 2, "active": 0, "rate_limited": false, "rate_limited_until": null, "retry_after": 0, "rate_limit_error": null }
+  },
+  "history_answer_empty": { "success": true, "items": [], "total": 0, "limit": 50, "offset": 0 },
+  "progress_running": { "success": true, "progress": 33.3, "bytes_downloaded": 1048576, "total_bytes": 3145851, "bytes_per_second": 524288.0, "status": "downloading" },
+  "progress_verifying": { "success": true, "progress": 100, "bytes_downloaded": 3145851, "total_bytes": 3145851, "bytes_per_second": 0, "status": "downloading", "stage": "verifying" },
+  "progress_unknown": { "_status": 404, "success": false, "error": "Download ID not found" },
+  "versions_status": {
+    "_note": "GET model-versions-status?modelId=7001 with fennec_tail_v1.safetensors (version 7001) in the library and version 7002 in the downloaded-versions record but deleted from disk.",
+    "success": true, "modelId": 7001, "modelName": "Fennec Tail", "modelType": "lora", "supported": true,
+    "versions": [
+      { "id": 7003, "name": "v3.0 preview", "thumbnailUrl": null, "inLibrary": false, "hasBeenDownloaded": false },
+      { "id": 7002, "name": "v2.0", "thumbnailUrl": "https://image.civitai.com/example/tail_clip.mp4", "inLibrary": false, "hasBeenDownloaded": true },
+      { "id": 7001, "name": "v1.0", "thumbnailUrl": null, "inLibrary": true, "hasBeenDownloaded": false }
+    ],
+    "cached": false, "stale": false, "source": "remote"
+  },
+  "versions_status_unsupported": {
+    "_note": "modelId=7700",
+    "success": true, "modelId": 7700, "modelName": "Fennec VAE", "modelType": "VAE", "supported": false, "reason": "Civitai type VAE",
+    "versions": [ { "id": 7701, "name": "v1", "thumbnailUrl": "https://image.civitai.com/example/vae.jpeg", "inLibrary": false, "hasBeenDownloaded": false } ],
+    "cached": false, "stale": false, "source": "remote"
+  },
+  "versions_status_rate_limited": {
+    "_status": 429, "_headers": { "Retry-After": "17" },
+    "success": false, "code": "rate_limited", "error": "Civitai is rate limiting requests. Try again in 17 seconds.", "retry_after": 17, "retryAfter": 17, "cached": false
+  }
+}

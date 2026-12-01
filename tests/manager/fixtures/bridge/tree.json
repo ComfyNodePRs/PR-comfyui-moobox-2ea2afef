@@ -1,0 +1,100 @@
+{
+  "_source": "Written by hand. Every name, id, hash and text is invented.",
+  "_how": "Create an empty temporary folder {T}. Folder provider: loras = [{L}] with {L} = {T}/loras; every other folder name gives []. {W} = {T}/workflows and {C} = {T}/wildcards. Create every entry of `files` below the folder named by its `in`: `size` bytes of zeros, or the UTF-8 JSON text of `json` (2 spaces, keys in the order given), or the UTF-8 text of `text` exactly, or a ZIP written with Python's zipfile (stored, members in the order given, each member the UTF-8 text of its `text`). Save the settings enable_workflows = true, workflow_path = {W}, enable_wildcards = true, wildcard_path = {C}, then run the first scan. Placeholders in every fixture of this folder: {T} {L} {W} {C} as absolute paths with forward slashes; {a64} = 64 times the character `a`, likewise {b64} {c64}; <sha256> = any 64 characters of 0-9a-f; <sha256:NAME> = the SHA-256 of the bytes of the named file as it is on disk at that moment; <id32> = any 32 characters of 0-9a-f (the same value inside one case once it was seen); <text> = any non-empty string. Bodies are compared key by key; extra keys are allowed unless a fixture says `exact`. Every 200 answer also carries success: true unless the fixture shows success: false. Requests carry the header X-LM-Client: lm-ui (those a tab makes: moobox-canvas).",
+  "clock": "Fake clock. Unless a case sets `now`, the time is 1764500000 (Unix seconds).",
+  "documents": {
+    "portrait": {
+      "id": "11111111-1111-4111-8111-111111111111",
+      "revision": 0,
+      "last_node_id": 4,
+      "last_link_id": 0,
+      "nodes": [
+        { "id": 1, "type": "CheckpointLoaderSimple", "pos": [0, 0], "size": [300, 100], "flags": {}, "order": 0, "mode": 0, "inputs": [], "outputs": [], "properties": {}, "widgets_values": ["sdxl\\base.safetensors"] },
+        { "id": 2, "type": "MooBoxLoraLoader", "pos": [0, 200], "size": [460, 340], "flags": {}, "order": 1, "mode": 0, "inputs": [], "outputs": [], "properties": {}, "widgets_values": ["[{\"name\":\"styles\\\\beta.safetensors\",\"strength\":0.8,\"clipStrength\":0.8,\"linked\":true,\"active\":true,\"words\":[]}]", "ComfyUI", "Any"] },
+        { "id": 3, "type": "KSampler", "pos": [500, 0], "size": [300, 260], "flags": {}, "order": 2, "mode": 0, "inputs": [], "outputs": [], "properties": {}, "widgets_values": [42, "fixed", 20, 7, "euler", "simple", 1] },
+        { "id": 4, "type": "5a5a5a5a-0000-4000-8000-000000000001", "title": "Detail", "pos": [900, 0], "size": [200, 80], "flags": {}, "order": 3, "mode": 0, "inputs": [], "outputs": [], "properties": {} }
+      ],
+      "links": [],
+      "groups": [],
+      "definitions": {
+        "subgraphs": [
+          {
+            "id": "5a5a5a5a-0000-4000-8000-000000000001",
+            "version": 1,
+            "state": {},
+            "revision": 0,
+            "config": {},
+            "name": "Detailer",
+            "inputNode": {},
+            "outputNode": {},
+            "inputs": [],
+            "outputs": [],
+            "widgets": [],
+            "nodes": [
+              { "id": 1, "type": "UNETLoader", "pos": [0, 0], "size": [300, 80], "flags": {}, "order": 0, "mode": 0, "inputs": [], "outputs": [], "properties": {}, "widgets_values": ["flux.gguf", "default"] },
+              { "id": 2, "type": "KSampler", "pos": [400, 0], "size": [300, 260], "flags": {}, "order": 1, "mode": 4, "inputs": [], "outputs": [], "properties": {}, "widgets_values": [7, "fixed", 8, 1, "euler", "simple", 0.4] }
+            ],
+            "groups": [],
+            "links": [],
+            "extra": {}
+          }
+        ]
+      },
+      "config": {},
+      "extra": { "ds": { "scale": 1, "offset": [0, 0] } },
+      "version": 0.4
+    },
+    "api_flow": {
+      "1": { "class_type": "CheckpointLoaderSimple", "inputs": { "ckpt_name": "sdxl\\base.safetensors" } },
+      "2": { "class_type": "CLIPTextEncode", "inputs": { "text": "a cat, embedding:neg", "clip": ["1", 1] } },
+      "3": { "class_type": "KSampler", "inputs": { "seed": 1, "model": ["1", 0], "positive": ["2", 0] } }
+    },
+    "small": {
+      "last_node_id": 1,
+      "last_link_id": 0,
+      "nodes": [
+        { "id": 1, "type": "VAELoader", "pos": [0, 0], "size": [300, 60], "flags": {}, "order": 0, "mode": 0, "inputs": [], "outputs": [], "properties": {}, "widgets_values": ["ae.safetensors"] }
+      ],
+      "links": [],
+      "groups": [],
+      "definitions": { "subgraphs": [] },
+      "config": {},
+      "extra": {},
+      "version": 0.4
+    }
+  },
+  "files": [
+    { "in": "{L}", "path": "alpha.safetensors", "size": 1000 },
+    { "in": "{L}", "path": "alpha.metadata.json", "json": { "file_name": "alpha", "model_name": "Alpha Style", "size": 1000, "sha256": "{a64}", "hash_status": "completed" } },
+    { "in": "{L}", "path": "styles/beta.safetensors", "size": 2000 },
+    { "in": "{L}", "path": "styles/beta.metadata.json", "json": { "file_name": "beta", "model_name": "Beta", "size": 2000, "sha256": "{b64}", "hash_status": "completed" } },
+    { "in": "{L}", "path": "nohash.safetensors", "size": 3000 },
+
+    { "in": "{W}", "path": "portrait.json", "json_of": "documents.portrait" },
+    { "in": "{W}", "path": "portrait.metadata.json", "json": { "file_name": "portrait", "model_name": "Portrait flow", "tags": ["portrait"], "civitai": { "id": 501, "modelId": 50, "name": "v1", "files": [{ "id": 9001, "name": "portrait.json", "primary": true }] } } },
+    { "in": "{W}", "path": "portrait.png", "size": 16 },
+    { "in": "{W}", "path": "sub/api_flow.json", "json_of": "documents.api_flow" },
+    { "in": "{W}", "path": "sub/zipflow.json", "json_of": "documents.small" },
+    { "in": "{W}", "path": "sub/zipflow.metadata.json", "json": { "model_name": "Zip flow", "civitai": { "id": 502, "modelId": 51, "files": [{ "id": 9002, "name": "flows.zip", "primary": true }] } } },
+    { "in": "{W}", "path": "nosource.json", "json_of": "documents.small" },
+    { "in": "{W}", "path": "nofile.json", "json_of": "documents.small" },
+    { "in": "{W}", "path": "nofile.metadata.json", "json": { "civitai": { "id": 503, "files": [] } } },
+    { "in": "{W}", "path": "notes.json", "json": { "hello": "world" } },
+    { "in": "{W}", "path": "list.json", "json": [1, 2, 3] },
+    { "in": "{W}", "path": "broken.json", "text": "{not json" },
+
+    { "in": "{C}", "path": "colors.txt", "text": "red\n# a comment\n\n2::blue\ngreen\n" },
+    { "in": "{C}", "path": "comments.txt", "text": "# nothing but a comment\n" },
+    { "in": "{C}", "path": "Style/moods.yaml", "text": "moods:\n  happy:\n    - cheerful\n    - \"__colors__ smile\"\n  sad: gloomy\nCount: [1, 2]\n" },
+    { "in": "{C}", "path": "pack.zip", "zip": [
+        { "name": "Pack/animals/cat.txt", "text": "tabby\nsiamese\n" },
+        { "name": "Pack/animals/dog.txt", "text": "poodle\n" },
+        { "name": "Pack/readme.md", "text": "not a wildcard file" },
+        { "name": "Pack/extra.json", "text": "{\"colors\": [\"cyan\"], \"bad__key\": [\"v\"], \"_lead\": [\"w\"], \"a+b\": [\"z\"]}" }
+      ] },
+    { "in": "{C}", "path": "dup.json", "text": "{\"colors\": [\"black\", \"white\"], \"Colors\": [\"grey\"]}" },
+    { "in": "{C}", "path": "broken.yaml", "text": "a: [1, 2\n" },
+    { "in": "{C}", "path": "colors.metadata.json", "json": { "model_name": "Colors", "tags": ["basic"] } }
+  ],
+  "_files_note": "`json_of` writes the named entry of `documents` as UTF-8 JSON (2 spaces). `nohash.safetensors` has no sidecar and therefore no sha256. `notes.json`, `list.json`, `broken.json` and both `*.metadata.json` files of {W} are no workflow items; `colors.metadata.json` of {C} is the sidecar of colors.txt and no pack."
+}

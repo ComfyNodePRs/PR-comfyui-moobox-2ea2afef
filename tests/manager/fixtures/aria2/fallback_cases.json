@@ -1,0 +1,203 @@
+{
+  "_source": "`which` is what the PATH lookup returns; `launch` what the fake launcher does. In every case the queued download completes; `engine` is the engine that moved the bytes. All sample data is invented; no value comes from a real library.",
+  "cases": [
+    {
+      "name": "setting python",
+      "settings": {
+        "download_backend": "python"
+      },
+      "engine": "python",
+      "worker": {
+        "engine": "python",
+        "engine_fallback": null
+      },
+      "processes_started": 0
+    },
+    {
+      "name": "aria2 usable",
+      "settings": {
+        "download_backend": "aria2",
+        "aria2c_path": ""
+      },
+      "which": "/usr/bin/aria2c",
+      "launch": "ready",
+      "engine": "aria2",
+      "worker": {
+        "engine": "aria2",
+        "engine_fallback": null
+      },
+      "row": {
+        "engine": "aria2"
+      }
+    },
+    {
+      "name": "not on the PATH",
+      "settings": {
+        "download_backend": "aria2",
+        "aria2c_path": ""
+      },
+      "which": null,
+      "engine": "python",
+      "worker": {
+        "engine": "python",
+        "engine_fallback": "aria2c was not found on the PATH; using the built-in downloader."
+      },
+      "processes_started": 0
+    },
+    {
+      "name": "path is not an aria2c executable",
+      "settings_file": {
+        "download_backend": "aria2",
+        "aria2c_path": "C:/tools/run.bat"
+      },
+      "engine": "python",
+      "worker": {
+        "engine_fallback": "The aria2c path in Settings is not an aria2c executable; using the built-in downloader."
+      },
+      "processes_started": 0
+    },
+    {
+      "name": "never becomes ready",
+      "settings": {
+        "download_backend": "aria2"
+      },
+      "which": "/usr/bin/aria2c",
+      "launch": "runs but never answers",
+      "engine": "python",
+      "worker_fallback_matches": "^aria2c could not be started \\(.+\\); using the built-in downloader\\.$",
+      "process_stopped": true,
+      "ready_wait_seconds": 5
+    },
+    {
+      "name": "exits at once",
+      "which": "/usr/bin/aria2c",
+      "launch": "exit code 28",
+      "engine": "python"
+    },
+    {
+      "name": "no HTTPS",
+      "which": "/usr/bin/aria2c",
+      "launch": "ready without HTTPS",
+      "engine": "python",
+      "worker": {
+        "engine_fallback": "This aria2c build has no HTTPS support; using the built-in downloader."
+      }
+    },
+    {
+      "name": "SOCKS proxy",
+      "settings": {
+        "download_backend": "aria2",
+        "proxy_enabled": true,
+        "proxy_type": "socks5",
+        "proxy_host": "p.example",
+        "proxy_port": "1080"
+      },
+      "which": "/usr/bin/aria2c",
+      "engine": "python",
+      "worker": {
+        "engine_fallback": "aria2c cannot use a SOCKS proxy; using the built-in downloader."
+      }
+    },
+    {
+      "name": "the file needs the key in a header",
+      "which": "/usr/bin/aria2c",
+      "launch": "ready",
+      "resolve": "200 from civitai.com itself, no redirect",
+      "engine": "python",
+      "addUri_calls": 0,
+      "worker": {
+        "engine": "aria2",
+        "engine_fallback": null
+      }
+    },
+    {
+      "name": "crash mid-transfer: one restart",
+      "which": "/usr/bin/aria2c",
+      "launch": [
+        "ready, dies at 40 %",
+        "ready"
+      ],
+      "engine": "aria2",
+      "processes_started": 2,
+      "files_kept_between": [
+        "<name>.part",
+        "<name>.part.aria2"
+      ]
+    },
+    {
+      "name": "second crash inside 10 minutes disables the engine",
+      "launch": [
+        "ready, dies",
+        "ready, dies"
+      ],
+      "engine": "python",
+      "worker": {
+        "engine_fallback": "aria2c stopped unexpectedly; using the built-in downloader until the next restart or aria2 settings change."
+      },
+      "part_restarted_from_zero": true
+    },
+    {
+      "name": "a settings change re-enables the check",
+      "after": "the case above",
+      "change": {
+        "aria2c_path": "/usr/bin/aria2c"
+      },
+      "launch": "ready",
+      "engine": "aria2"
+    },
+    {
+      "name": "fallback discards a partial aria2 file",
+      "start_files": {
+        "<name>.part": "sparse, 1 MiB",
+        "<name>.part.aria2": "control"
+      },
+      "which": null,
+      "engine": "python",
+      "first_request_has_no_header": "Range",
+      "files_removed_first": [
+        "<name>.part",
+        "<name>.part.aria2"
+      ]
+    },
+    {
+      "name": "aria2 continues a built-in partial file",
+      "start_files": {
+        "<name>.part": "sequential, 400 bytes"
+      },
+      "which": "/usr/bin/aria2c",
+      "launch": "ready",
+      "engine": "aria2",
+      "files_removed_first": []
+    },
+    {
+      "name": "restart of the backend",
+      "start_rows": [
+        {
+          "status": "downloading",
+          "engine": "aria2"
+        }
+      ],
+      "which": "/usr/bin/aria2c",
+      "launch": "ready",
+      "row_after_start": {
+        "status": "queued"
+      },
+      "then": "resumed through steps 5.1-5.2 with a newly resolved URL"
+    },
+    {
+      "name": "idle stop",
+      "after": "the last aria2 row ended",
+      "clock": [
+        {
+          "at": 59,
+          "process_alive": true
+        },
+        {
+          "at": 61,
+          "process_alive": false,
+          "conf_file_exists": false
+        }
+      ]
+    }
+  ]
+}

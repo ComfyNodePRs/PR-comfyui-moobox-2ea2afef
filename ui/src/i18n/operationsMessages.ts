@@ -1,0 +1,73 @@
+/**
+ * English strings of the dry-run plans (PlanList, the move preview) and of the
+ * operation log ("History" in the Activity panel). Merged into the single
+ * table in ./index.ts.
+ */
+
+export const operationsMessages = {
+  // Plan list
+  'plan.conflict': 'Needs attention',
+  'plan.error': 'Would fail',
+  'plan.ok': 'Will run',
+  'plan.skip': 'Nothing to do',
+  'plan.more': '… and {count} more',
+  'plan.reason.renamed_on_conflict': 'The name is taken here: saved as "{name}" (nothing is overwritten).',
+  'plan.reason.same_directory': 'Already in this folder.',
+  'plan.reason.source_missing': 'The file no longer exists.',
+  'plan.reason.outside_roots': 'Outside the library folders.',
+  'plan.reason.invalid_extension': 'Not a model file.',
+  'plan.reason.target_exists': 'A file or folder with this name already exists.',
+  'plan.reason.planned_collision': 'Another file in this run gets the same name.',
+  'plan.reason.already_missing': 'Already gone: only its library entry is removed.',
+  'plan.reason.invalid': 'This name is not allowed.',
+  'plan.reason.same_name': 'The name is unchanged.',
+  'plan.reason.busy': 'A delete in this folder can still be undone: wait a moment.',
+  'plan.reason.trash_not_empty': 'Deleted items kept in Recently deleted are inside this folder.',
+  'plan.reason.not_empty': 'The folder still holds models.',
+  'plan.reason.already_organized': 'Already in the right folder.',
+  'plan.reason.missing_metadata': 'Not enough metadata to organize it.',
+  'plan.reason.path_too_long': 'The new path would be too long for the operating system.',
+  'plan.reason.path_template': 'Moved by the path template.',
+  'plan.reason.flat_structure': 'Moved to the library root.',
+  'plan.disposal.trash': 'goes to Recently deleted',
+  'plan.disposal.permanent': 'removed after the undo window',
+
+  // Move dialog preview step
+  'move.review': 'Review the move…',
+  'move.reviewing': 'Checking…',
+  'move.reviewTitle': 'This move would',
+  'move.reviewFailed': 'Could not preview the move: {error}',
+  'move.back': 'Back',
+
+  // History (operation log)
+  'oplog.title': 'History',
+  'oplog.intro': 'Moves, renames, deletes and bulk edits of the library, newest first. Kept on this computer only.',
+  'oplog.empty': 'Nothing recorded yet.',
+  'oplog.off': 'The history is off. Set "operation_log_max_entries" above 0 to record operations.',
+  'oplog.loadFailed': 'Could not load the history: {error}',
+  'oplog.more': 'Show older',
+  'oplog.clear': 'Clear history',
+  'oplog.cleared': 'History cleared.',
+  'oplog.clearFailed': 'Could not clear the history: {error}',
+  'oplog.clearConfirm.title': 'Clear the history?',
+  'oplog.clearConfirm.message': 'Only the list is removed. The files stay as they are.',
+  'oplog.clearConfirm.confirm': 'Clear',
+  'oplog.restore': 'Restore',
+  'oplog.restored': 'Restored.',
+  'oplog.restoreFailed': 'Could not restore: {error}',
+  'oplog.files': '{count} files',
+  'oplog.truncated': 'Only the first {count} files are listed.',
+  'oplog.summary': '{ok} done, {failed} failed, {skipped} skipped',
+  'oplog.op.move': 'Move',
+  'oplog.op.rename': 'Rename',
+  'oplog.op.rename_folder': 'Rename folder',
+  'oplog.op.delete': 'Delete',
+  'oplog.op.delete_folder': 'Delete folder',
+  'oplog.op.organize': 'Auto-organize',
+  'oplog.op.template': 'Filename template',
+  'oplog.op.bulk_metadata': 'Bulk edit',
+  'oplog.op.sidecar_migration': 'Metadata storage move',
+  'oplog.op.restore_backup': 'Backup restored',
+  'oplog.op.restore': 'Restore',
+  'oplog.op.purge': 'Delete forever',
+} as const

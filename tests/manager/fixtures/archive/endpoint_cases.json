@@ -1,0 +1,200 @@
+{
+  "_source": "Written by hand. Requests are the ones the web app sends (ui/src/api/maintenance.ts before commit eecb922). Downloads: download_cases.json. All sample data is invented; no value comes from a real library.",
+  "_how": "URLs are written without /api/lm/. POST requests carry the header X-LM-Client: lm-ui unless `headers` says otherwise. {L} is the only loras root, {C} a checkpoints root, {U} the fake user folder (<user dir>), {H} the fake home folder. Bodies are compared key by key; extra keys are allowed; `body_exact` exactly. {A} is {U}/moobox/archive.",
+  "cases": [
+    {
+      "name": "status without a file",
+      "request": "metadata-archive-status",
+      "status": 200,
+      "body_exact": {
+        "success": true,
+        "isAvailable": false,
+        "isEnabled": false,
+        "databaseSize": 0,
+        "databasePath": "{A}/civitai.sqlite",
+        "downloadConfigured": false,
+        "problem": null
+      }
+    },
+    {
+      "name": "status with a valid file, setting off",
+      "setup": "a valid file of 20480 bytes copied to {A}/civitai.sqlite by hand",
+      "request": "metadata-archive-status",
+      "status": 200,
+      "body": {
+        "isAvailable": true,
+        "isEnabled": false,
+        "databaseSize": 20480,
+        "problem": null
+      }
+    },
+    {
+      "name": "status with the setting on and no file",
+      "settings": {
+        "enable_metadata_archive_db": true
+      },
+      "request": "metadata-archive-status",
+      "status": 200,
+      "body": {
+        "isAvailable": false,
+        "isEnabled": false
+      },
+      "afterwards": {
+        "settings_file": {
+          "enable_metadata_archive_db": true
+        }
+      }
+    },
+    {
+      "name": "status with a file that is no archive",
+      "setup": "{A}/civitai.sqlite holds text",
+      "request": "metadata-archive-status",
+      "status": 200,
+      "body": {
+        "isAvailable": false,
+        "databaseSize": 12,
+        "problem": "The file is not an SQLite database."
+      }
+    },
+    {
+      "name": "status with an address configured",
+      "settings": {
+        "metadata_archive_url": "https://mirror.example/civitai.sqlite"
+      },
+      "request": "metadata-archive-status",
+      "status": 200,
+      "body": {
+        "downloadConfigured": true
+      }
+    },
+    {
+      "name": "remove",
+      "setup": "a valid file, the setting on, a leftover .part",
+      "request": {
+        "method": "POST",
+        "url": "remove-metadata-archive",
+        "body": {}
+      },
+      "status": 200,
+      "body": {
+        "success": true,
+        "message": "Metadata archive removed"
+      },
+      "afterwards": {
+        "absent": [
+          "{A}/civitai.sqlite",
+          "{A}/civitai.sqlite.part"
+        ],
+        "settings": {
+          "enable_metadata_archive_db": false
+        }
+      }
+    },
+    {
+      "name": "remove keeps other files of the folder",
+      "setup": "{A}/notes.txt exists",
+      "request": {
+        "method": "POST",
+        "url": "remove-metadata-archive",
+        "body": {}
+      },
+      "status": 200,
+      "afterwards": {
+        "files": [
+          "{A}/notes.txt"
+        ]
+      }
+    },
+    {
+      "name": "remove without a file",
+      "request": {
+        "method": "POST",
+        "url": "remove-metadata-archive",
+        "body": {}
+      },
+      "status": 200
+    },
+    {
+      "name": "remove while the provider has the file open",
+      "setup": "a lookup ran a moment ago",
+      "request": {
+        "method": "POST",
+        "url": "remove-metadata-archive",
+        "body": {}
+      },
+      "status": 200
+    },
+    {
+      "name": "remove during a download",
+      "setup": "a download is held by the test",
+      "request": {
+        "method": "POST",
+        "url": "remove-metadata-archive",
+        "body": {}
+      },
+      "status": 409,
+      "body": {
+        "code": "busy"
+      }
+    },
+    {
+      "name": "remove from a foreign page",
+      "request": {
+        "method": "POST",
+        "url": "remove-metadata-archive",
+        "body": {},
+        "headers": {
+          "Sec-Fetch-Site": "cross-site",
+          "Origin": "https://evil.example"
+        }
+      },
+      "status": 403,
+      "body": {
+        "success": false,
+        "code": "csrf_blocked"
+      }
+    },
+    {
+      "name": "download from a foreign page",
+      "request": {
+        "method": "POST",
+        "url": "download-metadata-archive?download_id=x",
+        "body": {},
+        "headers": {
+          "Sec-Fetch-Site": "cross-site",
+          "Origin": "https://evil.example"
+        }
+      },
+      "status": 403,
+      "body": {
+        "success": false,
+        "code": "csrf_blocked"
+      }
+    }
+  ],
+  "ui_test_payloads": {
+    "_source": "The web app's own requests and mocked answers (before commit eecb922).",
+    "requests_asserted": [
+      {
+        "from": "ui/tests/b2b.test.ts",
+        "method": "POST",
+        "url": "/api/lm/remove-metadata-archive"
+      },
+      {
+        "from": "ui/src/composables/useMaintenance.ts; ui/src/api/maintenance.ts",
+        "method": "POST",
+        "url": "/api/lm/download-metadata-archive?download_id=metadata_archive_<Date.now()>",
+        "body": {}
+      }
+    ],
+    "status_keys_the_page_reads": {
+      "from": "ui/src/utils/maintenance.ts",
+      "keys": [
+        "isAvailable",
+        "isEnabled",
+        "databaseSize",
+        "databasePath"
+      ]
+    }
+  }
+}

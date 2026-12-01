@@ -1,0 +1,93 @@
+{
+  "_source": "Placeholders: see library_tree.json.",
+  "cases": [
+    { "request": "GET /api/lm/loras/roots", "status": 200, "response": { "success": true, "roots": ["{L}"] } },
+    { "request": "GET /api/lm/checkpoints/roots", "status": 200, "response": { "success": true, "roots": [] } },
+    { "request": "GET /api/lm/checkpoints/checkpoints_roots", "status": 200, "response": { "success": true, "roots": [] } },
+    { "request": "GET /api/lm/checkpoints/unet_roots", "status": 200, "response": { "success": true, "roots": [] } },
+    {
+      "request": "GET /api/lm/other/roots_by_subtype",
+      "status": 200,
+      "response": { "success": true, "roots_by_subtype": { "vae": [], "upscaler": [], "text_encoder": [] } },
+      "_note": "one key per entry of the setting enabled_other_sub_types (default vae, upscaler, text_encoder), also when its list is empty"
+    },
+
+    { "request": "GET /api/lm/loras/unified-folder-tree", "status": 200, "response": { "success": true, "tree": { "styles": { "anime": {} } } } },
+    { "request": "GET /api/lm/loras/unified-folder-tree?include_empty=true", "status": 200, "response": { "success": true, "tree": { "styles": { "anime": {}, "empty_dir": {} } } }, "_note": ".trash is hidden" },
+    { "request": "GET /api/lm/loras/folder-tree?model_root={Q:{L}}&include_empty=true", "status": 200, "response": { "success": true, "tree": { "styles": { "anime": {}, "empty_dir": {} } } } },
+    { "request": "GET /api/lm/loras/folder-tree?model_root={Q:{L}}", "status": 200, "response": { "success": true, "tree": { "styles": { "anime": {} } } } },
+    { "request": "GET /api/lm/loras/folder-tree", "status": 400, "response_subset": { "success": false, "code": "unknown_root" } },
+    { "request": "GET /api/lm/loras/folder-tree?model_root=Z%3A%2Fnothing", "status": 400, "response_subset": { "success": false, "code": "unknown_root" } },
+
+    { "request": "GET /api/lm/loras/relative-paths?search=beta&limit=10", "status": 200, "response": { "success": true, "relative_paths": ["beta2.safetensors", "Beta10.safetensors"] } },
+    { "request": "GET /api/lm/loras/relative-paths?search=ink&limit=10", "status": 200, "response": { "success": true, "relative_paths": ["styles{SEP}ink.safetensors"] } },
+    {
+      "request": "GET /api/lm/loras/relative-paths?search=styles%2F&limit=50",
+      "status": 200,
+      "response": { "success": true, "relative_paths": ["styles{SEP}9lives.pt", "styles{SEP}anime{SEP}漢字.safetensors", "styles{SEP}ink.safetensors"] },
+      "_note": "/ and \\ are the same character for matching; order by natural key of the path written with /"
+    },
+    { "request": "GET /api/lm/loras/relative-paths?search=&limit=2", "status": 200, "response": { "success": true, "relative_paths": ["alpha.safetensors", "beta2.safetensors"] } },
+    { "request": "GET /api/lm/loras/relative-paths?search=alpha%20style&limit=10", "status": 200, "response": { "success": true, "relative_paths": [] } },
+    {
+      "request": "GET /api/lm/loras/relative-paths?search=alpha%20style&limit=60&match_model_name=true&include_model_name=true",
+      "status": 200,
+      "response": { "success": true, "relative_paths": ["alpha.safetensors"], "items": [{ "relative_path": "alpha.safetensors", "model_name": "Alpha Style" }] },
+      "_note": "the parameter set mb/web/widgets.js sends"
+    },
+    {
+      "request": "GET /api/lm/loras/relative-paths?search=hidden&limit=10&use_active_filters=true",
+      "status": 200,
+      "response": { "success": true, "relative_paths": [] },
+      "_note": "excluded models are left out; use_active_filters is accepted and ignored"
+    },
+    { "request": "GET /api/lm/loras/relative-paths?search=a&limit=x", "status": 400, "response_subset": { "success": false, "code": "invalid_parameter" } },
+
+    {
+      "request": "GET /api/lm/loras/resolve-folder?folder=styles",
+      "status": 200,
+      "response": { "success": true, "folder": "styles", "candidates": [{ "folder_path": "{L}/styles", "root": "{L}", "is_symlink": false }] }
+    },
+    {
+      "request": "GET /api/lm/loras/resolve-folder?folder=styles%5Cempty_dir",
+      "status": 200,
+      "response": { "success": true, "folder": "styles/empty_dir", "candidates": [{ "folder_path": "{L}/styles/empty_dir", "root": "{L}", "is_symlink": false }] }
+    },
+    { "request": "GET /api/lm/loras/resolve-folder?folder=nope", "status": 200, "response": { "success": true, "folder": "nope", "candidates": [] } },
+    { "request": "GET /api/lm/loras/resolve-folder?folder=..%2Fx", "status": 400, "response_subset": { "success": false, "code": "invalid_folder" } },
+    { "request": "GET /api/lm/loras/resolve-folder", "status": 400, "response_subset": { "success": false, "code": "invalid_folder" } },
+
+    {
+      "request": "GET /api/lm/loras/folder-index",
+      "status": 200,
+      "response": {
+        "success": true,
+        "root": {
+          "count": 6,
+          "items": [
+            { "relative_path": "alpha.safetensors", "model_name": "Alpha Style" },
+            { "relative_path": "beta2.safetensors", "model_name": "beta2" },
+            { "relative_path": "Beta10.safetensors", "model_name": "Beta10" }
+          ],
+          "folders": {
+            "styles": {
+              "count": 3,
+              "items": [
+                { "relative_path": "styles{SEP}9lives.pt", "model_name": "9lives" },
+                { "relative_path": "styles{SEP}ink.safetensors", "model_name": "Ink" }
+              ],
+              "folders": {
+                "anime": { "count": 1, "items": [{ "relative_path": "styles{SEP}anime{SEP}漢字.safetensors", "model_name": "漢字" }], "folders": {} }
+              }
+            }
+          }
+        }
+      }
+    },
+
+    { "request": "GET /api/lm/previews?path={Q:{L}/alpha.webp}&v=1700000101", "status": 200, "headers_subset": { "Content-Type": "image/webp" }, "body": "the 10 bytes of alpha.webp" },
+    { "request": "GET /api/lm/previews?path={Q:{L}/beta2.png}", "status": 404, "_note": "exists on disk but is not the stored preview of a model (beta2.preview.png is)" },
+    { "request": "GET /api/lm/previews?path={Q:{L}/alpha.safetensors}", "status": 404 },
+    { "request": "GET /api/lm/previews", "status": 404 }
+  ]
+}

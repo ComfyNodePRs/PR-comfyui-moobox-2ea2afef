@@ -1,0 +1,183 @@
+{
+  "_source": "Taken from the web app's tests before commit eecb922 (file per entry).",
+  "requests_asserted": [
+    {
+      "from": "ui/tests/sidecarStorage.test.ts",
+      "method": "POST",
+      "url": "/api/lm/sidecars/migrate",
+      "body": {
+        "direction": "to_centralized",
+        "force": true,
+        "dry_run": true
+      }
+    },
+    {
+      "from": "ui/tests/sidecarStorage.test.ts",
+      "method": "POST",
+      "url": "/api/lm/sidecars/migrate",
+      "body": {
+        "direction": "to_centralized",
+        "force": true
+      }
+    },
+    {
+      "from": "ui/tests/sidecarStorage.test.ts",
+      "method": "POST",
+      "url": "/api/lm/sidecars/migrate",
+      "body": {
+        "direction": "to_alongside",
+        "force": true,
+        "dry_run": true
+      }
+    },
+    {
+      "from": "ui/tests/sidecarStorage.test.ts",
+      "method": "POST",
+      "url": "/api/lm/sidecars/migrate",
+      "bodies": [
+        {
+          "direction": "relocate_root",
+          "force": true,
+          "old_root": "D:/old",
+          "dry_run": true
+        },
+        {
+          "direction": "relocate_root",
+          "force": true,
+          "old_root": "D:/old"
+        }
+      ]
+    },
+    {
+      "from": "ui/tests/sidecarStorage.test.ts",
+      "method": "GET",
+      "url": "/api/lm/sidecars/migrate/status"
+    },
+    {
+      "from": "ui/src/api/maintenance.ts",
+      "method": "POST",
+      "url": "/api/lm/sidecars/open-location",
+      "body": {}
+    },
+    {
+      "from": "ui/src/api/maintenance.ts",
+      "method": "POST",
+      "url": "/api/lm/first-scan/start",
+      "body_keys": [
+        "sidecar_storage_mode",
+        "sidecar_storage_path",
+        "defer"
+      ]
+    }
+  ],
+  "answers_mocked": [
+    {
+      "from": "ui/tests/sidecarStorage.test.ts",
+      "route": "sidecars/migrate",
+      "body": {
+        "success": true,
+        "direction": "to_centralized",
+        "models_total": 4,
+        "models_moved": 4,
+        "moved": 7,
+        "skipped": 1,
+        "conflicts": 2,
+        "errors": [],
+        "error_count": 0,
+        "sidecar_root": "D:/central"
+      }
+    },
+    {
+      "from": "ui/tests/sidecarStorage.test.ts",
+      "route": "sidecars/migrate (dry run)",
+      "body": {
+        "success": true,
+        "dry_run": true,
+        "direction": "to_centralized",
+        "models_total": 4,
+        "models_moved": 4,
+        "moved": 5,
+        "skipped": 1,
+        "conflicts": 2,
+        "errors": [],
+        "error_count": 0,
+        "sidecar_root": "D:/central"
+      },
+      "note": "the page asks with files = moved + conflicts = 7 (line 124)"
+    },
+    {
+      "from": "ui/tests/sidecarStorage.test.ts",
+      "route": "sidecars/migrate/status",
+      "body": {
+        "success": true,
+        "running": true,
+        "progress": {
+          "status": "processing",
+          "total": 4,
+          "processed": 2
+        }
+      }
+    },
+    {
+      "from": "ui/tests/sidecarStorage.test.ts",
+      "route": "sidecars/open-location",
+      "body": {
+        "success": true,
+        "mode": "clipboard",
+        "path": "D:/central"
+      }
+    },
+    {
+      "from": "ui/tests/sidecarStorage.test.ts",
+      "route": "sidecars/migrate",
+      "status": 400,
+      "body": {
+        "success": false,
+        "direction": "to_centralized",
+        "models_total": 4,
+        "models_moved": 4,
+        "moved": 7,
+        "skipped": 1,
+        "conflicts": 2,
+        "errors": [
+          {
+            "model": "a.safetensors",
+            "error": "Permission denied"
+          }
+        ],
+        "error_count": 1,
+        "sidecar_root": "D:/central"
+      },
+      "note": "a finished run with problems: full result, no `error` key; the page shows it as a result"
+    },
+    {
+      "from": "ui/tests/sidecarStorage.test.ts",
+      "route": "sidecars/migrate",
+      "status": 400,
+      "body": {
+        "success": false,
+        "error": "cannot resolve the centralized sidecar root",
+        "direction": "to_centralized",
+        "models_total": 0,
+        "errors": []
+      },
+      "note": "a refusal: has `error`; the page shows a toast"
+    },
+    {
+      "from": "ui/tests/sidecarStorage.test.ts",
+      "route": "sidecars/migrate (dry run)",
+      "status": 400,
+      "body": {
+        "success": false,
+        "error": "old_root is required"
+      }
+    }
+  ],
+  "settings_keys_the_page_reads": [
+    "sidecar_storage_mode",
+    "sidecar_storage_path",
+    "sidecar_storage_root",
+    "sidecar_storage_root_is_default",
+    "sidecar_storage_root_in_repo"
+  ]
+}

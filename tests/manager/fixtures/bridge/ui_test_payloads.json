@@ -1,0 +1,67 @@
+{
+  "_source": "Every entry is taken from the code and tests (file per entry, paths below ui/): the requests they send and the answers their mocked backends give.",
+  "requests_asserted": [
+    { "from": "tests/features.test.ts", "method": "POST", "url": "/api/lm/update-lora-code", "body_contains": { "mode": "append", "node_ids": [{ "node_id": 7, "graph_id": null }] } },
+    { "from": "tests/features.test.ts", "method": "POST", "url": "/api/lm/update-lora-code", "body": { "lora_code": "<lora:Anima-2.5D Style-V1:0.5>", "mode": "replace", "node_ids": [{ "node_id": 5, "graph_id": "g1" }] } },
+    { "from": "tests/gridKeyboard.test.ts", "method": "POST", "url": "/api/lm/update-lora-code", "body": { "lora_code": "<lora:model-a:0.7>", "mode": "append", "node_ids": [{ "node_id": 7, "graph_id": null }] } },
+    { "from": "tests/libraryExtras.test.ts", "method": "POST", "url": "/api/lm/update-node-widget", "body": { "widget_name": "ckpt_name", "value": "sub\\sdxl.safetensors", "node_ids": [{ "node_id": 7, "graph_id": null }] } },
+    { "from": "tests/libraryExtras.test.ts", "method": "POST", "url": "/api/lm/update-node-widget", "body": { "action": "inject_text", "value": "embedding:people/easy", "mode": "append", "node_ids": [{ "node_id": 3, "graph_id": "g1" }] } },
+    { "from": "tests/libraryExtras.test.ts", "method": "POST", "url": "/api/lm/update-node-widget", "body": { "widget_name": "ckpt_name", "value": "sdxl.safetensors", "node_ids": [{ "node_id": 5, "graph_id": null }] } },
+    { "from": "tests/recipes.test.ts", "method": "POST", "url": "/api/lm/recipe/a/send-workflow", "body": null },
+    { "from": "tests/workflows.test.ts", "method": "POST", "url": "/api/lm/workflows/update-from-comfy", "body": { "file_path": "D:/wf/portrait.json" } },
+    { "from": "tests/workflows.test.ts", "method": "POST", "url": "/api/lm/workflows/restore", "body": { "file_path": "D:/wf/portrait.json" } },
+    { "from": "tests/workflows.test.ts", "method": "POST", "url": "/api/lm/workflows/send-to-comfy", "body": { "file_path": "D:/wf/portrait.json" } },
+    { "from": "src/api/endpoints.ts", "method": "GET", "url": "/api/lm/workflows/content", "query": { "file_path": "D:/wf/portrait.json" } },
+    { "from": "tests/wildcards.test.ts", "method": "POST", "url": "/api/lm/wildcards/activate", "body": { "file_path": "D:/wc/colors.zip", "namespace": "", "aliases": {} } },
+    { "from": "tests/wildcards.test.ts", "method": "POST", "url": "/api/lm/wildcards/activate", "body": { "file_path": "D:/wc/colors.zip", "namespace": "style", "aliases": { "colors": "tones" } } },
+    { "from": "tests/wildcards.test.ts; src/api/endpoints.ts", "method": "POST", "url": "/api/lm/wildcards/deactivate", "body": { "file_path": "D:/wc/colors.zip" } },
+    { "from": "tests/wildcards.test.ts", "method": "POST", "url": "/api/lm/wildcards/bulk-activate", "body": { "file_paths": ["D:/wc/colors.zip", "D:/wc/b.zip"] } },
+    { "from": "src/api/endpoints.ts; src/components/WildcardKeysPanel.vue", "method": "GET", "url": "/api/lm/wildcards/entries", "query": { "file_path": "D:/wc/colors.zip", "key": "moods", "offset": 0, "limit": 200 } },
+    { "from": "tests/libraryExtras.test.ts", "method": "POST", "url": "/api/lm/wildcards/import", "multipart": [{ "name": "file", "filename": "a.txt" }, { "name": "file", "filename": "b.zip" }] }
+  ],
+  "answers_mocked": [
+    { "from": "tests/drawer.test.ts; tests/gridKeyboard.test.ts; tests/sendTray.test.ts", "url": "get-registry", "status": 200, "body": { "success": true, "data": { "nodes": { "7": { "id": 7, "title": "Lora Loader", "type": 1 } } } }, "note": "`type` > 0 is an older way to say LoRA-capable (src/utils/workflow.ts); the new backend sends capabilities.supports_lora instead, which the same line accepts." },
+    { "from": "tests/features.test.ts", "url": "get-registry", "status": 200, "nodes": {
+        "g1:5": { "id": 5, "graph_id": "g1", "graph_name": "Sub", "title": "Lora Loader", "type": 1, "mode": 0, "capabilities": { "supports_lora": true } },
+        "9": { "id": 9, "title": "Checkpoint", "type": 0, "capabilities": { "supports_lora": false } },
+        "10": { "id": 10, "title": "Excluded", "type": 1, "exclude_send": true }
+      } },
+    { "from": "tests/libraryExtras.test.ts", "url": "get-registry", "status": 200, "nodes": {
+        "a": { "id": 1, "capabilities": { "widget_names": ["ckpt_name"] } },
+        "b": { "id": 2, "mode": 2, "capabilities": { "widget_names": ["ckpt_name"] } },
+        "c": { "id": 3, "title": "Preview Loader", "capabilities": { "widget_names": ["ckpt_name"] } },
+        "d": { "id": 4, "capabilities": { "widget_names": ["vae_name"] } },
+        "e": { "id": 5, "capabilities": { "has_text_widget": true } },
+        "f": { "id": 6, "capabilities": { "has_text_widget": true, "text_widget_connected": true } },
+        "g": { "id": 7, "marker_role": "send_prompt_target", "capabilities": { "text_widget_connected": false } }
+      } },
+    { "from": "tests/features.test.ts", "url": "get-registry", "status": 200, "body": { "success": false, "error": "Empty Registry" } },
+    { "from": "tests/features.test.ts; tests/libraryExtras.test.ts", "url": "get-registry", "status": 503, "body": { "success": false, "error": "Standalone Mode Active" } },
+    { "from": "tests/features.test.ts", "url": "update-lora-code", "status": 200, "body": { "success": true, "results": [] } },
+    { "from": "tests/workflows.test.ts", "url": "workflows/comfyui-state", "status": 200, "body": { "success": true, "states": [{ "client_id": "c", "file_path": "D:/wf/portrait.json", "dirty": true }, { "client_id": "d", "file_path": "D:/wf/other.json", "dirty": false }] } },
+    { "from": "tests/workflows.test.ts", "url": "workflows/update-from-comfy", "status": 400, "bodies": [{ "success": false, "error": "not_open" }, { "success": false, "error": "timeout" }, { "success": false, "error": "no_changes" }, { "success": false, "error": "cancelled" }] },
+    { "from": "tests/workflows.test.ts", "url": "workflows/update-from-comfy", "status": 200, "body": { "success": true, "sha256": "abc" } },
+    { "from": "tests/workflows.test.ts", "url": "workflows/send-to-comfy", "status": 400, "body": { "success": false, "error": "Standalone Mode Active" } },
+    { "from": "tests/workflows.test.ts", "url": "workflows/send-to-comfy", "status": 404, "body": { "success": false, "error": "not_a_workflow", "message": "x" } },
+    { "from": "tests/workflows.test.ts", "url": "workflows/send-to-comfy", "status": 200, "body": { "success": true, "sent": true } },
+    { "from": "tests/workflows.test.ts", "url": "workflows/content", "status": 200, "body": { "success": true, "workflow": { "nodes": [1] } } },
+    { "from": "tests/workflows.test.ts", "url": "workflows/restore", "status": 400, "bodies": [{ "success": false, "error": "no_source" }, { "success": false, "error": "download_failed" }], "note": "The UI reads only `error`; the manager answers download_failed with HTTP 502." },
+    { "from": "tests/workflows.test.ts", "url": "workflows/list", "item": { "model_name": "Portrait flow", "file_name": "portrait", "file_path": "D:/wf/portrait.json", "folder": "", "preview_url": "", "base_model": "", "sub_type": "workflow", "workflow_format": "ui", "node_count": 42, "node_classes": ["KSampler"], "model_refs": ["a.safetensors"], "tags": [] } },
+    { "from": "tests/workflows.test.ts; tests/wildcards.test.ts", "note": "What the generic page asks with these prefixes: settings, <prefix>/roots, <prefix>/list, init-status, unified-folder-tree, base-models, top-tags, model-types; for workflows also `environment`." },
+    { "from": "tests/wildcards.test.ts", "url": "wildcards/list", "item": { "model_name": "Colors", "file_name": "colors", "file_path": "D:/wc/colors.zip", "folder": "", "preview_url": "", "base_model": "", "sub_type": "wildcard", "wildcard_format": "txt", "entry_count": 3, "value_count": 40, "active": false, "tags": [] } },
+    { "from": "tests/wildcards.test.ts", "url": "wildcards/activate", "status": 409, "body": { "success": false, "error": "clash", "conflicts": [{ "key": "a", "owners": [] }, { "key": "b", "owners": [] }] } },
+    { "from": "tests/wildcards.test.ts", "url": "wildcards/activate", "status": 409, "conflicts_seen": [{ "key": "a", "owners": [{ "resource_id": "manual", "source": "a" }] }, { "key": "a", "owners": [{ "resource_id": "D:/wc/other.zip", "source": "a" }] }] },
+    { "from": "tests/wildcards.test.ts", "url": "wildcards/activate", "status": 200, "body_contains": { "success": true, "resource": { "active": true, "activation_namespace": "style" } } },
+    { "from": "tests/wildcards.test.ts", "url": "wildcards/active", "status": 200, "body": { "success": true, "resources": [], "manual": { "entries": [] }, "runtime_conflicts": [{ "key": "a", "owners": ["manual", "managed"], "kept": "manual" }] } },
+    { "from": "tests/wildcards.test.ts", "url": "wildcards/bulk-activate", "status": 200, "body": { "success": true, "total": 2, "success_count": 1, "failure_count": 1, "results": [{ "file_path": "D:/wc/colors.zip", "success": true, "active": true }, { "file_path": "D:/wc/b.zip", "success": false, "error": "clash", "conflicts": [{}] }] } },
+    { "from": "tests/wildcards.test.ts", "url": "wildcards/bulk-deactivate", "status": 200, "body": { "success": true, "total": 1, "success_count": 1, "failure_count": 0, "results": [{ "file_path": "D:/wc/colors.zip", "success": true, "active": false }] } },
+    { "from": "tests/wildcardKeys.test.ts", "url": "wildcards/entries", "status": 200, "body": { "success": true, "key": "style/moods", "source_key": "moods", "source_path": "m.txt", "values": ["a", "b"], "total": 3, "offset": 0 }, "entries_of_the_item": [{ "key": "colors", "effective_key": "style/colors", "values_count": 3 }, { "key": "moods", "effective_key": "style/moods", "values_count": 250, "reference_problem": "contains __" }] },
+    { "from": "tests/wildcardKeys.test.ts", "url": "wildcards/entries", "status": 404, "body": { "success": false, "error": "gone" } },
+    { "from": "tests/libraryExtras.test.ts", "url": "wildcards/import", "status": 200, "body": { "success": true, "resources": [{ "file_name": "a" }, { "file_name": "b" }] } },
+    { "from": "tests/libraryExtras.test.ts", "url": "wildcards/import", "status": 400, "body": { "success": false, "error": "Supported formats are ZIP, TXT, YAML and JSON" } }
+  ],
+  "helpers_pinned": [
+    { "from": "tests/wildcardKeys.test.ts", "function": "effectiveWildcardKey(key, namespace, alias)", "cases": [["Colors", "", "", "colors"], ["colors", " Style\\Sub/", "", "style/sub/colors"], ["colors", "style", " Tones ", "style/tones"]], "note": "The backend's effective key must give the same results." },
+    { "from": "tests/features.test.ts", "function": "resolveNodeReference(key, nodes)", "cases": [["g1:5", { "node_id": 5, "graph_id": "g1" }], ["g2:12", { "node_id": 12, "graph_id": "g2" }], ["abc", { "node_id": "abc", "graph_id": null }]], "note": "Registry keys the backend builds must read back to the node they name: \"<id>\" and \"<graph_id>:<id>\"." }
+  ]
+}

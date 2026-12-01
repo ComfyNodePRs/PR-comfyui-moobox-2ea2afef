@@ -1,0 +1,187 @@
+{
+  "_source": "Taken from the UI tests: the request bodies the client really sends, and as `ui_examples` the mocked answers (or the objects the tests hand to the UI helpers) its code is tested against. Files: ui/tests/modelActions.test.ts; ui/tests/operations.test.ts; ui/tests/modelTools.test.ts; ui/tests/trash.test.ts; ui/tests/trashView.test.ts; ui/tests/libraryExtras.test.ts; ui/tests/planFetch.ts.",
+  "_how": "`requests`: the backend must accept each method, path and body shape (the paths in them are placeholders of the tests, not files of the fixture tree; send them to check that the route exists and answers JSON with `success`, not to check the outcome). `answers`: for each route, the fields the UI reads and their JSON types; a real answer must carry every field marked required with that type. `error_shapes`: status and fields of refusals the UI handles by code or by text.",
+  "requests": [
+    { "method": "POST", "path": "/api/lm/loras/delete", "body": { "file_path": "D:/loras/a.safetensors" } },
+    { "method": "POST", "path": "/api/lm/loras/bulk-delete", "body": { "file_paths": ["a", "b"] } },
+    { "method": "POST", "path": "/api/lm/loras/bulk-delete", "body": { "file_paths": ["a"], "dry_run": true } },
+    { "method": "POST", "path": "/api/lm/checkpoints/rename", "body": { "file_path": "D:/c/x.safetensors", "new_file_name": "y" } },
+    { "method": "POST", "path": "/api/lm/loras/rename", "body": { "file_path": "a", "new_file_name": "b", "dry_run": true } },
+    { "method": "POST", "path": "/api/lm/checkpoints/move_model", "body": { "file_path": "D:/c/x.safetensors", "target_path": "D:/c/sub" } },
+    { "method": "POST", "path": "/api/lm/checkpoints/move_models_bulk", "body": { "file_paths": ["a", "b"], "target_path": "D:/c/sub" } },
+    { "method": "POST", "path": "/api/lm/loras/move_models_bulk", "body": { "file_paths": ["a", "b"], "target_path": "D:/loras/x", "dry_run": true } },
+    { "method": "POST", "path": "/api/lm/loras/move_models_bulk", "body": { "file_paths": ["a"], "target_path": "D:/loras", "dry_run": true, "use_default_paths": true } },
+    { "method": "POST", "path": "/api/lm/loras/exclude", "body": { "file_path": "D:/loras/a.safetensors" } },
+    { "method": "POST", "path": "/api/lm/loras/unexclude", "body": { "file_path": "D:/loras/a.safetensors" } },
+    { "method": "POST", "path": "/api/lm/loras/create-folder", "body": { "folder_path": "D:/loras/new" } },
+    { "method": "POST", "path": "/api/lm/loras/rename-folder", "body": { "folder_path": "D:/loras/new", "new_name": "newer" } },
+    { "method": "POST", "path": "/api/lm/loras/rename-folder", "body": { "folder_path": "D:/loras/old", "new_name": "new", "dry_run": true } },
+    { "method": "POST", "path": "/api/lm/loras/delete-folder", "body": { "folder_path": "D:/loras/newer", "dry_run": true } },
+    { "method": "POST", "path": "/api/lm/loras/delete-folder", "body": { "folder_path": "D:/loras/x" } },
+    { "method": "POST", "path": "/api/lm/checkpoints/forget-folder", "body": { "folder": "old/set" } },
+    { "method": "POST", "path": "/api/lm/undo-delete", "body": { "batch_id": "0123456789abcdef0123456789abcdef" } },
+    { "method": "GET", "path": "/api/lm/trash" },
+    { "method": "GET", "path": "/api/lm/trash?kind=model&model_type=checkpoints" },
+    { "method": "POST", "path": "/api/lm/trash/restore", "body": { "items": [{ "batch_id": "0123456789abcdef0123456789abcdef" }, { "batch_id": "ffffffffffffffffffffffffffffffff", "paths": ["D:/loras/b.safetensors"] }] } },
+    { "method": "POST", "path": "/api/lm/trash/purge", "body": { "batch_ids": ["0123456789abcdef0123456789abcdef"] } },
+    { "method": "POST", "path": "/api/lm/trash/purge", "body": { "all": true } },
+    { "method": "POST", "path": "/api/lm/trash/purge", "body": { "folder": "D:/loras/chars" } },
+    { "method": "GET", "path": "/api/lm/operations" },
+    { "method": "GET", "path": "/api/lm/operations?limit=25&before=abc&op=delete" },
+    { "method": "POST", "path": "/api/lm/operations/clear", "body": {} },
+    { "method": "GET", "path": "/api/lm/loras/find-duplicates" },
+    { "method": "POST", "path": "/api/lm/loras/verify-duplicates", "body": { "file_paths": ["a", "b"] } },
+    { "method": "GET", "path": "/api/lm/loras/find-filename-conflicts" },
+    { "method": "GET", "path": "/api/lm/embeddings/auto-organize?dry_run=true" },
+    { "method": "POST", "path": "/api/lm/embeddings/auto-organize", "body": {} },
+    { "method": "GET", "path": "/api/lm/loras/auto-organize-progress" },
+    { "method": "POST", "path": "/api/lm/loras/apply-filename-template", "body": { "dry_run": true, "file_paths": ["a"] } },
+    { "method": "POST", "path": "/api/lm/loras/apply-filename-template", "body": { "dry_run": false, "file_paths": ["a"] } },
+    { "method": "POST", "path": "/api/lm/loras/apply-filename-template", "body": { "dry_run": true, "folder_paths": ["D:/loras/x"] } }
+  ],
+  "answers": {
+    "delete": { "required": { "success": "boolean", "batch_id": "string or null" }, "optional": { "deleted_files": "string[]", "batch_ids": "string[] or null" }, "ui_examples": [{ "success": true, "batch_id": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb", "deleted_files": [] }, { "success": true, "batch_id": null, "deleted_files": ["x"] }] },
+    "bulk-delete": {
+      "required": { "success": "boolean", "results": "[{file_path: string, success: boolean, error?: string, already_missing?: boolean}]" },
+      "optional": { "batch_id": "string or null", "total_deleted": "int", "total_attempted": "int" },
+      "ui_examples": [
+        {
+          "success": true,
+          "batch_id": "dddddddddddddddddddddddddddddddd",
+          "results": [
+            { "file_path": "D:/loras/a.safetensors", "success": true },
+            { "file_path": "D:/loras/b.safetensors", "success": true },
+            { "file_path": "D:/loras/c.safetensors", "success": false, "error": "No files deleted" }
+          ]
+        }
+      ],
+      "_note": "The UI drops the cards whose results[].file_path it sent and shows results[].error of the first failure (ui/src/utils/modelActions.ts)."
+    },
+    "rename": { "required": { "success": "boolean", "new_file_path": "string" }, "optional": { "new_preview_path": "string or null" }, "ui_examples": [{ "success": true, "new_file_path": "D:/loras/b.safetensors" }] },
+    "move_model": { "required": { "success": "boolean" }, "optional": { "original_file_path": "string", "new_file_path": "string or null", "message": "string" }, "ui_examples": [{ "success": true, "original_file_path": "D:/loras/a.safetensors", "new_file_path": "D:/loras/x/a.safetensors" }] },
+    "move_models_bulk": {
+      "required": { "success": "boolean", "results": "[{original_file_path: string, new_file_path: string or null, success: boolean, message?: string}]" },
+      "optional": { "success_count": "int", "failure_count": "int", "message": "string" },
+      "ui_examples": [
+        {
+          "success": true,
+          "success_count": 1,
+          "failure_count": 1,
+          "results": [
+            { "original_file_path": "D:/loras/a.safetensors", "new_file_path": "D:/loras/x/a.safetensors", "success": true, "message": "ok" },
+            { "original_file_path": "D:/loras/b.safetensors", "new_file_path": null, "success": false, "message": "Failed to move model" }
+          ]
+        }
+      ]
+    },
+    "dry_run": {
+      "required": { "success": "boolean", "dry_run": "true", "summary": "{total, ok, skipped, conflicts, errors}", "plan": "[{op: string, source: string or null, target: string or null, status: ok|skip|conflict|error, reason: string or null, message?: string, model?: string, disposal?: trash|permanent}]" },
+      "optional": { "models": "int", "disposal": "trash|permanent", "retention_days": "int" },
+      "ui_examples": [
+        { "success": true, "dry_run": true, "summary": { "total": 1, "ok": 0, "skipped": 0, "conflicts": 0, "errors": 0 }, "plan": [{ "op": "rename", "source": "a", "target": "b", "status": "ok", "reason": null }] },
+        { "success": true, "dry_run": true, "summary": {}, "plan": [{ "op": "rename", "source": "a", "target": "taken", "status": "conflict", "reason": "target_exists" }] },
+        { "success": true, "dry_run": true, "summary": {}, "plan": [{ "op": "rename_folder", "source": "D:/loras/x", "target": null, "status": "conflict", "reason": "target_exists", "message": "taken" }] },
+        { "success": true, "dry_run": true, "summary": {}, "plan": [{ "op": "move", "source": "D:/loras/b.safetensors", "target": "D:/loras/x/b-1234.safetensors", "status": "conflict", "reason": "renamed_on_conflict" }] }
+      ],
+      "reasons_with_a_ui_sentence": ["renamed_on_conflict", "same_directory", "source_missing", "outside_roots", "invalid_extension", "target_exists", "planned_collision", "already_missing", "invalid", "same_name", "busy", "trash_not_empty", "not_empty", "already_organized", "missing_metadata", "path_too_long", "path_template", "flat_structure"]
+    },
+    "exclude": { "required": { "success": "boolean" }, "optional": { "message": "string" }, "ui_examples": [{ "success": true, "message": "restored" }] },
+    "create-folder": { "required": { "success": "boolean" }, "optional": { "folder": "string", "created": "boolean" }, "ui_examples": [{ "success": true, "folder": "new", "created": true }] },
+    "rename-folder": { "required": { "success": "boolean" }, "optional": { "renamed": "boolean", "folder": "string" }, "ui_examples": [{ "success": true, "renamed": true, "folder": "people" }] },
+    "delete-folder": {
+      "required": { "success": "boolean" },
+      "optional": { "dry_run": "boolean", "folder": "string", "folder_path": "string", "already_missing": "boolean", "model_count": "int", "excluded_model_count": "int", "file_count": "int", "dir_count": "int", "total_bytes": "int", "restorable": "boolean", "plan": "PlanItem[]", "trash_count": "int", "manifest": "{model_count?, excluded_model_count?, file_count?, trash_count?, trash_bytes?} or null" },
+      "ui_examples": [
+        { "success": true, "dry_run": true, "model_count": 0, "file_count": 0, "dir_count": 0, "restorable": true, "plan": [{ "op": "delete_folder", "source": "D:/loras/x", "target": null, "status": "ok", "reason": null }] },
+        { "success": true, "dry_run": true, "model_count": 0, "file_count": 2, "dir_count": 1, "total_bytes": 10, "restorable": false },
+        { "success": true, "folder": "x" }
+      ],
+      "_note": "A dry run with success true and (file_count > 0 or restorable false) is shown as 'holds files that are not models'; otherwise as empty (ui/src/utils/modelTools.ts)."
+    },
+    "forget-folder": { "required": { "success": "boolean" }, "optional": { "folder": "string" }, "ui_examples": [{ "success": true, "folder": "old/set" }] },
+    "undo-delete": { "required": { "success": "boolean" }, "optional": { "restored": "string[]", "kind": "string" } },
+    "trash": {
+      "required": { "success": "boolean", "retention_days": "int", "total_bytes": "int", "items": "TrashItem[]" },
+      "ui_examples": [
+        {
+          "success": true,
+          "retention_days": 30,
+          "total_bytes": 10,
+          "items": [{ "batch_id": "0123456789abcdef0123456789abcdef", "kind": "model", "model_type": "loras", "original_path": "D:/loras/a.safetensors", "name": "A", "file_name": "a", "base_model": "SDXL 1.0", "folder": "", "size": 10, "deleted_at": 1, "expires_at": 2, "restorable": true }]
+        }
+      ]
+    },
+    "trash/restore": {
+      "required": { "success": "boolean", "results": "[{batch_id: string, path: string or null, restored: boolean, error: string or null, message?: string}]" },
+      "ui_examples": [
+        { "success": true, "results": [{ "batch_id": "0123456789abcdef0123456789abcdef", "path": "D:/x.safetensors", "restored": false, "error": "target_occupied" }] },
+        { "success": true, "results": [{ "batch_id": "ffffffffffffffffffffffffffffffff", "path": null, "restored": false, "error": "not_restorable" }] }
+      ],
+      "error_codes_with_a_ui_sentence": ["not_found", "not_restorable", "not_in_batch", "target_occupied", "staged_missing", "unsafe_target", "restore_failed"],
+      "_note": "The UI matches a result to its rows by batch_id and by path, ignoring case and slash direction; path null fails every requested row of that batch (ui/src/utils/trash.ts)."
+    },
+    "trash/purge": { "required": { "success": "boolean", "purged": "int", "results": "[{batch_id: string, purged: int, error: string or null}]" }, "ui_examples": [{ "success": true, "purged": 2, "results": [{ "batch_id": "0123456789abcdef0123456789abcdef", "purged": 2, "error": null }] }, { "success": true, "purged": 3, "results": [] }] },
+    "operations": {
+      "required": { "success": "boolean", "enabled": "boolean", "entries": "OperationRecord[]", "has_more": "boolean" },
+      "ui_examples": [
+        {
+          "success": true,
+          "enabled": true,
+          "has_more": false,
+          "entries": [
+            {
+              "id": "r1",
+              "ts": 1790000000,
+              "op": "move",
+              "model_type": "loras",
+              "summary": { "total": 1, "ok": 1, "failed": 0, "skipped": 0 },
+              "items": [{ "source": "D:/loras/a.safetensors", "target": "D:/loras/x/a.safetensors", "status": "ok", "error": null }],
+              "items_truncated": false
+            }
+          ]
+        }
+      ],
+      "op_names": ["move", "rename", "rename_folder", "delete", "delete_folder", "organize", "template", "bulk_metadata", "sidecar_migration", "restore", "purge"],
+      "_note": "bulk_metadata and sidecar_migration are written by other phases; `op=` must accept them."
+    },
+    "operations/clear": { "required": { "success": "boolean", "removed": "int" }, "ui_examples": [{ "success": true, "removed": 2 }] },
+    "find-duplicates": { "required": { "success": "boolean", "duplicates": "[{hash: string, models: ListItem[]}]" }, "optional": { "count": "int" }, "ui_examples": [{ "success": true, "duplicates": [{ "hash": "h", "models": [] }], "count": 1 }] },
+    "verify-duplicates": { "required": { "success": "boolean", "verified_as_duplicates": "boolean", "mismatched_files": "string[]", "new_hash_map": "{<path>: <sha256>}" }, "ui_examples": [{ "success": true, "verified_as_duplicates": false, "mismatched_files": ["b"], "new_hash_map": { "b": "x" } }] },
+    "find-filename-conflicts": { "required": { "success": "boolean", "conflicts": "[{filename: string, models: ListItem[]}]" }, "optional": { "count": "int" }, "ui_examples": [{ "success": true, "conflicts": [{ "filename": "a", "models": [] }], "count": 1 }] },
+    "auto-organize": {
+      "required": { "success": "boolean" },
+      "optional": { "dry_run": "boolean", "message": "string", "summary": "{total?, success?, skipped?, failures?, organization_type?, path_template?, cleaned_dirs?, operation_type?}", "planned_moves": "[{model, from, to, status?, reason?}]", "plan": "PlanItem[]", "results": "[{model, success, status?, reason?, message?, from?, to?}]", "results_truncated": "boolean", "sample_results": "same as results" },
+      "ui_examples": [
+        {
+          "success": true,
+          "dry_run": true,
+          "summary": { "total": 4, "success": 1, "skipped": 2, "failures": 1, "path_template": "{base_model}", "organization_type": "structured" },
+          "planned_moves": [{ "model": "A", "from": "D:/l/a.safetensors", "to": "D:/l/SDXL/a.safetensors", "status": "planned_move", "reason": "path_template" }],
+          "results": [
+            { "model": "B", "success": false, "status": "skipped", "reason": "already_organized", "message": "Already in the correct location" },
+            { "model": "C", "success": false, "status": "skipped", "reason": "missing_metadata", "message": "Skipped - insufficient metadata" },
+            { "model": "D", "success": false, "status": "issue", "reason": "target_exists", "message": "Target file already exists" }
+          ]
+        }
+      ],
+      "_note": "The UI counts `already_organized` entries, lists the other `skipped` entries, and lists every entry whose status is not `skipped` and whose success is false as 'would fail' (ui/src/utils/modelActions.ts)."
+    },
+    "auto-organize-progress": { "required": { "success": "boolean", "progress": "{status?, total?, processed?, success?, failures?, skipped?, message?, error?, operation_type?}" }, "finished_statuses": ["completed", "error", "cancelled"] },
+    "apply-filename-template": {
+      "required": { "success": "boolean" },
+      "ui_examples": [
+        { "success": true, "dry_run": true, "summary": { "total": 1, "success": 1, "skipped": 0, "failures": 0, "path_template": "{model_name}" }, "planned_moves": [{ "model": "A", "from": "D:/loras/a.safetensors", "to": "D:/loras/Alpha.safetensors" }], "results": [] },
+        { "success": true, "summary": { "total": 1, "success": 1, "skipped": 0, "failures": 0 } }
+      ]
+    }
+  },
+  "error_shapes": [
+    { "route": "undo-delete", "status": 404, "body": { "success": false, "error": "Undo window expired" }, "ui": "status 404 and the word `expired` in the text select the 'window has expired' toast (ui/src/composables/useModelActions.ts)" },
+    { "route": "{prefix}/rename", "status": "any 4xx", "body": { "success": false, "error": "A file with this name already exists" }, "ui": "the error text is shown in the rename dialog" },
+    { "route": "{prefix}/delete-folder", "status": 409, "body": { "success": false, "code": "not_empty", "error": "has models", "manifest": { "model_count": 1 } }, "ui": "any 4xx with a JSON body is returned to the caller, which branches on `code`: not_empty, busy, trash_not_empty, protected, missing; another code shows `error`" },
+    { "route": "{prefix}/delete-folder and {prefix}/rename-folder", "status": 409, "body": { "success": false, "code": "trash_not_empty", "trash_count": 3, "error": "3 deleted item(s) inside this folder are kept in Recently deleted; empty them first" }, "ui": "asks to purge { folder } and repeats the request; delete-folder also reads manifest.trash_bytes" },
+    { "route": "{prefix}/forget-folder", "status": 409, "body": { "success": false, "code": "exists", "error": "The folder still exists on disk" }, "ui": "code `exists` selects the 'delete it instead' text" },
+    { "route": "trash/restore", "status": 404, "body": { "success": false, "results": [{ "batch_id": "0123456789abcdef0123456789abcdef", "path": null, "restored": false, "error": "not_found" }] }, "ui": "the results of the 404 payload are still read" },
+    { "route": "{prefix}/auto-organize-progress", "status": 404, "body": { "success": false, "error": "No auto-organize operation in progress" }, "ui": "404 means no run; any other failure is ignored" }
+  ]
+}

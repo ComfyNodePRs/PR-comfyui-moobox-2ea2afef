@@ -1,0 +1,62 @@
+/*
+ * Default light theme, also the fallback when no data-theme is set. Black /
+ * grey / white with one highlight (accent, near-black by default; the user's
+ * highlight colour overrides the four accent tokens inline, see
+ * themes/highlight.ts). Hue only where it means something: danger, success,
+ * warning, info.
+ */
+:root,
+[data-theme='default-light'] {
+  color-scheme: light;
+  --lm-color-bg: #f5f5f5;
+  --lm-color-rail: #ffffff;
+  --lm-color-surface: #ffffff;
+  --lm-color-elevated: #ffffff;
+  --lm-color-sunken: #ececec;
+  --lm-color-border: #e3e3e3;
+  --lm-color-border-strong: #cdcdcd;
+  --lm-color-text: #111111;
+  --lm-color-muted: #555555;
+  --lm-color-accent: #111111;
+  --lm-color-accent-hover: #353535;
+  --lm-color-accent-soft: rgba(17, 17, 17, 0.14);
+  --lm-color-on-accent: #ffffff;
+  --lm-color-danger: #c62828;
+  --lm-color-danger-soft: rgba(198, 40, 40, 0.1);
+  --lm-color-on-danger: #ffffff;
+  --lm-color-success: #116b33;
+  --lm-color-success-soft: rgba(21, 128, 61, 0.12);
+  --lm-color-warning: #9a4507;
+  --lm-color-warning-soft: rgba(180, 83, 9, 0.12);
+  --lm-color-info: #1d5fa8;
+  --lm-color-info-soft: rgba(29, 95, 168, 0.12);
+  --lm-color-focus: #111111;
+  --lm-color-overlay: rgba(0, 0, 0, 0.45);
+  --lm-color-scrim: rgba(0, 0, 0, 0.72);
+  --lm-color-on-scrim: #ffffff;
+  --lm-color-skeleton: #e8e8e8;
+  /* Chart series: the highlight, then a grey ramp (each >= 3:1 on the panel). */
+  --lm-color-series-1: var(--lm-color-accent);
+  --lm-color-series-2: #3d3d3d;
+  --lm-color-series-3: #555555;
+  --lm-color-series-4: #6b6b6b;
+  --lm-color-series-5: #7f7f7f;
+  --lm-color-series-6: #8e8e8e;
+  --lm-color-shadow: rgba(0, 0, 0, 0.1);
+}
+
+/*
+ * Form fields: background, outline (>= 3:1 on every surface), hover,
+ * disabled, placeholder. Not on plain :root, so a user theme that predates
+ * these tokens never inherits light field colors: it gets the fallbacks in
+ * styles/tokens.css (derived from its own surface/border/muted tokens).
+ */
+:root:not([data-theme]),
+[data-theme='default-light'] {
+  --lm-color-field: #ffffff;
+  --lm-color-field-hover: #f8f8f8;
+  --lm-color-field-border: #7d7d7d;
+  --lm-color-field-border-hover: #5f5f5f;
+  --lm-color-field-disabled: #efefef;
+  --lm-color-placeholder: #646464;
+}

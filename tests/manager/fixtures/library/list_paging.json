@@ -1,0 +1,124 @@
+{
+  "_source": "Placeholders: see library_tree.json.",
+  "pages": [
+    {
+      "request": "GET /api/lm/loras/list?page=1&page_size=2",
+      "status": 200,
+      "response": {
+        "success": true,
+        "items": [
+          {
+            "file_path": "{L}/styles/9lives.pt",
+            "file_name": "9lives",
+            "folder": "styles",
+            "model_name": "9lives",
+            "base_model": "",
+            "preview_url": "",
+            "preview_nsfw_level": 0,
+            "sha256": "",
+            "file_size": 100,
+            "modified": 1700000600,
+            "tags": [],
+            "auto_tags": [],
+            "from_civitai": false,
+            "notes": "",
+            "usage_tips": "{}",
+            "favorite": false,
+            "exclude": false,
+            "skip_metadata_refresh": false,
+            "quantization": null,
+            "sub_type": "lora",
+            "civitai": null,
+            "usage_count": 0,
+            "last_used_at": null,
+            "last_sent_at": null,
+            "update_available": false,
+            "version_count": null
+          },
+          {
+            "file_path": "{L}/alpha.safetensors",
+            "file_name": "alpha",
+            "folder": "",
+            "model_name": "Alpha Style",
+            "base_model": "SDXL 1.0",
+            "preview_url": "/api/lm/previews?path={Q:{L}/alpha.webp}&v=1700000101",
+            "preview_nsfw_level": 1,
+            "sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+            "file_size": 1000,
+            "modified": 1700000100,
+            "tags": ["style", "anime"],
+            "auto_tags": [],
+            "from_civitai": true,
+            "notes": "n",
+            "usage_tips": "{\"strength\": 0.8}",
+            "favorite": true,
+            "exclude": false,
+            "skip_metadata_refresh": false,
+            "quantization": null,
+            "sub_type": "lora",
+            "civitai": {
+              "id": 50,
+              "modelId": 5,
+              "name": "v1.0",
+              "creator": { "username": "maker_one", "image": "https://img.test/one.png" },
+              "trainedWords": ["alpha style"]
+            },
+            "usage_count": 0,
+            "last_used_at": null,
+            "last_sent_at": null,
+            "update_available": false,
+            "version_count": 2
+          }
+        ],
+        "total": 6,
+        "page": 1,
+        "page_size": 2,
+        "total_pages": 3
+      }
+    },
+    {
+      "request": "GET /api/lm/loras/list?page=2&page_size=2",
+      "status": 200,
+      "response_summary": { "file_names": ["beta2", "Beta10"], "total": 6, "page": 2, "page_size": 2, "total_pages": 3 },
+      "checks": {
+        "beta2.preview_url": "/api/lm/previews?path={Q:{L}/beta2.preview.png}&v=1700000202",
+        "beta2.tags": [],
+        "beta2.civitai": null,
+        "beta2.preview_nsfw_level": 8,
+        "Beta10.sub_type": "locon",
+        "Beta10.civitai": { "id": 61, "modelId": 6, "name": "v2", "creator": { "username": "maker_two" }, "trainedWords": [] },
+        "Beta10.version_count": 1
+      }
+    },
+    {
+      "request": "GET /api/lm/loras/list?page=3&page_size=2",
+      "status": 200,
+      "response_summary": { "file_names": ["ink", "漢字"], "total": 6, "page": 3, "page_size": 2, "total_pages": 3 }
+    },
+    {
+      "request": "GET /api/lm/loras/list?page=4&page_size=2",
+      "status": 200,
+      "response_summary": { "file_names": [], "total": 6, "page": 4, "page_size": 2, "total_pages": 3 }
+    },
+    {
+      "request": "GET /api/lm/loras/list?page_size=4",
+      "status": 200,
+      "response_summary": { "file_names": ["9lives", "alpha", "beta2", "Beta10"], "total": 6, "page": 1, "page_size": 4, "total_pages": 2 }
+    },
+    {
+      "request": "GET /api/lm/loras/list",
+      "status": 200,
+      "response_summary": { "file_names": ["9lives", "alpha", "beta2", "Beta10", "ink", "漢字"], "total": 6, "page": 1, "page_size": 20, "total_pages": 1 }
+    },
+    {
+      "request": "GET /api/lm/loras/list?page_size=0",
+      "status": 200,
+      "response_summary": { "file_names": ["9lives"], "total": 6, "page": 1, "page_size": 1, "total_pages": 6 }
+    },
+    {
+      "request": "GET /api/lm/loras/list?page_size=9999",
+      "status": 200,
+      "response_summary": { "file_names": ["9lives", "alpha", "beta2", "Beta10", "ink", "漢字"], "total": 6, "page": 1, "page_size": 500, "total_pages": 1 }
+    }
+  ]
+}

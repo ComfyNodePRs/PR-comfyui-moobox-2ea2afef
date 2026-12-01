@@ -1,0 +1,43 @@
+{
+  "_how": "Library: tests/manager/fixtures/library/library_tree.json built in {L} and scanned once, plus `add_files` (same entry format as library_tree.json), then one quick scan. Placeholders: {L} = the root as an absolute path with forward slashes; {CIVITAI:<path>} = the value of the key `civitai` in that fixture sidecar, unchanged. Each case is a GET of /api/lm/<route> with `query`; `status` is 200 unless given.",
+  "add_files": [
+    { "path": "desc.safetensors", "size": 10 },
+    { "path": "desc.metadata.json", "json": { "modelDescription": "<p>Top</p>", "civitai": { "modelId": 7, "description": "<p>Version</p>", "model": { "description": "<p>Model</p>" } } } },
+    { "path": "desc2.safetensors", "size": 10 },
+    { "path": "desc2.metadata.json", "json": { "modelDescription": "", "civitai": { "description": "<p>Version</p>", "model": { "description": "<p>Model</p>" } } } },
+    { "path": "desc3.safetensors", "size": 10 },
+    { "path": "desc3.metadata.json", "json": { "civitai": { "description": "<p>Version</p>", "model": { "description": null } } } },
+    { "path": "empty_civitai.safetensors", "size": 10 },
+    { "path": "empty_civitai.metadata.json", "json": { "model_name": "E", "civitai": {} } }
+  ],
+  "metadata": [
+    { "route": "loras/metadata", "query": { "file_path": "{L}/alpha.safetensors" }, "answer": { "success": true, "metadata": "{CIVITAI:alpha.metadata.json}" } },
+    { "route": "loras/metadata", "query": { "file_path": "{L}\\alpha.safetensors" }, "_note": "backslashes are accepted", "answer": { "success": true, "metadata": "{CIVITAI:alpha.metadata.json}" } },
+    { "route": "loras/metadata", "query": { "file_path": "{L}/beta2.safetensors" }, "_note": "sidecar without `civitai`", "answer": { "success": true, "metadata": null } },
+    { "route": "loras/metadata", "query": { "file_path": "{L}/styles/9lives.pt" }, "_note": "no sidecar", "answer": { "success": true, "metadata": null } },
+    { "route": "loras/metadata", "query": { "file_path": "{L}/empty_civitai.safetensors" }, "answer": { "success": true, "metadata": null } },
+    { "route": "loras/metadata", "query": { "file_path": "{L}/hidden.safetensors" }, "_note": "an excluded model is still a cached model", "answer": { "success": true, "metadata": null } },
+    { "route": "loras/metadata", "query": { "file_path": "{L}/nope.safetensors" }, "status": 404, "code": "not_found" },
+    { "route": "loras/metadata", "query": { "file_path": "{L}/styles/../alpha.safetensors" }, "_note": "no dot-segment resolution: the string must equal a cached path", "status": 404, "code": "not_found" },
+    { "route": "loras/metadata", "query": { "file_path": "{L}/notes.txt" }, "_note": "exists on disk but is not a model", "status": 404, "code": "not_found" },
+    { "route": "checkpoints/metadata", "query": { "file_path": "{L}/alpha.safetensors" }, "_note": "a model of another library", "status": 404, "code": "not_found" },
+    { "route": "loras/metadata", "query": {}, "status": 400, "code": "invalid_parameter" }
+  ],
+  "description": [
+    { "route": "loras/model-description", "query": { "file_path": "{L}/desc.safetensors" }, "answer": { "success": true, "description": "<p>Top</p>" } },
+    { "route": "loras/model-description", "query": { "file_path": "{L}/desc2.safetensors" }, "answer": { "success": true, "description": "<p>Model</p>" } },
+    { "route": "loras/model-description", "query": { "file_path": "{L}/desc3.safetensors" }, "answer": { "success": true, "description": "<p>Version</p>" } },
+    { "route": "loras/model-description", "query": { "file_path": "{L}/alpha.safetensors" }, "answer": { "success": true, "description": "" } },
+    { "route": "loras/model-description", "query": { "file_path": "{L}/styles/9lives.pt" }, "answer": { "success": true, "description": "" } },
+    { "route": "loras/model-description", "query": { "file_path": "{L}/nope.safetensors" }, "status": 404, "code": "not_found" }
+  ],
+  "civitai_url": [
+    { "route": "loras/civitai-url", "query": { "name": "alpha" }, "answer": { "success": true, "civitai_url": "https://civitai.com/models/5?modelVersionId=50" } },
+    { "route": "loras/civitai-url", "query": { "name": "ALPHA" }, "answer": { "success": true, "civitai_url": "https://civitai.com/models/5?modelVersionId=50" } },
+    { "route": "loras/civitai-url", "query": { "name": "ink" }, "answer": { "success": true, "civitai_url": "https://civitai.com/models/5?modelVersionId=51" } },
+    { "route": "loras/civitai-url", "query": { "name": "desc" }, "_note": "a model id without a version id", "answer": { "success": true, "civitai_url": "https://civitai.com/models/7" } },
+    { "route": "loras/civitai-url", "query": { "name": "beta2" }, "answer": { "success": true, "civitai_url": "" } },
+    { "route": "loras/civitai-url", "query": { "name": "nope" }, "status": 404, "code": "not_found" },
+    { "route": "loras/civitai-url", "query": {}, "status": 400, "code": "invalid_parameter" }
+  ]
+}

@@ -1,0 +1,301 @@
+{
+  "_source": "Written by hand. Field names and nesting: https://developer.civitai.com/site/reference/model-versions.md , https://developer.civitai.com/site/reference/models.md , https://developer.civitai.com/site/guide/errors.md , https://developer.civitai.com/site/guide/authentication.md (read 2026-11-30). Fields the docs leave out (images[] entries, files[].scannedAt, pickleScanMessage, licensingFee, paidAccess) follow the key names and JSON types seen in the `civitai` object of the sidecars under G:/ComfyUI/models. All values are invented; no real model is described.",
+  "base_url": "https://civitai.com/api/v1",
+  "sha256_a": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+  "sha256_b": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+  "sha256_unknown": "cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc",
+  "exchanges": {
+    "version_by_hash_a": {
+      "request": { "method": "GET", "url": "https://civitai.com/api/v1/model-versions/by-hash/aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa" },
+      "status": 200,
+      "headers": { "Content-Type": "application/json" },
+      "body": {
+        "id": 2002,
+        "modelId": 1001,
+        "name": "v2.0",
+        "nsfwLevel": 3,
+        "createdAt": "2026-03-01T10:00:00.000Z",
+        "updatedAt": "2026-03-02T10:00:00.000Z",
+        "status": "Published",
+        "publishedAt": "2026-03-01T12:00:00.000Z",
+        "trainedWords": ["fennec girl", "big fluffy tail"],
+        "trainingStatus": null,
+        "trainingDetails": null,
+        "baseModel": "Illustrious",
+        "baseModelType": "Standard",
+        "description": "<p>Second release.</p>",
+        "uploadType": "Created",
+        "usageControl": "Download",
+        "availability": "Public",
+        "earlyAccessEndsAt": null,
+        "licensingFee": null,
+        "paidAccess": null,
+        "air": "urn:air:sdxl:lora:civitai:1001@2002",
+        "stats": { "downloadCount": 120, "thumbsUpCount": 15 },
+        "model": { "name": "Fennec Style", "type": "LORA", "nsfw": false, "poi": false },
+        "files": [
+          {
+            "id": 3003,
+            "sizeKB": 223136.5,
+            "name": "fennec_style_v2.safetensors",
+            "type": "Model",
+            "pickleScanResult": "Success",
+            "pickleScanMessage": "No Pickle imports",
+            "virusScanResult": "Success",
+            "virusScanMessage": null,
+            "scannedAt": "2026-03-01T10:05:00.000Z",
+            "metadata": { "format": "SafeTensor", "size": null, "fp": null },
+            "hashes": {
+              "AutoV1": "A1A1A1A1",
+              "AutoV2": "AAAAAAAAAA",
+              "SHA256": "AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA",
+              "CRC32": "C0FFEE00",
+              "BLAKE3": "B3B3B3B3B3B3B3B3B3B3B3B3B3B3B3B3B3B3B3B3B3B3B3B3B3B3B3B3B3B3B3B3",
+              "AutoV3": "A3A3A3A3A3A3"
+            },
+            "primary": true,
+            "downloadUrl": "https://civitai.com/api/download/models/2002"
+          },
+          {
+            "id": 3004,
+            "sizeKB": 12.25,
+            "name": "fennec_style_v2_training_data.zip",
+            "type": "Training Data",
+            "pickleScanResult": "Success",
+            "virusScanResult": "Success",
+            "scannedAt": "2026-03-01T10:05:00.000Z",
+            "metadata": { "format": "Other" },
+            "hashes": { "SHA256": "DDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDD" },
+            "primary": false,
+            "downloadUrl": "https://civitai.com/api/download/models/2002?type=Training%20Data"
+          }
+        ],
+        "images": [
+          {
+            "url": "https://image.civitai.com/example/11111111-1111-4111-8111-111111111111/original=true/first.jpeg",
+            "nsfwLevel": 1,
+            "width": 832,
+            "height": 1216,
+            "hash": "U00000fQfQfQfQfQfQfQfQfQfQfQ",
+            "type": "image",
+            "hasMeta": true,
+            "hasPositivePrompt": true,
+            "onSite": false,
+            "minor": false,
+            "poi": false,
+            "availability": "Public",
+            "remixOfId": null,
+            "metadata": { "hash": "U00000fQfQfQfQfQfQfQfQfQfQfQ", "size": 123456, "width": 832, "height": 1216 },
+            "meta": { "prompt": "fennec girl, big fluffy tail, long blonde wavy hair, blue eyes", "seed": 1, "steps": 20 }
+          },
+          {
+            "url": "https://image.civitai.com/example/22222222-2222-4222-8222-222222222222/original=true/second.mp4",
+            "nsfwLevel": 4,
+            "width": 720,
+            "height": 1280,
+            "hash": null,
+            "type": "video",
+            "hasMeta": false,
+            "hasPositivePrompt": false,
+            "onSite": false,
+            "minor": false,
+            "poi": false,
+            "availability": "Public",
+            "remixOfId": null,
+            "metadata": { "size": 999999, "width": 720, "height": 1280, "duration": 4.0, "audio": false },
+            "meta": null
+          }
+        ],
+        "downloadUrl": "https://civitai.com/api/download/models/2002"
+      }
+    },
+    "version_by_id_2002": {
+      "request": { "method": "GET", "url": "https://civitai.com/api/v1/model-versions/2002" },
+      "status": 200,
+      "body_same_as": "version_by_hash_a"
+    },
+    "version_by_id_2001": {
+      "request": { "method": "GET", "url": "https://civitai.com/api/v1/model-versions/2001" },
+      "status": 200,
+      "body": {
+        "id": 2001,
+        "modelId": 1001,
+        "name": "v1.0",
+        "nsfwLevel": 1,
+        "createdAt": "2026-01-01T10:00:00.000Z",
+        "updatedAt": "2026-01-01T10:00:00.000Z",
+        "status": "Published",
+        "publishedAt": "2026-01-01T12:00:00.000Z",
+        "trainedWords": ["fennec girl"],
+        "baseModel": "Illustrious",
+        "baseModelType": "Standard",
+        "description": null,
+        "availability": "Public",
+        "air": "urn:air:sdxl:lora:civitai:1001@2001",
+        "stats": { "downloadCount": 900, "thumbsUpCount": 80 },
+        "model": { "name": "Fennec Style", "type": "LORA", "nsfw": false, "poi": false },
+        "files": [
+          {
+            "id": 3001,
+            "sizeKB": 111568.25,
+            "name": "fennec_style_v1.safetensors",
+            "type": "Model",
+            "metadata": { "format": "SafeTensor", "size": "pruned", "fp": "fp16" },
+            "hashes": { "SHA256": "BBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBB", "AutoV3": "B3B3B3B3B3B3" },
+            "primary": true,
+            "downloadUrl": "https://civitai.com/api/download/models/2001"
+          }
+        ],
+        "images": [],
+        "downloadUrl": "https://civitai.com/api/download/models/2001"
+      }
+    },
+    "model_1001": {
+      "request": { "method": "GET", "url": "https://civitai.com/api/v1/models/1001" },
+      "status": 200,
+      "body": {
+        "id": 1001,
+        "name": "Fennec Style",
+        "description": "<p>A style LoRA of the mascot.</p>",
+        "type": "LORA",
+        "nsfw": false,
+        "nsfwLevel": 3,
+        "availability": "Public",
+        "supportsGeneration": false,
+        "allowNoCredit": true,
+        "allowCommercialUse": ["Image", "RentCivit"],
+        "allowDerivatives": true,
+        "allowDifferentLicense": false,
+        "minor": false,
+        "poi": false,
+        "sfwOnly": false,
+        "mode": null,
+        "stats": { "downloadCount": 1020, "thumbsUpCount": 95, "thumbsDownCount": 0, "commentCount": 3, "tippedAmountCount": 0 },
+        "creator": { "username": "mascot_fan", "image": "https://image.civitai.com/example/avatar.jpeg" },
+        "tags": ["style", "anime", "fennec"],
+        "modelVersions": [
+          {
+            "id": 2002,
+            "name": "v2.0",
+            "baseModel": "Illustrious",
+            "baseModelType": "Standard",
+            "createdAt": "2026-03-01T10:00:00.000Z",
+            "publishedAt": "2026-03-01T12:00:00.000Z",
+            "availability": "EarlyAccess",
+            "supportsGeneration": false,
+            "stats": { "downloadCount": 120, "thumbsUpCount": 15, "thumbsDownCount": 0 },
+            "files": [
+              { "id": 3003, "sizeKB": 223136.5, "name": "fennec_style_v2.safetensors", "type": "Model", "metadata": { "format": "SafeTensor", "size": null, "fp": null }, "hashes": { "SHA256": "AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA" }, "primary": true, "downloadUrl": "https://civitai.com/api/download/models/2002" },
+              { "id": 3004, "sizeKB": 12.25, "name": "fennec_style_v2_training_data.zip", "type": "Training Data", "metadata": { "format": "Other" }, "hashes": { "SHA256": "DDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDD" }, "primary": false, "downloadUrl": "https://civitai.com/api/download/models/2002?type=Training%20Data" }
+            ],
+            "images": [
+              { "url": "https://image.civitai.com/example/22222222-2222-4222-8222-222222222222/original=true/second.mp4", "nsfwLevel": 4, "type": "video", "width": 720, "height": 1280 },
+              { "url": "https://image.civitai.com/example/11111111-1111-4111-8111-111111111111/original=true/first.jpeg", "nsfwLevel": 1, "type": "image", "width": 832, "height": 1216 }
+            ],
+            "downloadUrl": "https://civitai.com/api/download/models/2002"
+          },
+          {
+            "id": 2001,
+            "name": "v1.0",
+            "baseModel": "Illustrious",
+            "baseModelType": "Standard",
+            "createdAt": "2026-01-01T10:00:00.000Z",
+            "publishedAt": "2026-01-01T12:00:00.000Z",
+            "availability": "Public",
+            "supportsGeneration": false,
+            "stats": { "downloadCount": 900, "thumbsUpCount": 80, "thumbsDownCount": 1 },
+            "files": [
+              { "id": 3001, "sizeKB": 111568.25, "name": "fennec_style_v1.safetensors", "type": "Model", "metadata": { "format": "SafeTensor", "size": "pruned", "fp": "fp16" }, "hashes": { "SHA256": "BBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBB" }, "primary": true, "downloadUrl": "https://civitai.com/api/download/models/2001" }
+            ],
+            "images": [],
+            "downloadUrl": "https://civitai.com/api/download/models/2001"
+          }
+        ]
+      }
+    },
+    "model_1500_checkpoint": {
+      "request": { "method": "GET", "url": "https://civitai.com/api/v1/models/1500" },
+      "status": 200,
+      "body": {
+        "id": 1500,
+        "name": "Fennec Mix",
+        "description": "",
+        "type": "Checkpoint",
+        "nsfw": false,
+        "allowNoCredit": false,
+        "allowCommercialUse": ["RentCivit"],
+        "allowDerivatives": false,
+        "allowDifferentLicense": false,
+        "mode": null,
+        "creator": { "username": "mixer", "image": null },
+        "tags": ["base model"],
+        "modelVersions": [
+          { "id": 2500, "name": "v1", "baseModel": "Illustrious", "createdAt": "2026-02-01T00:00:00.000Z", "publishedAt": "2026-02-01T00:00:00.000Z", "files": [], "images": [], "downloadUrl": "https://civitai.com/api/download/models/2500" }
+        ]
+      }
+    },
+    "batch_by_hash": {
+      "_note": "Body: a JSON array of up to 100 SHA256 strings (64 characters each, else 400). Answer: an array of version objects in the shape of model-versions/{id}; hashes that match nothing are left out, so the caller matches answers to files through files[].hashes.SHA256 (case-insensitive).",
+      "request": {
+        "method": "POST",
+        "url": "https://civitai.com/api/v1/model-versions/by-hash",
+        "json": [
+          "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+          "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+          "cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc"
+        ]
+      },
+      "status": 200,
+      "body_is_array_of": ["version_by_hash_a", "version_by_id_2001"]
+    },
+    "version_by_hash_unknown_404": {
+      "request": { "method": "GET", "url": "https://civitai.com/api/v1/model-versions/by-hash/cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc" },
+      "status": 404,
+      "body": { "error": "Model not found" }
+    },
+    "model_404": {
+      "request": { "method": "GET", "url": "https://civitai.com/api/v1/models/9999" },
+      "status": 404,
+      "body": { "error": "No model with id 9999" }
+    },
+    "version_404": {
+      "request": { "method": "GET", "url": "https://civitai.com/api/v1/model-versions/9999" },
+      "status": 404,
+      "body": { "code": "NOT_FOUND", "message": "Not found", "error": "Model not found" }
+    },
+    "unauthorized_401": {
+      "request": { "method": "GET", "url": "https://civitai.com/api/v1/model-versions/2600" },
+      "status": 401,
+      "body": { "error": "Unauthorized" }
+    },
+    "rate_limited_429_with_header": {
+      "request": { "method": "GET", "url": "https://civitai.com/api/v1/models/1001" },
+      "status": 429,
+      "headers": { "Retry-After": "17" },
+      "body": { "code": "TOO_MANY_REQUESTS", "error": "Too many requests", "rateLimit": { "retryAfterSeconds": 17, "retryAt": "2026-11-30T12:00:17.000Z" } }
+    },
+    "rate_limited_429_body_only": {
+      "request": { "method": "GET", "url": "https://civitai.com/api/v1/models/1001" },
+      "status": 429,
+      "headers": {},
+      "body": { "error": "Too many requests", "rateLimit": { "retryAfterSeconds": 9, "retryAt": "2026-11-30T12:00:09.000Z" } }
+    },
+    "rate_limited_429_without_hint": {
+      "request": { "method": "GET", "url": "https://civitai.com/api/v1/models/1001" },
+      "status": 429,
+      "headers": {},
+      "body": "<html>Too many requests</html>"
+    },
+    "server_error_500": {
+      "request": { "method": "GET", "url": "https://civitai.com/api/v1/models/1001" },
+      "status": 500,
+      "body": { "code": "INTERNAL_SERVER_ERROR", "error": "Internal server error" }
+    },
+    "not_json_200": {
+      "request": { "method": "GET", "url": "https://civitai.com/api/v1/models/1001" },
+      "status": 200,
+      "headers": { "Content-Type": "text/html" },
+      "body": "<html>Just a moment...</html>"
+    }
+  }
+}

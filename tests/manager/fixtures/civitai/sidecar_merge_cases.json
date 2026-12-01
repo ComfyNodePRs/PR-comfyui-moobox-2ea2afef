@@ -1,0 +1,258 @@
+{
+  "_source": "Written by hand (the merge rules) with the provider answers of civitai_api_responses.json. Sidecar key names and types are those seen in the sidecars. `{L}` is the temporary loras root, `{NOW}` the injected clock (epoch seconds, a float), `<V:name>` the `body` of that exchange in civitai_api_responses.json, `<M:name>` likewise. `expect` lists the keys to compare; `expect_civitai` the keys of the `civitai` object to compare; a key under `absent` must not exist. Every key of `before` that is not named in `expect` must be unchanged after the write.",
+  "cases": [
+    {
+      "name": "refresh_keeps_user_edits",
+      "action": "fetch-civitai",
+      "provider": { "by_hash": "version_by_hash_a", "model": "model_1001" },
+      "has_preview_file": true,
+      "before": {
+        "file_name": "fennec_style_v2",
+        "file_path": "{L}/fennec_style_v2.safetensors",
+        "size": 1000,
+        "modified": 1790000000.5,
+        "sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+        "hash_status": "completed",
+        "model_name": "My own name",
+        "base_model": "SDXL 1.0",
+        "preview_url": "{L}/fennec_style_v2.jpeg",
+        "preview_nsfw_level": 2,
+        "notes": "use at 0.8",
+        "usage_tips": "{\"strength\": 0.8}",
+        "favorite": true,
+        "exclude": false,
+        "skip_metadata_refresh": false,
+        "tags": ["my tag"],
+        "modelDescription": "<p>Old text.</p>",
+        "from_civitai": true,
+        "civitai_deleted": false,
+        "metadata_source": "civitai_api",
+        "last_checked_at": 1780000000.0,
+        "quantization": "FP8",
+        "quantization_source": "manual",
+        "source_url": "https://huggingface.co/user/repo",
+        "source_platform": "huggingface",
+        "x_custom": { "kept": true },
+        "civitai": {
+          "id": 2002,
+          "modelId": 1001,
+          "name": "v2.0 old name",
+          "baseModel": "SDXL 1.0",
+          "trainedWords": ["my own word", "Fennec Girl"],
+          "customImages": [{ "id": "custom_1", "url": "", "type": "image" }],
+          "model": { "name": "Fennec Style", "type": "LORA", "x_model_extra": 1 },
+          "creator": { "username": "old_name", "image": null },
+          "files": [],
+          "images": []
+        }
+      },
+      "expect": {
+        "model_name": "Fennec Style",
+        "base_model": "Illustrious",
+        "preview_url": "{L}/fennec_style_v2.jpeg",
+        "preview_nsfw_level": 2,
+        "notes": "use at 0.8",
+        "usage_tips": "{\"strength\": 0.8}",
+        "favorite": true,
+        "tags": ["my tag"],
+        "modelDescription": "<p>Old text.</p>",
+        "from_civitai": true,
+        "civitai_deleted": false,
+        "metadata_source": "civitai_api",
+        "last_checked_at": "{NOW}",
+        "sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+        "quantization": "FP8",
+        "quantization_source": "manual",
+        "source_url": "https://huggingface.co/user/repo",
+        "x_custom": { "kept": true }
+      },
+      "expect_civitai": {
+        "id": 2002,
+        "modelId": 1001,
+        "name": "v2.0",
+        "baseModel": "Illustrious",
+        "publishedAt": "2026-03-01T12:00:00.000Z",
+        "trainedWords": ["my own word", "Fennec Girl", "big fluffy tail"],
+        "customImages": [{ "id": "custom_1", "url": "", "type": "image" }],
+        "model": {
+          "name": "Fennec Style",
+          "type": "LORA",
+          "nsfw": false,
+          "poi": false,
+          "description": "<p>A style LoRA of the mascot.</p>",
+          "tags": ["style", "anime", "fennec"],
+          "allowNoCredit": true,
+          "allowCommercialUse": ["Image", "RentCivit"],
+          "allowDerivatives": true,
+          "allowDifferentLicense": false,
+          "x_model_extra": 1
+        },
+        "creator": { "username": "mascot_fan", "image": "https://image.civitai.com/example/avatar.jpeg" },
+        "files": "<V:version_by_hash_a>.files",
+        "images": "<V:version_by_hash_a>.images",
+        "downloadUrl": "https://civitai.com/api/download/models/2002"
+      },
+      "expect_outbound": ["GET https://civitai.com/api/v1/model-versions/by-hash/aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa", "GET https://civitai.com/api/v1/models/1001"],
+      "_note": "No preview request: the model has a preview. The API key, when set, travels as `Authorization: Bearer <key>` on both requests and nowhere else."
+    },
+    {
+      "name": "first_fetch_without_sidecar",
+      "action": "fetch-civitai",
+      "provider": { "by_hash": "version_by_hash_a", "model": "model_1001", "preview": { "url": "https://image.civitai.com/example/11111111-1111-4111-8111-111111111111/original=true/first.jpeg", "status": 200, "content_type": "image/jpeg", "bytes": 2048 } },
+      "has_preview_file": false,
+      "file": { "path": "{L}/fennec_style_v2.safetensors", "size": 1000, "sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa", "hash_known": false },
+      "before": null,
+      "expect": {
+        "file_name": "fennec_style_v2",
+        "file_path": "{L}/fennec_style_v2.safetensors",
+        "size": 1000,
+        "sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+        "hash_status": "completed",
+        "model_name": "Fennec Style",
+        "base_model": "Illustrious",
+        "preview_url": "{L}/fennec_style_v2.jpeg",
+        "preview_nsfw_level": 1,
+        "notes": "",
+        "usage_tips": "{}",
+        "favorite": false,
+        "exclude": false,
+        "skip_metadata_refresh": false,
+        "tags": ["style", "anime", "fennec"],
+        "modelDescription": "<p>A style LoRA of the mascot.</p>",
+        "from_civitai": true,
+        "civitai_deleted": false,
+        "metadata_source": "civitai_api",
+        "last_checked_at": "{NOW}"
+      },
+      "expect_civitai": { "id": 2002, "modelId": 1001, "trainedWords": ["fennec girl", "big fluffy tail"], "creator": { "username": "mascot_fan", "image": "https://image.civitai.com/example/avatar.jpeg" } },
+      "expect_files_created": ["{L}/fennec_style_v2.metadata.json", "{L}/fennec_style_v2.jpeg"],
+      "_note": "The hash is computed first (the model had none), stored in the hash table and written to the new sidecar. The first images[] entry of type image becomes the preview; its nsfwLevel becomes preview_nsfw_level. The preview request carries no Authorization header."
+    },
+    {
+      "name": "not_found_anywhere_with_sidecar",
+      "action": "fetch-civitai",
+      "provider": { "by_hash": "version_by_hash_unknown_404", "civarchive": "by_hash_not_found" },
+      "before": {
+        "file_name": "homemade",
+        "sha256": "cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc",
+        "model_name": "homemade",
+        "base_model": "Unknown",
+        "notes": "trained by me",
+        "from_civitai": true,
+        "civitai_deleted": false,
+        "metadata_source": null,
+        "last_checked_at": 0,
+        "civitai": {}
+      },
+      "expect": { "from_civitai": false, "civitai_deleted": false, "metadata_source": null, "last_checked_at": "{NOW}", "model_name": "homemade", "base_model": "Unknown", "notes": "trained by me", "civitai": {} },
+      "expect_response": { "http": 200, "body": { "success": false, "code": "source_not_found", "error": "Not found on Civitai or CivArchive." }, "has_metadata": true }
+    },
+    {
+      "name": "not_found_anywhere_without_sidecar",
+      "action": "fetch-civitai",
+      "provider": { "by_hash": "version_by_hash_unknown_404", "civarchive": "by_hash_not_found" },
+      "before": null,
+      "expect": null,
+      "expect_files_created": [],
+      "_note": "No sidecar is created for a miss; the miss is remembered in manager.db."
+    },
+    {
+      "name": "gone_from_civitai_keeps_old_record",
+      "action": "fetch-civitai",
+      "provider": { "by_hash": "version_by_hash_unknown_404", "civarchive": "by_hash_not_found" },
+      "before": {
+        "sha256": "cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc",
+        "model_name": "Was There",
+        "from_civitai": true,
+        "civitai_deleted": false,
+        "metadata_source": "civitai_api",
+        "last_checked_at": 1780000000.0,
+        "civitai": { "id": 2900, "modelId": 1900, "name": "v1", "trainedWords": ["was there"] }
+      },
+      "expect": { "from_civitai": true, "civitai_deleted": true, "metadata_source": "civitai_api", "last_checked_at": "{NOW}", "model_name": "Was There", "civitai": { "id": 2900, "modelId": 1900, "name": "v1", "trainedWords": ["was there"] } }
+    },
+    {
+      "name": "relink_to_other_version",
+      "action": "relink-civitai",
+      "request": { "model_id": 1001, "model_version_id": 2001 },
+      "provider": { "version": "version_by_id_2001", "model": "model_1001" },
+      "has_preview_file": true,
+      "before": {
+        "sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+        "model_name": "Fennec Style",
+        "base_model": "Illustrious",
+        "notes": "n",
+        "tags": [],
+        "modelDescription": "",
+        "quantization": "FP8",
+        "quantization_source": "manual",
+        "civitai": { "id": 2002, "modelId": 1001, "name": "v2.0", "trainedWords": ["fennec girl", "big fluffy tail", "my own word"], "customImages": [] }
+      },
+      "expect": {
+        "sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+        "model_name": "Fennec Style",
+        "base_model": "Illustrious",
+        "notes": "n",
+        "tags": ["style", "anime", "fennec"],
+        "modelDescription": "<p>A style LoRA of the mascot.</p>",
+        "quantization": "FP8",
+        "quantization_source": "manual",
+        "from_civitai": true,
+        "civitai_deleted": false,
+        "metadata_source": "civitai_api",
+        "last_checked_at": "{NOW}"
+      },
+      "expect_civitai": { "id": 2001, "modelId": 1001, "name": "v1.0", "trainedWords": ["fennec girl"], "customImages": [] },
+      "expect_outbound": ["GET https://civitai.com/api/v1/model-versions/2001", "GET https://civitai.com/api/v1/models/1001"],
+      "_note": "The version changed, so the trigger words are the new version's own. The file is not hashed and `sha256` is not compared with the version's files."
+    },
+    {
+      "name": "relink_without_version_picks_by_hash",
+      "action": "relink-civitai",
+      "request": { "model_id": 1001 },
+      "provider": { "model": "model_1001", "version": "version_by_id_2001" },
+      "before": { "sha256": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb", "civitai": {} },
+      "expect_civitai": { "id": 2001, "modelId": 1001 },
+      "expect_outbound": ["GET https://civitai.com/api/v1/models/1001", "GET https://civitai.com/api/v1/model-versions/2001"],
+      "_note": "modelVersions[1] holds a file with this SHA256, so it wins over the newest version. With no hash match the first entry of modelVersions[] (2002) is taken."
+    },
+    {
+      "name": "model_lookup_fails_version_is_stored",
+      "action": "fetch-civitai",
+      "provider": { "by_hash": "version_by_hash_a", "model": "server_error_500" },
+      "has_preview_file": true,
+      "before": {
+        "sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+        "tags": [],
+        "modelDescription": "",
+        "civitai": { "id": 2002, "modelId": 1001, "model": { "name": "Fennec Style", "type": "LORA", "allowNoCredit": false, "allowCommercialUse": ["Sell"] }, "creator": { "username": "kept_name", "image": null } }
+      },
+      "expect": { "model_name": "Fennec Style", "base_model": "Illustrious", "tags": [], "modelDescription": "", "metadata_source": "civitai_api", "last_checked_at": "{NOW}" },
+      "expect_civitai": {
+        "id": 2002,
+        "model": { "name": "Fennec Style", "type": "LORA", "nsfw": false, "poi": false, "allowNoCredit": false, "allowCommercialUse": ["Sell"] },
+        "creator": { "username": "kept_name", "image": null }
+      },
+      "expect_response": { "http": 200, "body": { "success": true }, "has_metadata": true }
+    },
+    {
+      "name": "licence_fill",
+      "action": "updates/fetch-missing-license",
+      "provider": { "model": "model_1001" },
+      "before": {
+        "model_name": "Edited name",
+        "base_model": "Edited base",
+        "last_checked_at": 1780000000.0,
+        "civitai": { "id": 2001, "modelId": 1001, "name": "v1.0", "trainedWords": ["x"], "model": { "name": "Fennec Style", "type": "LORA" } }
+      },
+      "expect": { "model_name": "Edited name", "base_model": "Edited base", "last_checked_at": 1780000000.0 },
+      "expect_civitai": {
+        "id": 2001,
+        "name": "v1.0",
+        "trainedWords": ["x"],
+        "model": { "name": "Fennec Style", "type": "LORA", "allowNoCredit": true, "allowCommercialUse": ["Image", "RentCivit"], "allowDerivatives": true, "allowDifferentLicense": false }
+      },
+      "_note": "Only the four licence keys are written; nothing else in the sidecar changes."
+    }
+  ]
+}

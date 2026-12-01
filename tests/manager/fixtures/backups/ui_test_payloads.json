@@ -1,0 +1,93 @@
+{
+  "_source": "Taken from the web app's tests before commit eecb922 (file per entry).",
+  "requests_asserted": [
+    {
+      "from": "ui/tests/b2b.test.ts",
+      "method": "POST",
+      "url": "/api/lm/backup/import",
+      "multipart_fields": [
+        "archive"
+      ]
+    },
+    {
+      "from": "ui/tests/b2b.test.ts; ui/src/api/http.ts",
+      "method": "POST",
+      "url": "/api/lm/backup/export",
+      "note": "requestBlob sends POST without a body"
+    },
+    {
+      "from": "ui/src/api/maintenance.ts",
+      "method": "GET",
+      "url": "/api/lm/backup/status"
+    },
+    {
+      "from": "ui/src/api/maintenance.ts",
+      "method": "POST",
+      "url": "/api/lm/backup/open-location",
+      "body": {}
+    }
+  ],
+  "answers_mocked": [
+    {
+      "from": "ui/tests/b2b.test.ts",
+      "route": "backup/status",
+      "body": {
+        "status": {
+          "backupDir": "C:/s/backups",
+          "enabled": true,
+          "retentionCount": 5,
+          "snapshotCount": 2,
+          "latestAutoSnapshot": {
+            "name": "a-auto.zip",
+            "size": 3,
+            "mtime": 1,
+            "is_auto": true
+          }
+        },
+        "snapshots": [
+          {
+            "name": "a-auto.zip",
+            "size": 3,
+            "mtime": 1,
+            "is_auto": true
+          },
+          {
+            "name": "b-manual.zip",
+            "size": 4,
+            "mtime": 2,
+            "is_auto": false
+          }
+        ]
+      }
+    },
+    {
+      "from": "ui/tests/b2b.test.ts",
+      "route": "backup/export",
+      "status": 200,
+      "headers": {
+        "Content-Type": "application/zip",
+        "Content-Disposition": "attachment; filename=\"other-app-backup-2-manual.zip\""
+      },
+      "note": "the name pattern changes to moobox-lm-backup-...; the page takes whatever the header names"
+    },
+    {
+      "from": "ui/tests/b2b.test.ts",
+      "route": "backup/export",
+      "status": 500,
+      "body": {
+        "success": false,
+        "error": "No backupable files were found"
+      }
+    },
+    {
+      "from": "ui/src/api/maintenance.ts",
+      "route": "backup/import",
+      "body_type": "{success: boolean, restored_files: number, snapshot_type?: string}"
+    }
+  ],
+  "client_rules": {
+    "confirm_word": "RESTORE",
+    "file_must_end_with": ".zip",
+    "file_must_not_be_empty": true
+  }
+}

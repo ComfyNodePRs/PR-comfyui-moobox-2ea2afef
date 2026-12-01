@@ -1,0 +1,66 @@
+{
+  "_source": "Route lists: the guarded set the browser extension pins in tests/compat.test.ts and documents in its README (section 'Request guard'), the same set in ui/README.md, and the reads its polling is limited to (tests/compat.test.ts). Header sets: the decision rules of manager/core/guard.py (tested in tests/test_manager_guard.py), what the extension sends (src/lib/api.ts: no custom header, credentials omitted) and what the UI sends (ui/src/api/http.ts). The 403 body is BLOCKED_BODY of manager/core/guard.py.",
+  "_how": "For every path in `guarded`: each header set under `blocked` answers 403 with `blocked_body` (compare `success` and `code`; `error` is any sentence) and leaves the queue, the history, the files and the outbound request log unchanged; each set under `allowed` reaches the handler. For every path in `read_only`: every header set of both lists reaches the handler. `Host` is `127.0.0.1:8188` in all sets. HEAD behaves like GET. A route-table test fails when a GET route registered by manager/ is in neither list of its phase.",
+  "guarded": [
+    "/api/lm/downloads/queue/add",
+    "/api/lm/downloads/queue/remove",
+    "/api/lm/downloads/queue/move-to-top",
+    "/api/lm/downloads/queue/move-to-end",
+    "/api/lm/downloads/queue/clear",
+    "/api/lm/downloads/queue/pause-all",
+    "/api/lm/downloads/queue/resume-all",
+    "/api/lm/downloads/queue/complete",
+    "/api/lm/downloads/queue/status",
+    "/api/lm/downloads/history/clear",
+    "/api/lm/downloads/history/delete",
+    "/api/lm/downloads/history/retry",
+    "/api/lm/downloads/history/retry-all",
+    "/api/lm/pause-download",
+    "/api/lm/resume-download",
+    "/api/lm/cancel-download-get"
+  ],
+  "read_only": [
+    "/api/lm/downloads/queue",
+    "/api/lm/downloads/history",
+    "/api/lm/download-progress/{download_id}",
+    "/api/lm/model-versions-status",
+    "/api/lm/check-models-exist",
+    "/api/lm/{prefix}/civitai/versions/{model_id}",
+    "/api/lm/sidecars/migrate/status",
+    "/api/lm/metadata-archive-status"
+  ],
+  "blocked_body": { "success": false, "error": "<any sentence>", "code": "csrf_blocked" },
+  "allowed": [
+    { "name": "ui_same_origin", "headers": { "Sec-Fetch-Site": "same-origin", "X-LM-Client": "lm-ui", "Origin": "http://127.0.0.1:8188" } },
+    { "name": "ui_old_browser_without_fetch_metadata", "headers": { "X-LM-Client": "lm-ui", "Origin": "http://127.0.0.1:8188" } },
+    { "name": "ui_header_without_origin", "headers": { "X-LM-Client": "lm-ui", "Sec-Fetch-Site": "same-site" } },
+    { "name": "extension_chrome_service_worker", "headers": { "Sec-Fetch-Site": "none" } },
+    { "name": "extension_chrome_with_origin", "headers": { "Sec-Fetch-Site": "cross-site", "Origin": "chrome-extension://abcdefghijklmnopabcdefghijklmnop" } },
+    { "name": "extension_firefox", "headers": { "Sec-Fetch-Site": "cross-site", "Origin": "moz-extension://0d6c1c4e-1111-2222-3333-444455556666" } },
+    { "name": "extension_safari", "headers": { "Origin": "safari-web-extension://ABCDEF01-2345-6789-ABCD-EF0123456789" } },
+    { "name": "non_browser_client", "headers": {} }
+  ],
+  "blocked": [
+    { "name": "foreign_page_fetch", "headers": { "Sec-Fetch-Site": "cross-site", "Origin": "https://evil.example" } },
+    { "name": "foreign_page_image_or_link", "headers": { "Sec-Fetch-Site": "cross-site" } },
+    { "name": "same_site_other_port", "headers": { "Sec-Fetch-Site": "same-site", "Origin": "http://127.0.0.1:3000" } },
+    { "name": "foreign_origin_with_client_header", "headers": { "X-LM-Client": "lm-ui", "Origin": "https://evil.example" } },
+    { "name": "null_origin_with_client_header", "headers": { "X-LM-Client": "lm-ui", "Origin": "null" } },
+    { "name": "foreign_origin_without_fetch_metadata", "headers": { "Origin": "https://evil.example" } },
+    { "name": "malformed_client_header", "headers": { "X-LM-Client": "bad value!", "Sec-Fetch-Site": "cross-site" } }
+  ],
+  "no_side_effect_probe": {
+    "_note": "One state-changing request per kind, sent with the `foreign_page_image_or_link` headers against the state `one_downloading` plus history row h2 (endpoint_cases.json). After each: the queue still holds q1 downloading, its transfer is still running, the history still holds h2, the pause flag is off.",
+    "requests": [
+      "/api/lm/downloads/queue/add?model_id=7001",
+      "/api/lm/downloads/queue/remove?download_id=q1",
+      "/api/lm/downloads/queue/clear?status=downloading",
+      "/api/lm/downloads/queue/pause-all",
+      "/api/lm/downloads/queue/complete?download_id=q1&status=failed",
+      "/api/lm/cancel-download-get?download_id=q1",
+      "/api/lm/pause-download?download_id=q1",
+      "/api/lm/downloads/history/retry?download_id=h2",
+      "/api/lm/downloads/history/clear"
+    ]
+  }
+}

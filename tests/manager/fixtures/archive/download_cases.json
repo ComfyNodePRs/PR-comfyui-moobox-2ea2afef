@@ -1,0 +1,297 @@
+{
+  "_source": "The fake transport answers for the configured address. {A} is {U}/moobox/archive. All sample data is invented; no value comes from a real library.",
+  "cases": [
+    {
+      "name": "no address configured",
+      "settings": {
+        "metadata_archive_url": ""
+      },
+      "request": "POST download-metadata-archive?download_id=metadata_archive_1",
+      "status": 400,
+      "body": {
+        "success": false,
+        "code": "no_archive_url"
+      },
+      "requests_made": 0
+    },
+    {
+      "name": "missing download_id",
+      "settings": {
+        "metadata_archive_url": "https://mirror.example/civitai.sqlite"
+      },
+      "request": "POST download-metadata-archive",
+      "status": 400,
+      "body": {
+        "code": "invalid_parameter"
+      }
+    },
+    {
+      "name": "a bare SQLite file",
+      "settings": {
+        "metadata_archive_url": "https://mirror.example/civitai.sqlite"
+      },
+      "transport": [
+        {
+          "status": 200,
+          "headers": {
+            "Content-Length": "<n>"
+          },
+          "body": "<valid archive bytes>"
+        }
+      ],
+      "request": "POST download-metadata-archive?download_id=metadata_archive_1",
+      "status": 200,
+      "body": {
+        "success": true,
+        "message": "Metadata archive downloaded and enabled"
+      },
+      "afterwards": {
+        "files": [
+          "{A}/civitai.sqlite"
+        ],
+        "absent": [
+          "{A}/civitai.sqlite.part",
+          "{A}/civitai.sqlite.unpack"
+        ],
+        "settings": {
+          "enable_metadata_archive_db": true
+        }
+      },
+      "request_headers_absent": [
+        "Authorization",
+        "Cookie"
+      ],
+      "request_headers": {
+        "Accept-Encoding": "identity"
+      }
+    },
+    {
+      "name": "a zip with one database",
+      "settings": {
+        "metadata_archive_url": "https://mirror.example/archive.zip"
+      },
+      "transport": [
+        {
+          "status": 200,
+          "body": "<zip: civitai/civitai.sqlite, README.txt>"
+        }
+      ],
+      "status": 200,
+      "afterwards": {
+        "files": [
+          "{A}/civitai.sqlite"
+        ],
+        "absent": [
+          "{A}/README.txt",
+          "{A}/civitai"
+        ]
+      }
+    },
+    {
+      "name": "a zip member with a parent segment is unpacked to the fixed name",
+      "transport": [
+        {
+          "status": 200,
+          "body": "<zip: ../../evil.sqlite (valid archive bytes)>"
+        }
+      ],
+      "status": 200,
+      "afterwards": {
+        "files": [
+          "{A}/civitai.sqlite"
+        ],
+        "absent_anywhere": [
+          "evil.sqlite"
+        ]
+      }
+    },
+    {
+      "name": "a zip without a database",
+      "transport": [
+        {
+          "status": 200,
+          "body": "<zip: notes.txt>"
+        }
+      ],
+      "status": 502,
+      "body": {
+        "code": "invalid_archive"
+      }
+    },
+    {
+      "name": "an HTML page",
+      "transport": [
+        {
+          "status": 200,
+          "headers": {
+            "Content-Type": "text/html"
+          },
+          "body": "<!doctype html>..."
+        }
+      ],
+      "status": 502,
+      "body": {
+        "code": "invalid_archive"
+      },
+      "afterwards": {
+        "absent": [
+          "{A}/civitai.sqlite.part"
+        ]
+      }
+    },
+    {
+      "name": "an invalid file leaves the old archive and the setting",
+      "setup": "a valid {A}/civitai.sqlite exists, enable_metadata_archive_db false",
+      "transport": [
+        {
+          "status": 200,
+          "body": "<SQLite file without model_files>"
+        }
+      ],
+      "status": 502,
+      "body": {
+        "code": "invalid_archive"
+      },
+      "afterwards": {
+        "{A}/civitai.sqlite": "byte-identical",
+        "settings": {
+          "enable_metadata_archive_db": false
+        }
+      }
+    },
+    {
+      "name": "resume after a broken connection",
+      "transport": [
+        {
+          "status": 200,
+          "headers": {
+            "Content-Length": "1000",
+            "ETag": "\"v1\""
+          },
+          "body_bytes_then_drop": 400
+        },
+        {
+          "expect_headers": {
+            "Range": "bytes=400-",
+            "If-Range": "\"v1\""
+          },
+          "status": 206,
+          "headers": {
+            "Content-Range": "bytes 400-999/1000"
+          },
+          "body": "<rest>"
+        }
+      ],
+      "status": 200
+    },
+    {
+      "name": "redirect to another https host is followed",
+      "transport": [
+        {
+          "status": 302,
+          "headers": {
+            "Location": "https://cdn.example/f/civitai.sqlite?sig=SIGNED"
+          }
+        },
+        {
+          "status": 200,
+          "body": "<valid>"
+        }
+      ],
+      "status": 200,
+      "must_not_log": "SIGNED"
+    },
+    {
+      "name": "redirect from https to http is refused",
+      "transport": [
+        {
+          "status": 302,
+          "headers": {
+            "Location": "http://cdn.example/civitai.sqlite"
+          }
+        }
+      ],
+      "status": 502,
+      "body": {
+        "code": "source_error"
+      }
+    },
+    {
+      "name": "404",
+      "transport": [
+        {
+          "status": 404
+        }
+      ],
+      "status": 404,
+      "body": {
+        "code": "source_not_found"
+      }
+    },
+    {
+      "name": "not enough space",
+      "free_bytes": 1000000,
+      "transport": [
+        {
+          "status": 200,
+          "headers": {
+            "Content-Length": "5000000000"
+          }
+        }
+      ],
+      "status": 507,
+      "body": {
+        "code": "disk_full"
+      }
+    },
+    {
+      "name": "a second download while one runs",
+      "setup": "the first is held by the test",
+      "request": "POST download-metadata-archive?download_id=metadata_archive_2",
+      "status": 409,
+      "body": {
+        "code": "busy"
+      }
+    },
+    {
+      "name": "progress while it runs",
+      "setup": "held at 400 of 1000 bytes",
+      "request": "GET download-progress/metadata_archive_1",
+      "status": 200,
+      "body": {
+        "success": true,
+        "status": "downloading",
+        "bytes_downloaded": 400,
+        "total_bytes": 1000,
+        "progress": 40.0
+      }
+    },
+    {
+      "name": "a private address is allowed",
+      "settings": {
+        "metadata_archive_url": "http://192.168.1.10:8000/civitai.sqlite"
+      },
+      "transport": [
+        {
+          "status": 200,
+          "body": "<valid>"
+        }
+      ],
+      "status": 200
+    },
+    {
+      "name": "address with credentials is refused when saved",
+      "request": {
+        "method": "POST",
+        "url": "settings",
+        "body": {
+          "metadata_archive_url": "https://user:pw@mirror.example/x.sqlite"
+        }
+      },
+      "status": 400,
+      "body": {
+        "code": "invalid_parameter"
+      }
+    }
+  ]
+}

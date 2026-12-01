@@ -1,0 +1,53 @@
+{
+  "_source": "The answer keys are the ones ui/tests/modelTools.test.ts mocks and ui/src/api/types.ts types.",
+  "_how": "Each case: post `settings` (reset after it), GET /api/lm/<path>. In the answer every group's `models` are list items; `file_paths` here is their `file_path` in order. `count` is the number of groups.",
+  "find_duplicates": [
+    {
+      "path": "loras/find-duplicates",
+      "duplicates": [
+        {
+          "hash": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+          "file_paths": [
+            "{M}/loras/aria.safetensors",
+            "{M}/loras/styles/copy/aria_copy.safetensors"
+          ]
+        }
+      ],
+      "count": 1
+    },
+    {
+      "path": "checkpoints/find-duplicates",
+      "duplicates": [],
+      "count": 0
+    }
+  ],
+  "find_filename_conflicts": [
+    {
+      "path": "loras/find-filename-conflicts",
+      "conflicts": [
+        {
+          "filename": "Dusk",
+          "file_paths": [
+            "{M}/loras/chars/Dusk.safetensors",
+            "{M}/loras/styles/dusk.safetensors"
+          ]
+        }
+      ],
+      "count": 1,
+      "_note": "stems are compared case-insensitively; `filename` is the stem of the first model"
+    },
+    {
+      "path": "loras/find-filename-conflicts",
+      "settings": {
+        "lora_syntax_format": "full"
+      },
+      "conflicts": [],
+      "count": 0
+    },
+    {
+      "path": "embeddings/find-filename-conflicts",
+      "conflicts": [],
+      "count": 0
+    }
+  ]
+}

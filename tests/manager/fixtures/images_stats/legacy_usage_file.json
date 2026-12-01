@@ -1,0 +1,27 @@
+{
+  "_source": "The key `last_sent` is not in the file; it is named by ui/README.md.",
+  "observed": {
+    "top_level_keys": ["checkpoints", "loras", "embeddings", "total_executions", "last_save_time"],
+    "owner_counts": { "loras": 128, "checkpoints": 88, "embeddings": 0, "total_executions": 3860, "distinct_days": 38, "first_day": "2026-10-15", "last_day": "2026-11-25", "most_days_for_one_hash": 15 }
+  },
+  "sample": {
+    "checkpoints": {
+      "ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff": { "total": 3, "history": { "2026-10-30": 1, "2026-11-01": 1, "2026-11-29": 1 } }
+    },
+    "loras": {
+      "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa": { "total": 3, "history": { "2026-11-01": 1, "2026-11-29": 1, "2026-11-30": 1 } },
+      "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb": { "total": 2, "history": { "2026-10-30": 1, "2026-11-29": 1 } }
+    },
+    "embeddings": {},
+    "total_executions": 5,
+    "last_save_time": 1796040000.25,
+    "last_sent": { "loras": { "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa": 1796040000 } }
+  },
+  "maps_to_spec_09_storage": {
+    "<library>.<sha256>.total": "usage total of (library, sha256)",
+    "<library>.<sha256>.history.<day>": "day count of (library, sha256, day)",
+    "latest day of history": "last used day",
+    "total_executions": "run counter",
+    "last_sent.<library>.<sha256>": "last-sent time (the send phase's column)"
+  }
+}

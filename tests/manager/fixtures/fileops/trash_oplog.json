@@ -1,0 +1,149 @@
+{
+  "_source": "Kept trash and the operation log for the tree of fileops_tree.json. Shapes: ui/src/api/types.ts; requests: ui/src/api/endpoints.ts; the restore error codes are the ones ui/src/utils/trash.ts knows; the folder flow is ui/src/composables/useModelTools.ts and ui/tests/trashView.test.ts.",
+  "_how": "Same conventions as operations_sequence.json. Each sequence starts from a fresh tree after the first scan. `now` = the clock's value at the delete. <A>, <B> = batch ids returned by the sequence's deletes, in order.",
+  "trash": [
+    { "step": 1, "request": "GET /api/lm/trash", "status": 200, "response": { "success": true, "retention_days": 0, "total_bytes": 0, "items": [] } },
+    { "step": 2, "request": "POST /api/lm/loras/delete", "body": { "file_path": "{L}/beta.safetensors" }, "status": 200, "response_subset": { "batch_id": "<id>" } },
+    { "step": 3, "request": "GET /api/lm/trash", "status": 200, "response": { "success": true, "retention_days": 0, "total_bytes": 0, "items": [] }, "_note": "An undo-window batch is not listed." },
+    { "step": 4, "clock": "+21" },
+    { "step": 5, "settings": { "trash_retention_days": 30 } },
+    { "step": 6, "snapshot": "before_trash" },
+    { "step": 7, "request": "POST /api/lm/loras/bulk-delete", "body": { "file_paths": ["{L}/alpha.safetensors", "{L}/chars/gamma.safetensors"] }, "status": 200, "response_subset": { "success": true, "batch_id": "<A>", "total_deleted": 2 } },
+    {
+      "step": 8,
+      "request": "GET /api/lm/trash",
+      "status": 200,
+      "response": {
+        "success": true,
+        "retention_days": 30,
+        "total_bytes": "<the sum of the two sizes>",
+        "items": [
+          { "batch_id": "<A>", "kind": "model", "model_type": "loras", "original_path": "{L}/alpha.safetensors", "name": "Alpha Style", "file_name": "alpha", "base_model": "SDXL 1.0", "folder": "", "size": "<1022 + bytes of alpha.metadata.json>", "deleted_at": "<now>", "expires_at": "<now + 2592000>", "restorable": true },
+          { "batch_id": "<A>", "kind": "model", "model_type": "loras", "original_path": "{L}/chars/gamma.safetensors", "name": "Gamma", "file_name": "gamma", "base_model": "Pony", "folder": "chars", "size": "<3020 + bytes of gamma.metadata.json>", "deleted_at": "<now>", "expires_at": "<now + 2592000>", "restorable": true }
+        ]
+      },
+      "_note": "1022 = alpha.safetensors + alpha.preview.png + alpha.webp; 3020 = gamma.safetensors + gamma.jpeg; add the bytes of the sidecar as written on disk. Items of one batch keep the request order."
+    },
+    { "step": 9, "request": "GET /api/lm/trash?kind=recipe", "status": 200, "response_subset": { "items": [], "total_bytes": 0 } },
+    { "step": 10, "request": "GET /api/lm/trash?model_type=checkpoints", "status": 200, "response_subset": { "items": [] } },
+    { "step": 11, "request": "GET /api/lm/trash?kind=model&model_type=loras", "status": 200, "assert": "two items" },
+    { "step": 12, "request": "GET /api/lm/trash?kind=nonsense", "status": 400, "response_subset": { "code": "invalid_parameter" } },
+    { "step": 13, "clock": "+86400", "disk": { "present": ["{L}/.lm-pending-delete/<A>/alpha.safetensors.lmtrash", "{L}/chars/.lm-pending-delete/<A>/gamma.safetensors.lmtrash"] }, "_note": "A trash batch outlives the 20 second window." },
+    { "step": 14, "by_hand": "create {L}/chars/gamma.safetensors with the 3 bytes `new`" },
+    { "step": 15, "request": "GET /api/lm/trash", "status": 200, "assert": "the gamma item has restorable false, the alpha item true" },
+    {
+      "step": 16,
+      "request": "POST /api/lm/trash/restore",
+      "body": { "items": [{ "batch_id": "<A>" }] },
+      "status": 200,
+      "response": {
+        "success": true,
+        "results": [
+          { "batch_id": "<A>", "path": "{L}/alpha.safetensors", "restored": true, "error": null },
+          { "batch_id": "<A>", "path": "{L}/chars/gamma.safetensors", "restored": false, "error": "target_occupied", "message": "<text>" }
+        ]
+      },
+      "disk": { "present": ["{L}/alpha.safetensors", "{L}/alpha.metadata.json", "{L}/alpha.preview.png", "{L}/alpha.webp", "{L}/chars/.lm-pending-delete/<A>/gamma.safetensors.lmtrash"], "absent": ["{L}/.lm-pending-delete"] },
+      "assert": "{L}/chars/gamma.safetensors still holds the 3 bytes `new`; the restored alpha files equal snapshot `before_trash` byte for byte with their modification times; the list has alpha again"
+    },
+    {
+      "step": 17,
+      "request": "POST /api/lm/trash/restore",
+      "body": { "items": [{ "batch_id": "<A>", "paths": ["{L}/alpha.safetensors", "{L}/chars/gamma.safetensors", "{O}/secret.txt"] }, { "batch_id": "ffffffffffffffffffffffffffffffff" }] },
+      "status": 200,
+      "response": {
+        "success": true,
+        "results": [
+          { "batch_id": "<A>", "path": "{L}/alpha.safetensors", "restored": false, "error": "not_in_batch", "message": "<text>" },
+          { "batch_id": "<A>", "path": "{L}/chars/gamma.safetensors", "restored": false, "error": "target_occupied", "message": "<text>" },
+          { "batch_id": "<A>", "path": "{O}/secret.txt", "restored": false, "error": "unsafe_target", "message": "<text>" },
+          { "batch_id": "ffffffffffffffffffffffffffffffff", "path": null, "restored": false, "error": "not_found", "message": "<text>" }
+        ]
+      }
+    },
+    { "step": 18, "request": "POST /api/lm/trash/restore", "body": { "items": [{ "batch_id": "ffffffffffffffffffffffffffffffff" }] }, "status": 404, "response": { "success": false, "error": "<text>", "results": [{ "batch_id": "ffffffffffffffffffffffffffffffff", "path": null, "restored": false, "error": "not_found", "message": "<text>" }] } },
+    { "step": 19, "request": "POST /api/lm/trash/restore", "body": { "items": [] }, "status": 400, "response_subset": { "code": "invalid_parameter" } },
+    { "step": 20, "by_hand": "remove {L}/chars/gamma.safetensors (the 3-byte file) and {L}/chars/.lm-pending-delete/<A>/gamma.jpeg" },
+    { "step": 21, "request": "POST /api/lm/trash/restore", "body": { "items": [{ "batch_id": "<A>", "paths": ["{L}/chars/gamma.safetensors"] }] }, "status": 200, "response": { "success": true, "results": [{ "batch_id": "<A>", "path": "{L}/chars/gamma.safetensors", "restored": true, "error": null }] }, "disk": { "present": ["{L}/chars/gamma.safetensors", "{L}/chars/gamma.metadata.json"], "absent": ["{L}/chars/.lm-pending-delete", "{L}/chars/gamma.jpeg"] }, "_note": "A missing staged companion does not stop the restore; a missing staged model file would answer staged_missing." },
+    { "step": 22, "request": "GET /api/lm/trash", "status": 200, "response_subset": { "items": [], "total_bytes": 0 } }
+  ],
+  "purge": [
+    { "step": 1, "settings": { "trash_retention_days": 30 } },
+    { "step": 2, "request": "POST /api/lm/loras/delete", "body": { "file_path": "{L}/beta.safetensors" }, "status": 200, "response_subset": { "batch_id": "<A>" } },
+    { "step": 3, "request": "POST /api/lm/loras/bulk-delete", "body": { "file_paths": ["{L}/chars/alpha.safetensors", "{L}/chars/gamma.safetensors"] }, "status": 200, "response_subset": { "batch_id": "<B>" } },
+    { "step": 4, "request": "POST /api/lm/loras/rename-folder", "body": { "folder_path": "{L}/chars", "new_name": "people", "dry_run": true }, "status": 200, "response_subset": { "plan": [{ "op": "rename_folder", "source": "{L}/chars", "target": "{L}/people", "status": "conflict", "reason": "trash_not_empty" }] } },
+    { "step": 5, "request": "POST /api/lm/loras/rename-folder", "body": { "folder_path": "{L}/chars", "new_name": "people" }, "status": 409, "response_subset": { "success": false, "code": "trash_not_empty", "trash_count": 2 }, "disk": { "present": ["{L}/chars"] } },
+    { "step": 6, "request": "POST /api/lm/loras/delete-folder", "body": { "folder_path": "{L}/chars", "dry_run": true }, "status": 409, "response_subset": { "success": false, "code": "trash_not_empty", "trash_count": 2, "manifest": { "model_count": 0, "trash_count": 2 } }, "assert": "manifest.trash_bytes = the bytes of the five staged files of <B>" },
+    { "step": 7, "request": "POST /api/lm/trash/purge", "body": { "folder": "{L}/chars" }, "status": 200, "response": { "success": true, "purged": 2, "results": [{ "batch_id": "<B>", "purged": 2, "error": null }] }, "disk": { "absent": ["{L}/chars/.lm-pending-delete"], "present": ["{L}/.lm-pending-delete/<A>/beta.safetensors.lmtrash", "{L}/chars"] } },
+    { "step": 8, "request": "POST /api/lm/loras/rename-folder", "body": { "folder_path": "{L}/chars", "new_name": "people" }, "status": 200, "response_subset": { "renamed": true, "folder": "people" } },
+    { "step": 9, "request": "POST /api/lm/trash/purge", "body": { "batch_ids": ["ffffffffffffffffffffffffffffffff"] }, "status": 404, "response_subset": { "success": false, "code": "unknown_batch" } },
+    { "step": 10, "request": "POST /api/lm/trash/purge", "body": { "batch_ids": ["<A>", "ffffffffffffffffffffffffffffffff"] }, "status": 200, "response": { "success": true, "purged": 1, "results": [{ "batch_id": "<A>", "purged": 1, "error": null }, { "batch_id": "ffffffffffffffffffffffffffffffff", "purged": 0, "error": "not_found" }] }, "disk": { "absent": ["{L}/.lm-pending-delete"] } },
+    { "step": 11, "request": "POST /api/lm/undo-delete", "body": { "batch_id": "<A>" }, "status": 404 },
+    { "step": 12, "request": "POST /api/lm/trash/purge", "body": { "all": true, "folder": "{L}" }, "status": 400, "response_subset": { "code": "invalid_parameter" } },
+    { "step": 13, "request": "POST /api/lm/trash/purge", "body": {}, "status": 400, "response_subset": { "code": "invalid_parameter" } }
+  ],
+  "purge_all_spares_undo_batches": [
+    { "step": 1, "request": "POST /api/lm/loras/delete", "body": { "file_path": "{L}/beta.safetensors" }, "status": 200, "response_subset": { "batch_id": "<A>" }, "_note": "retention 0: an undo batch" },
+    { "step": 2, "settings": { "trash_retention_days": 7 } },
+    { "step": 3, "request": "POST /api/lm/loras/delete", "body": { "file_path": "{L}/styles/delta.pt" }, "status": 200, "response_subset": { "batch_id": "<B>" } },
+    { "step": 4, "request": "POST /api/lm/trash/purge", "body": { "all": true }, "status": 200, "response": { "success": true, "purged": 1, "results": [{ "batch_id": "<B>", "purged": 1, "error": null }] }, "disk": { "present": ["{L}/.lm-pending-delete/<A>/beta.safetensors.lmtrash"], "absent": ["{L}/styles/.lm-pending-delete"] } },
+    { "step": 5, "request": "POST /api/lm/undo-delete", "body": { "batch_id": "<A>" }, "status": 200, "response_subset": { "restored": ["{L}/beta.safetensors"] } }
+  ],
+  "retention_expiry": [
+    { "step": 1, "settings": { "trash_retention_days": 1 } },
+    { "step": 2, "request": "POST /api/lm/loras/delete", "body": { "file_path": "{L}/beta.safetensors" }, "status": 200, "response_subset": { "batch_id": "<A>" } },
+    { "step": 3, "settings": { "trash_retention_days": 0 }, "_note": "Switching retention off does not shorten a batch already kept." },
+    { "step": 4, "clock": "+86399", "request": "GET /api/lm/trash", "status": 200, "assert": "one item; retention_days 0" },
+    { "step": 5, "request": "POST /api/lm/undo-delete", "body": { "batch_id": "<A>" }, "status": 200, "_note": "Undo works on a trash batch until it expires." },
+    { "step": 6, "request": "POST /api/lm/loras/delete", "body": { "file_path": "{L}/beta.safetensors" }, "status": 200, "response_subset": { "batch_id": "<B>" }, "_note": "retention is 0 now: a 20 second batch" },
+    { "step": 7, "clock": "+21", "disk": { "absent": ["{L}/.lm-pending-delete", "{L}/beta.safetensors"] } }
+  ],
+  "operation_log": [
+    { "step": 1, "request": "GET /api/lm/operations", "status": 200, "response": { "success": true, "enabled": true, "entries": [], "has_more": false } },
+    { "step": 2, "request": "POST /api/lm/loras/bulk-delete", "body": { "file_paths": ["{L}/beta.safetensors"], "dry_run": true }, "status": 200 },
+    { "step": 3, "request": "GET /api/lm/operations", "status": 200, "response_subset": { "entries": [] }, "_note": "A dry run is not logged." },
+    { "step": 4, "request": "POST /api/lm/loras/move_models_bulk", "body": { "file_paths": ["{L}/beta.safetensors", "{L}/gone.safetensors"], "target_path": "{L}/styles" }, "status": 200 },
+    { "step": 5, "request": "POST /api/lm/loras/rename", "body": { "file_path": "{L}/styles/beta.safetensors", "new_file_name": "bee" }, "status": 200 },
+    { "step": 6, "request": "POST /api/lm/loras/delete", "body": { "file_path": "{L}/styles/bee.safetensors" }, "status": 200, "response_subset": { "batch_id": "<A>" } },
+    { "step": 7, "request": "POST /api/lm/loras/rename-folder", "body": { "folder_path": "{L}/chars", "new_name": "people" }, "status": 200 },
+    { "step": 8, "request": "POST /api/lm/loras/delete-folder", "body": { "folder_path": "{L}/empty" }, "status": 200 },
+    { "step": 9, "request": "POST /api/lm/loras/exclude", "body": { "file_path": "{L}/alpha.safetensors" }, "status": 200 },
+    { "step": 10, "request": "POST /api/lm/loras/create-folder", "body": { "folder_path": "{L}/fresh" }, "status": 200 },
+    {
+      "step": 11,
+      "request": "GET /api/lm/operations",
+      "status": 200,
+      "response": {
+        "success": true,
+        "enabled": true,
+        "has_more": false,
+        "entries": [
+          { "id": "<text>", "ts": "<now>", "op": "delete_folder", "model_type": "loras", "summary": { "total": 1, "ok": 1, "failed": 0, "skipped": 0 }, "items": [{ "source": "{L}/empty", "target": null, "status": "ok", "error": null }], "items_truncated": false },
+          { "id": "<text>", "ts": "<now>", "op": "rename_folder", "model_type": "loras", "summary": { "total": 1, "ok": 1, "failed": 0, "skipped": 0 }, "items": [{ "source": "{L}/chars", "target": "{L}/people", "status": "ok", "error": null }], "items_truncated": false },
+          { "id": "<text>", "ts": "<now>", "op": "delete", "model_type": "loras", "summary": { "total": 1, "ok": 1, "failed": 0, "skipped": 0 }, "items": [{ "source": "{L}/styles/bee.safetensors", "target": null, "status": "ok", "error": null }], "items_truncated": false, "undo": { "batch_id": "<A>" } },
+          { "id": "<text>", "ts": "<now>", "op": "rename", "model_type": "loras", "summary": { "total": 1, "ok": 1, "failed": 0, "skipped": 0 }, "items": [{ "source": "{L}/styles/beta.safetensors", "target": "{L}/styles/bee.safetensors", "status": "ok", "error": null }], "items_truncated": false },
+          { "id": "<text>", "ts": "<now>", "op": "move", "model_type": "loras", "summary": { "total": 2, "ok": 1, "failed": 1, "skipped": 0 }, "items": [{ "source": "{L}/beta.safetensors", "target": "{L}/styles/beta.safetensors", "status": "ok", "error": null }, { "source": "{L}/gone.safetensors", "target": null, "status": "failed", "error": "<text>" }], "items_truncated": false }
+        ]
+      },
+      "_note": "Newest first; exclude and create-folder are not logged; a same-folder move item has status skipped."
+    },
+    { "step": 12, "request": "GET /api/lm/operations?limit=2", "status": 200, "assert": "the first two entries of step 11 and has_more true; remember the id of the second as <P>" },
+    { "step": 13, "request": "GET /api/lm/operations?limit=2&before=<P>", "status": 200, "assert": "entries 3 and 4 of step 11, has_more true" },
+    { "step": 14, "request": "GET /api/lm/operations?op=delete", "status": 200, "assert": "only the delete entry, has_more false" },
+    { "step": 15, "request": "GET /api/lm/operations?before=unknown-id", "status": 200, "response": { "success": true, "enabled": true, "entries": [], "has_more": false } },
+    { "step": 16, "request": "GET /api/lm/operations?op=nonsense", "status": 400, "response_subset": { "code": "invalid_parameter" } },
+    { "step": 17, "request": "GET /api/lm/operations?limit=x", "status": 400, "response_subset": { "code": "invalid_parameter" } },
+    { "step": 18, "request": "POST /api/lm/operations/clear", "body": {}, "status": 200, "response": { "success": true, "removed": 5 } },
+    { "step": 19, "request": "GET /api/lm/operations", "status": 200, "response_subset": { "entries": [], "has_more": false } },
+    { "step": 20, "settings": { "operation_log_max_entries": 2 } },
+    { "step": 21, "repeat": 3, "request": "POST /api/lm/loras/create-folder then POST /api/lm/loras/delete-folder", "body": { "folder_path": "{L}/tmp<n>" }, "_note": "three logged delete_folder operations" },
+    { "step": 22, "request": "GET /api/lm/operations", "status": 200, "assert": "two entries, the two newest (tmp3, tmp2)" },
+    { "step": 23, "settings": { "operation_log_max_entries": 0 } },
+    { "step": 24, "request": "POST /api/lm/loras/delete-folder", "body": { "folder_path": "{L}/leftovers" }, "status": 200 },
+    { "step": 25, "request": "GET /api/lm/operations", "status": 200, "response": { "success": true, "enabled": false, "entries": [], "has_more": false } }
+  ],
+  "operation_log_truncation": {
+    "_note": "Create 501 model files m001.safetensors ... m501.safetensors (1 byte each) in {L}/many, scan, and move them with one move_models_bulk request to {L}/moved.",
+    "expect": { "op": "move", "summary": { "total": 501, "ok": 501, "failed": 0, "skipped": 0 }, "items_length": 500, "items_truncated": true }
+  }
+}

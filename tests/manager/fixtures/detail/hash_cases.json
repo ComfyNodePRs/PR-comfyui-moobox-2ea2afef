@@ -1,0 +1,57 @@
+{
+  "_source": "The hashes are the SHA-256 of files of zero bytes of the sizes given in tests/manager/fixtures/library/library_tree.json.",
+  "_how": "Every case starts from a fresh copy of library_tree.json built in {L} and scanned once. `calculate` is POST /api/lm/loras/calculate-hash with the JSON body `{file_path}`; `progress` is GET /api/lm/loras/hash-progress?file_path=. `status` is 200 unless given. `patch` and `equals` describe the sidecar as in save_metadata_cases.json. {L} = the root with forward slashes.",
+  "zero_file_hashes": {
+    "100": "cd00e292c5970d3c5e2f0ffa5171e555bc46bfc4faddfb4a418b6840b86e79a3",
+    "2000": "2da42fb1d7bd8524e83d5a1e332bad697c8769ba430770a19bec630eb8ffcaa8",
+    "4000": "fc19b1997119425765295aeab72d76faa6927d4f83985d328c26f20468d6cc76"
+  },
+  "ok": [
+    {
+      "name": "a model whose sidecar has no hash",
+      "file_path": "{L}/beta2.safetensors",
+      "progress_before": { "success": true, "status": "idle", "bytes_done": 0, "bytes_total": 0 },
+      "answer": { "success": true, "sha256": "2da42fb1d7bd8524e83d5a1e332bad697c8769ba430770a19bec630eb8ffcaa8", "hash_status": "completed" },
+      "sidecar": "beta2.metadata.json",
+      "patch": { "sha256": "2da42fb1d7bd8524e83d5a1e332bad697c8769ba430770a19bec630eb8ffcaa8", "hash_status": "completed", "size": 2000 },
+      "progress_after": { "success": true, "status": "completed", "bytes_done": 2000, "bytes_total": 2000, "sha256": "2da42fb1d7bd8524e83d5a1e332bad697c8769ba430770a19bec630eb8ffcaa8" },
+      "list_item_after": { "file_name": "beta2", "sha256": "2da42fb1d7bd8524e83d5a1e332bad697c8769ba430770a19bec630eb8ffcaa8" },
+      "_note": "without a scan in between; `health=no_hash` no longer lists beta2; a quick scan afterwards answers updated 0; 60 s later (injected clock) the progress is idle again"
+    },
+    {
+      "name": "a model without a sidecar gets one with three keys",
+      "file_path": "{L}/styles/9lives.pt",
+      "answer": { "success": true, "sha256": "cd00e292c5970d3c5e2f0ffa5171e555bc46bfc4faddfb4a418b6840b86e79a3", "hash_status": "completed" },
+      "sidecar": "styles/9lives.metadata.json",
+      "equals": { "sha256": "cd00e292c5970d3c5e2f0ffa5171e555bc46bfc4faddfb4a418b6840b86e79a3", "hash_status": "completed", "size": 100 }
+    },
+    {
+      "name": "a fitting stored hash is answered without reading the file",
+      "file_path": "{L}/alpha.safetensors",
+      "answer": { "success": true, "sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa", "hash_status": "completed" },
+      "sidecar": "alpha.metadata.json",
+      "patch": {},
+      "_note": "the fixture hash is not the real one on purpose: the answer proves the file was not read; the model file is opened 0 times"
+    },
+    {
+      "name": "two requests at once share one read",
+      "file_path": "{L}/styles/anime/漢字.safetensors",
+      "requests": 2,
+      "answer": { "success": true, "sha256": "fc19b1997119425765295aeab72d76faa6927d4f83985d328c26f20468d6cc76", "hash_status": "completed" },
+      "_note": "both answers are equal; the model file is opened once"
+    },
+    {
+      "name": "the hash table survives a lost sidecar",
+      "steps": ["calculate {L}/beta2.safetensors", "delete {L}/beta2.metadata.json", "GET /api/lm/loras/scan", "calculate {L}/beta2.safetensors again"],
+      "_note": "after the scan the list item already shows the hash; the second calculate opens the model file 0 times and writes a sidecar equal to {sha256, hash_status: completed, size: 2000}"
+    }
+  ],
+  "errors": [
+    { "name": "unknown model", "file_path": "{L}/nope.safetensors", "status": 404, "code": "not_found" },
+    { "name": "no file_path", "body": {}, "status": 400, "code": "invalid_parameter" },
+    { "name": "file deleted after the scan", "before": "delete {L}/beta2.safetensors", "file_path": "{L}/beta2.safetensors", "status": 409, "code": "file_missing" },
+    { "name": "file changed while it was read", "inject": "append one byte to {L}/beta2.safetensors after the first block was read", "file_path": "{L}/beta2.safetensors", "status": 409, "code": "file_changed", "progress_after": { "success": true, "status": "failed" }, "_note": "no hash table row, the sidecar is unchanged" },
+    { "name": "unreadable sidecar", "before": "write the text `{broken` to {L}/beta2.metadata.json", "file_path": "{L}/beta2.safetensors", "status": 409, "code": "sidecar_unreadable", "_note": "decided before the file is read" },
+    { "name": "progress of an unknown model", "progress": "{L}/nope.safetensors", "status": 404, "code": "not_found" }
+  ]
+}

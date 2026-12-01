@@ -1,0 +1,220 @@
+{
+  "_source": "Written by hand. Shapes of `expect_overview`, `expect_old_versions` and `expect_versions_700` follow ui/src/api/types.ts; the Eldreda model (id 700) mirrors the case of ui/tests/versionManagement.test.ts. All names, ids and dates are invented. Nothing here was taken from the old backend.",
+  "_how": "Create an empty folder {L} as the only loras root. For every entry of `files` create `<path>` with `size` zero bytes (modification time `mtime`, epoch seconds, where given) and, unless `sidecar` is null, `<stem>.metadata.json` holding `sidecar` plus `file_name` (the stem) and `sha256` (64 times the first character of the stem). Scan. Then put `store` into the update tables and set the clock to `now`. `{L}` in expectations is the root with forward slashes. `preview_url` is \"\" for every file (no preview files), so every `previewUrl` below is null.",
+  "now": "2026-11-30T12:00:00Z",
+  "library": "loras",
+  "settings": { "version_grouping": "same_base", "hide_early_access_updates": false, "hide_paid_updates": false },
+  "files": [
+    { "path": "styles/ink_v1.safetensors", "size": 1000, "sidecar": { "model_name": "Ink Style", "base_model": "Illustrious", "civitai": { "id": 1001, "modelId": 100, "name": "v1.0", "publishedAt": "2026-01-01T00:00:00.000Z", "model": { "name": "Ink Style", "type": "LORA" } } } },
+    { "path": "styles/watercolor_a.safetensors", "size": 1100, "sidecar": { "model_name": "Watercolor", "base_model": "Illustrious", "civitai": { "id": 2001, "modelId": 200, "name": "StyleA", "publishedAt": "2026-02-01T00:00:00.000Z", "model": { "name": "Watercolor", "type": "LORA" } } } },
+    { "path": "tools/detail_v1.safetensors", "size": 1200, "sidecar": { "model_name": "Detail Tweaker", "base_model": "SDXL 1.0", "civitai": { "id": 3001, "modelId": 300, "name": "v1", "publishedAt": "2026-05-01T00:00:00.000Z", "model": { "name": "Detail Tweaker", "type": "LORA" } } } },
+    { "path": "styles/muted_v1.safetensors", "size": 1300, "sidecar": { "model_name": "Muted", "base_model": "Illustrious", "civitai": { "id": 4001, "modelId": 400, "name": "v1", "publishedAt": "2026-01-01T00:00:00.000Z", "model": { "name": "Muted", "type": "LORA" } } } },
+    { "path": "styles/paint_v1.safetensors", "size": 1400, "sidecar": { "model_name": "Paint", "base_model": "Illustrious", "civitai": { "id": 5001, "modelId": 500, "name": "v1.0", "publishedAt": "2026-01-01T00:00:00.000Z", "model": { "name": "Paint", "type": "LORA" } } } },
+    { "path": "new/unchecked_v1.safetensors", "size": 1500, "sidecar": { "model_name": "Unchecked", "base_model": "Illustrious", "civitai": { "id": 6001, "modelId": 600, "name": "v1", "publishedAt": "2026-01-01T00:00:00.000Z", "model": { "name": "Unchecked", "type": "LORA" } } } },
+    { "path": "chars/eldreda_v1.safetensors", "size": 1048576, "mtime": 1700000000, "sidecar": { "model_name": "Eldreda", "base_model": "Anima", "civitai": { "id": 7001, "modelId": 700, "name": "v1.0", "publishedAt": "2026-01-01T00:00:00.000Z", "model": { "name": "Eldreda", "type": "LORA" } } } },
+    { "path": "chars/eldreda_v1_fp8.safetensors", "size": 1048576, "mtime": 1700000000, "sidecar": { "model_name": "Eldreda", "base_model": "Anima", "civitai": { "id": 7001, "modelId": 700, "name": "v1.0", "publishedAt": "2026-01-01T00:00:00.000Z", "model": { "name": "Eldreda", "type": "LORA" } } } },
+    { "path": "chars/eldreda_v15.safetensors", "size": 2097152, "mtime": 1700000000, "sidecar": { "model_name": "Eldreda", "base_model": "Anima", "civitai": { "id": 7015, "modelId": 700, "name": "v1.5", "publishedAt": "2026-03-01T00:00:00.000Z", "model": { "name": "Eldreda", "type": "LORA" } } } },
+    { "path": "chars/eldreda_il.safetensors", "size": 3000, "mtime": 1700000000, "sidecar": { "model_name": "Eldreda", "base_model": "Illustrious", "civitai": { "id": 7003, "modelId": 700, "name": "v1.0 Illustrious", "publishedAt": "2026-01-02T00:00:00.000Z", "model": { "name": "Eldreda", "type": "LORA" } } } },
+    { "path": "old/gone_v1.safetensors", "size": 1600, "sidecar": { "model_name": "Gone", "base_model": "Illustrious", "civitai": { "id": 8001, "modelId": 800, "name": "v1", "publishedAt": "2025-01-01T00:00:00.000Z", "model": { "name": "Gone", "type": "LORA" } } } },
+    { "path": "old/excluded_v1.safetensors", "size": 1700, "sidecar": { "model_name": "Excluded", "base_model": "Illustrious", "exclude": true, "civitai": { "id": 9001, "modelId": 900, "name": "v1", "publishedAt": "2025-01-01T00:00:00.000Z", "model": { "name": "Excluded", "type": "LORA" } } } },
+    { "path": "homemade.safetensors", "size": 1800, "sidecar": null }
+  ],
+  "store": {
+    "_note": "`models`: one stored remote model per entry. `versions` are the stored remote versions in Civitai's order (`position` = index). Absent keys are null. `size_bytes` is the primary weight file.",
+    "models": [
+      { "model_id": 100, "name": "Ink Style", "type": "LORA", "status": "ok", "checked_at": "2026-11-29T12:00:00Z", "versions": [
+        { "version_id": 1003, "name": "v2.0 fp8", "base_model": "Illustrious", "released_at": "2026-03-01T06:00:00Z", "size_bytes": 114000000, "file_count": 1, "usage_control": "Download", "preview_url": "https://image.civitai.com/example/1003.jpeg" },
+        { "version_id": 1002, "name": "v2.0", "base_model": "Illustrious", "released_at": "2026-03-01T00:00:00Z", "size_bytes": 228000000, "file_count": 1, "usage_control": "Download", "preview_url": "https://image.civitai.com/example/1002.jpeg", "description": "<p>Sharper lines.</p><ul><li>new tags</li><li>less noise</li></ul>", "files": [ { "type": "Model", "format": "SafeTensor", "precision": "fp16", "size": "full", "sizeBytes": 228000000, "primary": true } ] },
+        { "version_id": 1001, "name": "v1.0", "base_model": "Illustrious", "released_at": "2026-01-01T00:00:00Z", "size_bytes": 228000000, "file_count": 1, "usage_control": "Download" }
+      ] },
+      { "model_id": 200, "name": "Watercolor", "type": "LORA", "status": "ok", "checked_at": "2026-11-20T12:00:00Z", "versions": [
+        { "version_id": 2002, "name": "StyleB", "base_model": "Illustrious", "released_at": "2026-04-01T00:00:00Z", "size_bytes": 100000000, "file_count": 1, "usage_control": "Download" },
+        { "version_id": 2001, "name": "StyleA", "base_model": "Illustrious", "released_at": "2026-02-01T00:00:00Z", "size_bytes": 100000000, "file_count": 1, "usage_control": "Download" }
+      ] },
+      { "model_id": 300, "name": "Detail Tweaker", "type": "LORA", "status": "ok", "checked_at": "2026-11-29T12:00:00Z", "versions": [
+        { "version_id": 3002, "name": "v1 remapped", "base_model": "SDXL 1.0", "released_at": "2026-05-01T10:00:00Z", "size_bytes": 1024000, "file_count": 1, "usage_control": "Download" },
+        { "version_id": 3001, "name": "v1", "base_model": "SDXL 1.0", "released_at": "2026-05-01T00:00:00Z", "size_bytes": 1024000, "file_count": 1, "usage_control": "Download" }
+      ] },
+      { "model_id": 400, "name": "Muted", "type": "LORA", "status": "ok", "checked_at": "2026-10-01T12:00:00Z", "versions": [
+        { "version_id": 4002, "name": "v2", "base_model": "Illustrious", "released_at": "2026-06-01T00:00:00Z", "size_bytes": 50000000, "file_count": 1, "usage_control": "Download" },
+        { "version_id": 4001, "name": "v1", "base_model": "Illustrious", "released_at": "2026-01-01T00:00:00Z", "size_bytes": 50000000, "file_count": 1, "usage_control": "Download" }
+      ] },
+      { "model_id": 500, "name": "Paint", "type": "LORA", "status": "ok", "checked_at": "2026-11-29T12:00:00Z", "versions": [
+        { "version_id": 5004, "name": "v1.0", "base_model": "Pony", "released_at": "2026-08-01T00:00:00Z", "size_bytes": 60000000, "file_count": 1, "usage_control": "Download" },
+        { "version_id": 5003, "name": "v3.0", "base_model": "Illustrious", "released_at": "2026-07-01T00:00:00Z", "size_bytes": 60000000, "file_count": 1, "usage_control": "Download", "availability": "EarlyAccess", "early_access_ends_at": "2026-12-15T00:00:00Z" },
+        { "version_id": 5002, "name": "v2.0", "base_model": "Illustrious", "released_at": "2026-02-01T00:00:00Z", "size_bytes": 60000000, "file_count": 1, "usage_control": "Download" },
+        { "version_id": 5001, "name": "v1.0", "base_model": "Illustrious", "released_at": "2026-01-01T00:00:00Z", "size_bytes": 60000000, "file_count": 1, "usage_control": "Download" }
+      ] },
+      { "model_id": 700, "name": "Eldreda", "type": "LORA", "status": "ok", "checked_at": "2026-11-29T12:00:00Z", "versions": [
+        { "version_id": 7002, "name": "v2.0", "base_model": "Anima", "released_at": "2026-06-01T00:00:00Z", "size_bytes": 2097152, "file_count": 1, "usage_control": "Download" },
+        { "version_id": 7015, "name": "v1.5", "base_model": "Anima", "released_at": "2026-03-01T00:00:00Z", "size_bytes": 2097152, "file_count": 1, "usage_control": "Download" },
+        { "version_id": 7004, "name": "v1.0 Remapped Anima 2.9B", "base_model": "Anima 2.9B", "released_at": "2026-01-05T00:00:00Z", "size_bytes": 2097152, "file_count": 1, "usage_control": "Download" },
+        { "version_id": 7003, "name": "v1.0 Illustrious", "base_model": "Illustrious", "released_at": "2026-01-02T00:00:00Z", "size_bytes": 3000, "file_count": 1, "usage_control": "Download" },
+        { "version_id": 7001, "name": "v1.0", "base_model": "Anima", "released_at": "2026-01-01T00:00:00Z", "size_bytes": 1048576, "file_count": 1, "usage_control": "Download" }
+      ] },
+      { "model_id": 800, "name": "Gone", "type": "LORA", "status": "missing", "checked_at": "2026-11-29T12:00:00Z", "versions": [
+        { "version_id": 8002, "name": "v2", "base_model": "Illustrious", "released_at": "2025-06-01T00:00:00Z", "size_bytes": 1, "file_count": 1, "usage_control": "Download" },
+        { "version_id": 8001, "name": "v1", "base_model": "Illustrious", "released_at": "2025-01-01T00:00:00Z", "size_bytes": 1, "file_count": 1, "usage_control": "Download" }
+      ] }
+    ],
+    "ignored_models": [400],
+    "ignored_versions": [ { "model_id": 500, "version_id": 5002 } ]
+  },
+  "expect_list_flags": {
+    "_note": "`update_available` and `version_count` of GET loras/list per file stem. `list?update_available_only=true` answers exactly the stems that are true here.",
+    "update_available": { "ink_v1": true, "watercolor_a": true, "detail_v1": true, "muted_v1": false, "paint_v1": true, "unchecked_v1": false, "eldreda_v1": true, "eldreda_v1_fp8": true, "eldreda_v15": true, "eldreda_il": false, "gone_v1": false, "homemade": false },
+    "version_count": { "ink_v1": 1, "eldreda_v1": 4, "eldreda_il": 4, "homemade": null }
+  },
+  "expect_overview": {
+    "success": true,
+    "modelType": "lora",
+    "settings": { "hideEarlyAccessUpdates": false, "hidePaidUpdates": false },
+    "totals": { "likely": 3, "possible": 1, "hidden": 2, "groups": 6, "upToDate": 1 },
+    "models": { "local": 8, "tracked": 7, "checked": 7, "untracked": 1, "neverChecked": 0 },
+    "unchecked": 1,
+    "oldestCheckedAt": "2026-10-01T12:00:00Z",
+    "newestCheckedAt": "2026-11-29T12:00:00Z",
+    "groups": [
+      {
+        "key": "500:illustrious", "modelId": 500, "modelName": "Paint", "baseModel": "Illustrious", "tier": "likely", "isIgnored": false,
+        "lastCheckedAt": "2026-11-29T12:00:00Z", "ownedVersionIds": [5001],
+        "newestOwned": { "versionId": 5001, "name": "v1.0", "releasedAt": "2026-01-01T00:00:00Z", "sizeBytes": 60000000 },
+        "previewNsfwLevel": 0,
+        "localCards": [ { "filePath": "{L}/styles/paint_v1.safetensors", "fileName": "paint_v1", "folder": "styles", "baseModel": "Illustrious", "versionId": 5001, "versionName": "v1.0", "releasedAt": "2026-01-01T00:00:00Z", "sizeBytes": 1400, "previewUrl": null, "previewNsfwLevel": 0 } ],
+        "candidates": [
+          { "versionId": 5003, "name": "v3.0", "baseModel": "Illustrious", "releasedAt": "2026-07-01T00:00:00Z", "sizeBytes": 60000000, "fileCount": 1, "usageControl": "Download", "isEarlyAccess": true, "earlyAccessEndsAt": "2026-12-15T00:00:00Z", "isPaid": false, "previewUrl": null, "hasBeenDownloaded": false, "isIgnored": false, "confidence": "likely", "reason": "next_version_same_base", "hiddenBecause": [], "description": null, "fileFormat": null, "precision": null, "files": [] },
+          { "versionId": 5002, "name": "v2.0", "baseModel": "Illustrious", "releasedAt": "2026-02-01T00:00:00Z", "sizeBytes": 60000000, "fileCount": 1, "usageControl": "Download", "isEarlyAccess": false, "earlyAccessEndsAt": null, "isPaid": false, "previewUrl": null, "hasBeenDownloaded": false, "isIgnored": true, "confidence": "likely", "reason": "next_version_same_base", "hiddenBecause": ["ignored"], "description": null, "fileFormat": null, "precision": null, "files": [] },
+          { "versionId": 5004, "name": "v1.0", "baseModel": "Pony", "releasedAt": "2026-08-01T00:00:00Z", "sizeBytes": 60000000, "fileCount": 1, "usageControl": "Download", "isEarlyAccess": false, "earlyAccessEndsAt": null, "isPaid": false, "previewUrl": null, "hasBeenDownloaded": false, "isIgnored": false, "confidence": "possible", "reason": "other_base", "hiddenBecause": ["other_base"], "description": null, "fileFormat": null, "precision": null, "files": [] }
+        ]
+      },
+      {
+        "key": "700:anima", "modelId": 700, "modelName": "Eldreda", "baseModel": "Anima", "tier": "likely", "isIgnored": false,
+        "lastCheckedAt": "2026-11-29T12:00:00Z", "ownedVersionIds": [7015, 7001],
+        "newestOwned": { "versionId": 7015, "name": "v1.5", "releasedAt": "2026-03-01T00:00:00Z", "sizeBytes": 2097152 },
+        "previewNsfwLevel": 0,
+        "localCards": [
+          { "filePath": "{L}/chars/eldreda_v15.safetensors", "fileName": "eldreda_v15", "folder": "chars", "baseModel": "Anima", "versionId": 7015, "versionName": "v1.5", "releasedAt": "2026-03-01T00:00:00Z", "sizeBytes": 2097152, "previewUrl": null, "previewNsfwLevel": 0 },
+          { "filePath": "{L}/chars/eldreda_v1.safetensors", "fileName": "eldreda_v1", "folder": "chars", "baseModel": "Anima", "versionId": 7001, "versionName": "v1.0", "releasedAt": "2026-01-01T00:00:00Z", "sizeBytes": 1048576, "previewUrl": null, "previewNsfwLevel": 0 },
+          { "filePath": "{L}/chars/eldreda_v1_fp8.safetensors", "fileName": "eldreda_v1_fp8", "folder": "chars", "baseModel": "Anima", "versionId": 7001, "versionName": "v1.0", "releasedAt": "2026-01-01T00:00:00Z", "sizeBytes": 1048576, "previewUrl": null, "previewNsfwLevel": 0 }
+        ],
+        "candidates": [
+          { "versionId": 7002, "name": "v2.0", "baseModel": "Anima", "releasedAt": "2026-06-01T00:00:00Z", "sizeBytes": 2097152, "fileCount": 1, "usageControl": "Download", "isEarlyAccess": false, "earlyAccessEndsAt": null, "isPaid": false, "previewUrl": null, "hasBeenDownloaded": false, "isIgnored": false, "confidence": "likely", "reason": "next_version_same_base", "hiddenBecause": [], "description": null, "fileFormat": null, "precision": null, "files": [] }
+        ]
+      },
+      {
+        "key": "100:illustrious", "modelId": 100, "modelName": "Ink Style", "baseModel": "Illustrious", "tier": "likely", "isIgnored": false,
+        "lastCheckedAt": "2026-11-29T12:00:00Z", "ownedVersionIds": [1001],
+        "newestOwned": { "versionId": 1001, "name": "v1.0", "releasedAt": "2026-01-01T00:00:00Z", "sizeBytes": 228000000 },
+        "previewNsfwLevel": 0,
+        "localCards": [ { "filePath": "{L}/styles/ink_v1.safetensors", "fileName": "ink_v1", "folder": "styles", "baseModel": "Illustrious", "versionId": 1001, "versionName": "v1.0", "releasedAt": "2026-01-01T00:00:00Z", "sizeBytes": 1000, "previewUrl": null, "previewNsfwLevel": 0 } ],
+        "candidates": [
+          { "versionId": 1002, "name": "v2.0", "baseModel": "Illustrious", "releasedAt": "2026-03-01T00:00:00Z", "sizeBytes": 228000000, "fileCount": 1, "usageControl": "Download", "isEarlyAccess": false, "earlyAccessEndsAt": null, "isPaid": false, "previewUrl": "https://image.civitai.com/example/1002.jpeg", "hasBeenDownloaded": false, "isIgnored": false, "confidence": "likely", "reason": "next_version_same_base", "hiddenBecause": [], "description": "Sharper lines.\n- new tags\n- less noise", "fileFormat": "SafeTensor", "precision": "fp16", "files": [ { "type": "Model", "format": "SafeTensor", "precision": "fp16", "size": "full", "sizeBytes": 228000000, "primary": true } ] },
+          { "versionId": 1003, "name": "v2.0 fp8", "baseModel": "Illustrious", "releasedAt": "2026-03-01T06:00:00Z", "sizeBytes": 114000000, "fileCount": 1, "usageControl": "Download", "isEarlyAccess": false, "earlyAccessEndsAt": null, "isPaid": false, "previewUrl": "https://image.civitai.com/example/1003.jpeg", "hasBeenDownloaded": false, "isIgnored": false, "confidence": "variant", "reason": "looks_like_format_variant", "hiddenBecause": [], "description": null, "fileFormat": null, "precision": null, "files": [] }
+        ]
+      },
+      {
+        "key": "200:illustrious", "modelId": 200, "modelName": "Watercolor", "baseModel": "Illustrious", "tier": "possible", "isIgnored": false,
+        "lastCheckedAt": "2026-11-20T12:00:00Z", "ownedVersionIds": [2001],
+        "newestOwned": { "versionId": 2001, "name": "StyleA", "releasedAt": "2026-02-01T00:00:00Z", "sizeBytes": 100000000 },
+        "previewNsfwLevel": 0,
+        "localCards": [ { "filePath": "{L}/styles/watercolor_a.safetensors", "fileName": "watercolor_a", "folder": "styles", "baseModel": "Illustrious", "versionId": 2001, "versionName": "StyleA", "releasedAt": "2026-02-01T00:00:00Z", "sizeBytes": 1100, "previewUrl": null, "previewNsfwLevel": 0 } ],
+        "candidates": [
+          { "versionId": 2002, "name": "StyleB", "baseModel": "Illustrious", "releasedAt": "2026-04-01T00:00:00Z", "sizeBytes": 100000000, "fileCount": 1, "usageControl": "Download", "isEarlyAccess": false, "earlyAccessEndsAt": null, "isPaid": false, "previewUrl": null, "hasBeenDownloaded": false, "isIgnored": false, "confidence": "possible", "reason": "parallel_line", "hiddenBecause": [], "description": null, "fileFormat": null, "precision": null, "files": [] }
+        ]
+      },
+      {
+        "key": "400:illustrious", "modelId": 400, "modelName": "Muted", "baseModel": "Illustrious", "tier": "hidden", "isIgnored": true,
+        "lastCheckedAt": "2026-10-01T12:00:00Z", "ownedVersionIds": [4001],
+        "newestOwned": { "versionId": 4001, "name": "v1", "releasedAt": "2026-01-01T00:00:00Z", "sizeBytes": 50000000 },
+        "previewNsfwLevel": 0,
+        "localCards": [ { "filePath": "{L}/styles/muted_v1.safetensors", "fileName": "muted_v1", "folder": "styles", "baseModel": "Illustrious", "versionId": 4001, "versionName": "v1", "releasedAt": "2026-01-01T00:00:00Z", "sizeBytes": 1300, "previewUrl": null, "previewNsfwLevel": 0 } ],
+        "candidates": [
+          { "versionId": 4002, "name": "v2", "baseModel": "Illustrious", "releasedAt": "2026-06-01T00:00:00Z", "sizeBytes": 50000000, "fileCount": 1, "usageControl": "Download", "isEarlyAccess": false, "earlyAccessEndsAt": null, "isPaid": false, "previewUrl": null, "hasBeenDownloaded": false, "isIgnored": true, "confidence": "likely", "reason": "next_version_same_base", "hiddenBecause": ["ignored"], "description": null, "fileFormat": null, "precision": null, "files": [] }
+        ]
+      },
+      {
+        "key": "300:sdxl 1.0", "modelId": 300, "modelName": "Detail Tweaker", "baseModel": "SDXL 1.0", "tier": "hidden", "isIgnored": false,
+        "lastCheckedAt": "2026-11-29T12:00:00Z", "ownedVersionIds": [3001],
+        "newestOwned": { "versionId": 3001, "name": "v1", "releasedAt": "2026-05-01T00:00:00Z", "sizeBytes": 1024000 },
+        "previewNsfwLevel": 0,
+        "localCards": [ { "filePath": "{L}/tools/detail_v1.safetensors", "fileName": "detail_v1", "folder": "tools", "baseModel": "SDXL 1.0", "versionId": 3001, "versionName": "v1", "releasedAt": "2026-05-01T00:00:00Z", "sizeBytes": 1200, "previewUrl": null, "previewNsfwLevel": 0 } ],
+        "candidates": [
+          { "versionId": 3002, "name": "v1 remapped", "baseModel": "SDXL 1.0", "releasedAt": "2026-05-01T10:00:00Z", "sizeBytes": 1024000, "fileCount": 1, "usageControl": "Download", "isEarlyAccess": false, "earlyAccessEndsAt": null, "isPaid": false, "previewUrl": null, "hasBeenDownloaded": false, "isIgnored": false, "confidence": "variant", "reason": "looks_like_format_variant", "hiddenBecause": [], "description": null, "fileFormat": null, "precision": null, "files": [] }
+        ]
+      }
+    ]
+  },
+  "expect_overview_variants": [
+    {
+      "name": "hide_early_access_on",
+      "change": { "settings": { "hide_early_access_updates": true } },
+      "expect": {
+        "settings": { "hideEarlyAccessUpdates": true, "hidePaidUpdates": false },
+        "totals": { "likely": 2, "possible": 1, "hidden": 3, "groups": 6, "upToDate": 1 },
+        "_note": "Candidate 5003 gets hiddenBecause [\"early_access\"] and keeps isEarlyAccess true; the line 500:illustrious has no visible candidate left and becomes tier hidden, first of the hidden lines (its best candidate is the newest).",
+        "group_order": ["700:anima", "100:illustrious", "200:illustrious", "500:illustrious", "400:illustrious", "300:sdxl 1.0"],
+        "update_available": { "paint_v1": false }
+      }
+    },
+    {
+      "name": "early_access_over",
+      "change": { "now": "2026-12-16T00:00:00Z" },
+      "expect": { "candidate_5003": { "isEarlyAccess": false, "earlyAccessEndsAt": "2026-12-15T00:00:00Z", "hiddenBecause": [] } }
+    },
+    {
+      "name": "restore_model_400",
+      "change": { "ignored_models": [] },
+      "expect": { "totals": { "likely": 4, "possible": 1, "hidden": 1, "groups": 6, "upToDate": 1 }, "group_400": { "tier": "likely", "isIgnored": false, "candidate_4002": { "isIgnored": false, "hiddenBecause": [] } }, "update_available": { "muted_v1": true } }
+    },
+    {
+      "name": "own_the_candidate",
+      "change": { "add_file": { "path": "chars/eldreda_v2.safetensors", "size": 2097152, "sidecar": { "model_name": "Eldreda", "base_model": "Anima", "civitai": { "id": 7002, "modelId": 700, "name": "v2.0", "publishedAt": "2026-06-01T00:00:00.000Z" } } } },
+      "expect": { "_note": "Read-time ownership: no update table is written, yet the line 700:anima has no candidate any more.", "totals": { "likely": 2, "possible": 1, "hidden": 2, "groups": 5, "upToDate": 2 }, "update_available": { "eldreda_v1": false, "eldreda_v15": false, "eldreda_v2": false } }
+    },
+    {
+      "name": "version_grouping_any",
+      "change": { "settings": { "version_grouping": "any" } },
+      "expect": { "_note": "The overview is unchanged. Only the list flag changes: 7002 (Anima) is newer than every owned version of model 700, so the Illustrious file is flagged too.", "update_available": { "eldreda_il": true, "paint_v1": true } }
+    }
+  ],
+  "expect_old_versions": {
+    "success": true,
+    "modelType": "lora",
+    "totals": { "groups": 1, "olderVersions": 1, "olderFiles": 2, "olderBytes": 2097152 },
+    "groups": [
+      {
+        "key": "700:anima", "modelId": 700, "modelName": "Eldreda", "baseModel": "Anima",
+        "newest": { "versionId": 7015, "name": "v1.5", "releasedAt": "2026-03-01T00:00:00Z", "sizeBytes": 2097152, "files": [ { "filePath": "{L}/chars/eldreda_v15.safetensors", "fileName": "eldreda_v15.safetensors", "folder": "chars", "sizeBytes": 2097152, "modified": 1700000000, "previewUrl": null, "previewNsfwLevel": 0 } ] },
+        "older": [
+          { "versionId": 7001, "name": "v1.0", "releasedAt": "2026-01-01T00:00:00Z", "sizeBytes": 2097152, "files": [
+            { "filePath": "{L}/chars/eldreda_v1.safetensors", "fileName": "eldreda_v1.safetensors", "folder": "chars", "sizeBytes": 1048576, "modified": 1700000000, "previewUrl": null, "previewNsfwLevel": 0 },
+            { "filePath": "{L}/chars/eldreda_v1_fp8.safetensors", "fileName": "eldreda_v1_fp8.safetensors", "folder": "chars", "sizeBytes": 1048576, "modified": 1700000000, "previewUrl": null, "previewNsfwLevel": 0 }
+          ] }
+        ]
+      }
+    ]
+  },
+  "expect_versions_700": {
+    "_request": "GET /api/lm/loras/updates/versions/700",
+    "success": true,
+    "record": {
+      "modelId": 700, "hasUpdate": true, "shouldIgnore": false, "lastCheckedAt": 1795953600,
+      "versions": [
+        { "versionId": 7002, "name": "v2.0", "baseModel": "Anima", "releasedAt": "2026-06-01T00:00:00Z", "sizeBytes": 2097152, "previewUrl": null, "isInLibrary": false, "hasBeenDownloaded": false, "shouldIgnore": false, "isEarlyAccess": false, "earlyAccessEndsAt": null, "isPaid": false, "paidAccess": null, "usageControl": "Download", "fileCount": 1, "fileName": null, "filePath": null, "localFiles": [] },
+        { "versionId": 7015, "name": "v1.5", "baseModel": "Anima", "releasedAt": "2026-03-01T00:00:00Z", "sizeBytes": 2097152, "previewUrl": null, "isInLibrary": true, "hasBeenDownloaded": false, "shouldIgnore": false, "isEarlyAccess": false, "earlyAccessEndsAt": null, "isPaid": false, "paidAccess": null, "usageControl": "Download", "fileCount": 1, "fileName": "eldreda_v15.safetensors", "filePath": "{L}/chars/eldreda_v15.safetensors", "localFiles": [ { "filePath": "{L}/chars/eldreda_v15.safetensors", "fileName": "eldreda_v15", "folder": "chars", "baseModel": "Anima", "sizeBytes": 2097152, "modified": 1700000000 } ] },
+        { "versionId": 7004, "name": "v1.0 Remapped Anima 2.9B", "baseModel": "Anima 2.9B", "releasedAt": "2026-01-05T00:00:00Z", "sizeBytes": 2097152, "previewUrl": null, "isInLibrary": false, "hasBeenDownloaded": false, "shouldIgnore": false, "isEarlyAccess": false, "earlyAccessEndsAt": null, "isPaid": false, "paidAccess": null, "usageControl": "Download", "fileCount": 1, "fileName": null, "filePath": null, "localFiles": [] },
+        { "versionId": 7003, "name": "v1.0 Illustrious", "baseModel": "Illustrious", "releasedAt": "2026-01-02T00:00:00Z", "sizeBytes": 3000, "previewUrl": null, "isInLibrary": true, "hasBeenDownloaded": false, "shouldIgnore": false, "isEarlyAccess": false, "earlyAccessEndsAt": null, "isPaid": false, "paidAccess": null, "usageControl": "Download", "fileCount": 1, "fileName": "eldreda_il.safetensors", "filePath": "{L}/chars/eldreda_il.safetensors", "localFiles": [ { "filePath": "{L}/chars/eldreda_il.safetensors", "fileName": "eldreda_il", "folder": "chars", "baseModel": "Illustrious", "sizeBytes": 3000, "modified": 1700000000 } ] },
+        { "versionId": 7001, "name": "v1.0", "baseModel": "Anima", "releasedAt": "2026-01-01T00:00:00Z", "sizeBytes": 1048576, "previewUrl": null, "isInLibrary": true, "hasBeenDownloaded": false, "shouldIgnore": false, "isEarlyAccess": false, "earlyAccessEndsAt": null, "isPaid": false, "paidAccess": null, "usageControl": "Download", "fileCount": 1, "fileName": "eldreda_v1.safetensors", "filePath": "{L}/chars/eldreda_v1.safetensors", "localFiles": [
+          { "filePath": "{L}/chars/eldreda_v1.safetensors", "fileName": "eldreda_v1", "folder": "chars", "baseModel": "Anima", "sizeBytes": 1048576, "modified": 1700000000 },
+          { "filePath": "{L}/chars/eldreda_v1_fp8.safetensors", "fileName": "eldreda_v1_fp8", "folder": "chars", "baseModel": "Anima", "sizeBytes": 1048576, "modified": 1700000000 }
+        ] }
+      ]
+    }
+  },
+  "expect_versions_other": [
+    { "_request": "GET /api/lm/loras/updates/versions/600", "_note": "Never checked: the local versions only, from the sidecar.", "record": { "modelId": 600, "hasUpdate": false, "shouldIgnore": false, "lastCheckedAt": null, "versions": [ { "versionId": 6001, "name": "v1", "baseModel": "Illustrious", "releasedAt": "2026-01-01T00:00:00Z", "sizeBytes": 1500, "previewUrl": null, "isInLibrary": true, "hasBeenDownloaded": false, "shouldIgnore": false, "isEarlyAccess": false, "earlyAccessEndsAt": null, "isPaid": false, "paidAccess": null, "usageControl": null, "fileCount": null, "fileName": "unchecked_v1.safetensors", "filePath": "{L}/new/unchecked_v1.safetensors", "localFiles": [ { "filePath": "{L}/new/unchecked_v1.safetensors", "fileName": "unchecked_v1", "folder": "new", "baseModel": "Illustrious", "sizeBytes": 1500, "modified": "<mtime of the file>" } ] } ] } },
+    { "_request": "GET /api/lm/loras/updates/versions/400", "_note": "Ignored model.", "record_contains": { "modelId": 400, "hasUpdate": false, "shouldIgnore": true } },
+    { "_request": "GET /api/lm/loras/updates/versions/500", "record_contains": { "modelId": 500, "hasUpdate": true, "shouldIgnore": false }, "version_5002_contains": { "shouldIgnore": true }, "version_5003_contains": { "isEarlyAccess": true, "earlyAccessEndsAt": "2026-12-15T00:00:00Z" } },
+    { "_request": "GET /api/lm/loras/updates/versions/424242", "_note": "No local file and no stored model.", "body": { "success": true, "record": null } }
+  ]
+}

@@ -1,0 +1,37 @@
+{
+  "name": "moobox-lm-ui",
+  "version": "1.0.0",
+  "license": "MIT",
+  "private": true,
+  "type": "module",
+  "description": "MooBox LM web UI (single-page app served at /lm-ui/)",
+  "dependencies": {
+    "@vueuse/core": "13.9.0",
+    "class-variance-authority": "0.7.1",
+    "clsx": "2.1.1",
+    "reka-ui": "2.11.0",
+    "tailwind-merge": "3.7.0",
+    "vue": "3.5.26",
+    "vue-router": "4.5.1"
+  },
+  "devDependencies": {
+    "@tailwindcss/vite": "4.3.5",
+    "@types/node": "22.19.5",
+    "@vitejs/plugin-vue": "5.2.4",
+    "@vue/test-utils": "2.4.6",
+    "jsdom": "26.1.0",
+    "tailwindcss": "4.3.5",
+    "typescript": "5.9.3",
+    "vite": "6.4.1",
+    "vitest": "3.2.4",
+    "vue-tsc": "2.2.12"
+  },
+  "scripts": {
+    "dev": "vite",
+    "build": "bun scripts/vue-tsc.cjs --noEmit && vite build && node scripts/source-hash.cjs write",
+    "preview": "vite preview",
+    "typecheck": "bun scripts/vue-tsc.cjs --noEmit",
+    "test": "vitest run",
+    "test:watch": "vitest"
+  }
+}

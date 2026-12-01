@@ -1,0 +1,113 @@
+{
+  "_source": "The pinned tool list. A test compares it with GET agent/tools in both directions; a tool that is not here must not exist.",
+  "read": [
+    "search_models",
+    "get_model",
+    "list_folders",
+    "library_stats",
+    "find_duplicates",
+    "find_name_conflicts",
+    "list_recipes",
+    "get_recipe",
+    "list_downloads",
+    "list_updates",
+    "run_diagnostics"
+  ],
+  "write": [
+    "edit_metadata",
+    "add_tags",
+    "rename_model",
+    "move_models",
+    "delete_models",
+    "exclude_models",
+    "fetch_metadata",
+    "queue_download"
+  ],
+  "danger": [
+    "delete_models"
+  ],
+  "never_a_tool": [
+    "settings",
+    "secrets",
+    "backups",
+    "sidecar migration",
+    "metadata archive",
+    "purge or hard delete",
+    "folder rename or delete",
+    "auto-organize",
+    "recipe changes",
+    "raw paths",
+    "SQL",
+    "HTTP requests",
+    "shell"
+  ],
+  "path_form": {
+    "example": "loras:styles/alpha.safetensors",
+    "refused": [
+      "D:/models/loras/a.safetensors",
+      "/data/a.safetensors",
+      "loras:../a.safetensors",
+      "loras:/a.safetensors",
+      "nolib:a.safetensors",
+      "loras:a\u0000.safetensors"
+    ]
+  },
+  "limits": {
+    "list_items": 50,
+    "result_chars": 8000,
+    "llm_calls_per_turn": 8,
+    "tool_calls_per_turn": 24,
+    "context_chars": 60000,
+    "sessions": 4,
+    "session_idle_minutes": 60,
+    "pending_call_minutes": 10
+  },
+  "argument_schemas": {
+    "search_models": {
+      "library": "loras|checkpoints|embeddings|other (required)",
+      "search": "string",
+      "base_model": "string",
+      "tags": "string[]",
+      "folder": "string",
+      "favorites_only": "bool",
+      "sort_by": "name|date|size|usage",
+      "limit": "1-50"
+    },
+    "edit_metadata": {
+      "path": "required",
+      "model_name": "string",
+      "base_model": "string",
+      "notes": "string",
+      "tags": "string[]",
+      "favorite": "bool",
+      "preview_nsfw_level": "int"
+    },
+    "add_tags": {
+      "paths": "1-200",
+      "tags": "1-20 strings"
+    },
+    "rename_model": {
+      "path": "required",
+      "new_file_name": "stem without extension"
+    },
+    "move_models": {
+      "paths": "1-200",
+      "target_folder": "library:relative folder"
+    },
+    "delete_models": {
+      "paths": "1-50"
+    },
+    "exclude_models": {
+      "paths": "1-200",
+      "exclude": "bool"
+    },
+    "fetch_metadata": {
+      "paths": "1-20"
+    },
+    "queue_download": {
+      "model_id": "int",
+      "model_version_id": "int",
+      "library": "string"
+    }
+  }
+}

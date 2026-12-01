@@ -1,0 +1,21 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Open LoRA · MooBox</title>
+  <link rel="stylesheet" href="./moobox.css">
+</head>
+<body class="mb-manager-page">
+  <main>
+    <h1>Open in MooBox</h1>
+    <p id="status" role="status">Opening your local library…</p>
+    <div id="choices"></div>
+    <a id="library">Open the MooBox library</a>
+  </main>
+  <script type="module">
+    import { openManagerPage } from "./manager.js";
+    openManagerPage();
+  </script>
+</body>
+</html>

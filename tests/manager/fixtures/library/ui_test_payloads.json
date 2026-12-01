@@ -1,0 +1,53 @@
+{
+  "_source": "Every entry is taken from the tests (file given per entry): the payloads their mocked backends answer and the URLs they assert.",
+  "requests_asserted": [
+    { "from": "ui/tests/refresh.test.ts", "urls": ["/api/lm/init-status?page=loras", "/api/lm/loras/scan"], "_note": "Refresh: the status read first, then the scan without parameters" },
+    { "from": "ui/tests/libraryScopes.test.ts", "urls": ["/api/lm/loras/scan", "/api/lm/loras/scan?folder=styles%2Fanime", "/api/lm/loras/scan?roots=D%3A%2Floras"] },
+    { "from": "ui/tests/api.test.ts", "urls": ["/api/lm/loras/scan?full_rebuild=true"] },
+    { "from": "ui/tests/libraryScopes.test.ts", "urls": ["/api/lm/checkpoints/unified-folder-tree?include_empty=true", "/api/lm/checkpoints/unified-folder-tree"] },
+    { "from": "ui/tests/modelTools.test.ts", "urls": ["/api/lm/loras/resolve-folder?folder=x"] },
+    { "from": "ui/tests/states.test.ts", "method": "POST", "urls": ["/api/lm/first-scan/start"], "body": {} },
+    { "from": "ui/tests/welcome.test.ts", "method": "POST", "urls": ["/api/lm/first-scan/start"], "body": { "sidecar_storage_mode": "centralized", "sidecar_storage_path": "D:/central", "defer": false } },
+    { "from": "ui/tests/welcome.test.ts", "method": "POST", "urls": ["/api/lm/first-scan/start"], "body": { "sidecar_storage_mode": "alongside", "sidecar_storage_path": "", "defer": false } },
+    { "from": "ui/tests/updatesPhase2.test.ts", "method": "POST", "urls": ["/api/lm/embeddings/cancel-task"], "body": {} },
+    { "from": "mb/tests/widgets.test.mjs", "urls": ["/lm/loras/folder-index", "/lm/loras/relative-paths?search=&limit=60&match_model_name=true&include_model_name=true"] },
+    { "from": "mb/tests/widgets.test.mjs", "urls": ["/lm/loras/relative-paths?search=hero&limit=60&match_model_name=true&include_model_name=true&use_active_filters=true"] },
+    {
+      "from": "ui/tests/api.test.ts",
+      "list_query": { "page": 2, "page_size": 60, "sort_by": "name:asc", "search": "anime", "folder": "Anima/style", "recursive": "true", "base_model": ["Illustrious"], "tag_include": ["style"], "favorites_only": "true" }
+    },
+    {
+      "from": "ui/tests/api.test.ts",
+      "list_query_subset": { "search_filename": "false", "search_tags": "true", "search_creator": "true", "search_trigger_words": "true", "tag_logic": "all", "model_type": ["LoCon", "DoRA"], "credit_required": "false", "allow_selling_generated_content": "true", "first_letter": "B" }
+    },
+    { "from": "ui/tests/api.test.ts", "list_query_subset": { "health": ["no_preview", "never_used"], "size_min": 1024, "size_max": 2048, "used_min": 0, "used_max": 0 } }
+  ],
+  "responses_mocked": [
+    { "from": "ui/tests/refresh.test.ts", "endpoint": "init-status", "body": { "status": "complete" } },
+    { "from": "ui/tests/welcome.test.ts", "endpoint": "init-status", "body": { "status": "awaiting_first_scan" } },
+    { "from": "ui/tests/welcome.test.ts", "endpoint": "first-scan/start", "body": { "success": true, "status": "scanning" } },
+    { "from": "ui/tests/welcome.test.ts", "endpoint": "first-scan/start", "body": { "success": true, "status": "deferred" } },
+    { "from": "ui/tests/welcome.test.ts", "endpoint": "first-scan/start", "body": { "success": true, "status": "already_running" } },
+    { "from": "ui/tests/welcome.test.ts", "endpoint": "first-scan/start", "http_status": 400, "body": { "success": false, "error": "sidecar_storage_path is required" } },
+    { "from": "ui/tests/refresh.test.ts", "endpoint": "{prefix}/scan", "body": { "status": "success", "message": "scan completed", "added": 0, "removed": 0 } },
+    { "from": "ui/tests/refresh.test.ts", "endpoint": "{prefix}/scan", "body": { "status": "success", "added": 3, "removed": 0, "joined": true } },
+    { "from": "ui/tests/updatesPhase2.test.ts", "endpoint": "{prefix}/cancel-task", "body": { "status": "success" } },
+    { "from": "ui/tests/libraryScopes.test.ts", "endpoint": "loras/roots", "body": { "success": true, "roots": ["D:/loras"] } },
+    { "from": "ui/tests/updates.test.ts", "endpoint": "{prefix}/roots", "body": { "success": true, "roots": ["D:\\Models\\Loras", "E:/More/Loras"] }, "_note": "the UI accepts either separator; the new backend answers forward slashes" },
+    { "from": "ui/tests/libraryGate.test.ts", "endpoint": "other/roots_by_subtype", "body": { "success": true, "roots_by_subtype": { "vae": ["D:/vae"] } }, "_note": "line 148 answers { vae: [], upscaler: [] } for the no-folder state" },
+    { "from": "ui/tests/libraryScopes.test.ts", "endpoint": "loras/unified-folder-tree", "body": { "tree": { "styles": { "anime": {} } } } },
+    { "from": "ui/tests/downloadDialog.test.ts", "endpoint": "loras/folder-tree", "body": { "tree": { "style": { "anime": {} } } } },
+    { "from": "ui/tests/modelTools.test.ts", "endpoint": "loras/resolve-folder", "body": { "success": true, "folder": "x", "candidates": [{ "folder_path": "D:/loras/x", "root": "D:/loras", "is_symlink": false }] } },
+    { "from": "ui/tests/libraryExtras.test.ts", "endpoint": "checkpoints/relative-paths", "body": { "success": true, "relative_paths": ["x-sdxl.safetensors", "sub\\sdxl.safetensors"] } },
+    { "from": "mb/tests/widgets.test.mjs", "endpoint": "loras/relative-paths", "body": { "success": true, "items": [{ "relative_path": "styles\\ink.safetensors", "model_name": "Ink" }, { "relative_path": "new.safetensors", "model_name": "New" }] } },
+    { "from": "mb/tests/widgets.test.mjs", "endpoint": "loras/folder-index", "body": { "success": true, "root": { "count": 2, "items": [{ "relative_path": "top", "model_name": "Top" }], "folders": { "styles": { "count": 1, "items": [{ "relative_path": "styles/ink", "model_name": "Ink" }], "folders": {} } } } } },
+    { "from": "ui/tests/states.test.ts", "endpoint": "loras/list", "body": { "items": [], "total": 0, "page": 1, "total_pages": 0 } },
+    {
+      "from": "ui/tests/drawer.test.ts",
+      "endpoint": "loras/list item",
+      "body": { "model_name": "Alpha", "file_name": "alpha", "file_path": "D:/loras/alpha.safetensors", "folder": "", "preview_url": "", "base_model": "SDXL", "tags": ["style"], "sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa", "usage_tips": "{\"strength\": 0.8}", "civitai": { "modelId": 5, "id": 50 } }
+    },
+    { "from": "mb/tests/manager.test.mjs", "endpoint": "loras/list item", "body": { "file_name": "alpha", "folder": "art", "file_path": "C:/models/art/alpha.safetensors" } },
+    { "from": "ui/tests/inspector.test.ts", "endpoint": "loras/list item fields", "body": { "last_used_at": "2026-03-04", "last_sent_at": 1790000000 } }
+  ]
+}

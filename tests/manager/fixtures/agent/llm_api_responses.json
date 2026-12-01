@@ -1,0 +1,272 @@
+{
+  "_source": "Shapes of an OpenAI-compatible endpoint as its public API reference describes them (chat/create, chat-streaming, models/list) and of Ollama's GET /api/tags (its docs/api.md). Only the fields the client reads are shown; the client ignores every other field. All sample data is invented; no value comes from a real library.",
+  "chat_completion": {
+    "request": {
+      "method": "POST",
+      "url": "<base>/chat/completions",
+      "headers": {
+        "Authorization": "Bearer <key>",
+        "Content-Type": "application/json"
+      },
+      "body_keys": [
+        "model",
+        "messages",
+        "temperature",
+        "stream"
+      ]
+    },
+    "answer": {
+      "status": 200,
+      "body": {
+        "id": "chatcmpl-sample",
+        "object": "chat.completion",
+        "choices": [
+          {
+            "index": 0,
+            "message": {
+              "role": "assistant",
+              "content": "{\"description\": \"A sample style.\", \"base_model\": \"SDXL 1.0\", \"tags\": [\"style\"], \"trigger_words\": [\"smpl style\"]}"
+            },
+            "finish_reason": "stop"
+          }
+        ]
+      }
+    }
+  },
+  "chat_completion_wrapped_in_prose": {
+    "answer": {
+      "status": 200,
+      "body": {
+        "choices": [
+          {
+            "message": {
+              "role": "assistant",
+              "content": "Here is the result:\n```json\n{\"tags\": [\"Style\", \"SAMPLE\"]}\n```"
+            },
+            "finish_reason": "stop"
+          }
+        ]
+      }
+    }
+  },
+  "stream_text": {
+    "request_body": {
+      "stream": true
+    },
+    "answer_lines": [
+      "data: {\"choices\":[{\"index\":0,\"delta\":{\"role\":\"assistant\",\"content\":\"\"},\"finish_reason\":null}]}",
+      "",
+      "data: {\"choices\":[{\"index\":0,\"delta\":{\"content\":\"You have \"},\"finish_reason\":null}]}",
+      "",
+      "data: {\"choices\":[{\"index\":0,\"delta\":{\"content\":\"12 LoRAs.\"},\"finish_reason\":null}]}",
+      "",
+      "data: {\"choices\":[{\"index\":0,\"delta\":{},\"finish_reason\":\"stop\"}]}",
+      "",
+      "data: [DONE]",
+      ""
+    ],
+    "assembled_text": "You have 12 LoRAs."
+  },
+  "stream_tool_call_in_fragments": {
+    "answer_lines": [
+      "data: {\"choices\":[{\"index\":0,\"delta\":{\"role\":\"assistant\",\"content\":null,\"tool_calls\":[{\"index\":0,\"id\":\"call_sample1\",\"type\":\"function\",\"function\":{\"name\":\"search_models\",\"arguments\":\"\"}}]},\"finish_reason\":null}]}",
+      "",
+      "data: {\"choices\":[{\"index\":0,\"delta\":{\"tool_calls\":[{\"index\":0,\"function\":{\"arguments\":\"{\\\"library\\\":\\\"lor\"}}]},\"finish_reason\":null}]}",
+      "",
+      "data: {\"choices\":[{\"index\":0,\"delta\":{\"tool_calls\":[{\"index\":0,\"function\":{\"arguments\":\"as\\\",\\\"search\\\":\\\"cat\\\"}\"}}]},\"finish_reason\":null}]}",
+      "",
+      "data: {\"choices\":[{\"index\":0,\"delta\":{},\"finish_reason\":\"tool_calls\"}]}",
+      "",
+      "data: [DONE]",
+      ""
+    ],
+    "assembled_calls": [
+      {
+        "id": "call_sample1",
+        "name": "search_models",
+        "arguments": {
+          "library": "loras",
+          "search": "cat"
+        }
+      }
+    ],
+    "follow_up_messages": [
+      {
+        "role": "assistant",
+        "content": null,
+        "tool_calls": [
+          {
+            "id": "call_sample1",
+            "type": "function",
+            "function": {
+              "name": "search_models",
+              "arguments": "{\"library\":\"loras\",\"search\":\"cat\"}"
+            }
+          }
+        ]
+      },
+      {
+        "role": "tool",
+        "tool_call_id": "call_sample1",
+        "content": "<JSON text of the reduced result>"
+      }
+    ]
+  },
+  "tool_definition_sent": {
+    "type": "function",
+    "function": {
+      "name": "search_models",
+      "description": "<one sentence>",
+      "parameters": {
+        "type": "object",
+        "properties": {
+          "library": {
+            "type": "string",
+            "enum": [
+              "loras",
+              "checkpoints",
+              "embeddings",
+              "other"
+            ]
+          },
+          "search": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "library"
+        ],
+        "additionalProperties": false
+      }
+    }
+  },
+  "models_list": {
+    "request": {
+      "method": "GET",
+      "url": "<base>/models",
+      "headers": {
+        "Authorization": "Bearer <key>"
+      }
+    },
+    "answer": {
+      "status": 200,
+      "body": {
+        "object": "list",
+        "data": [
+          {
+            "id": "model-b",
+            "object": "model"
+          },
+          {
+            "id": "model-a",
+            "object": "model"
+          }
+        ]
+      }
+    },
+    "route_answer": {
+      "success": true,
+      "models": {
+        "openai": [
+          "model-a",
+          "model-b"
+        ]
+      }
+    }
+  },
+  "ollama_tags": {
+    "request": {
+      "method": "GET",
+      "url": "http://localhost:11434/api/tags",
+      "headers_absent": [
+        "Authorization"
+      ]
+    },
+    "answer": {
+      "status": 200,
+      "body": {
+        "models": [
+          {
+            "name": "local-model:latest",
+            "size": 1
+          },
+          {
+            "name": "other:7b",
+            "size": 2
+          }
+        ]
+      }
+    },
+    "route_answer": {
+      "success": true,
+      "models": [
+        "local-model:latest",
+        "other:7b"
+      ]
+    }
+  },
+  "errors": [
+    {
+      "name": "bad key",
+      "answer": {
+        "status": 401,
+        "body": {
+          "error": {
+            "message": "Incorrect API key provided: sk-TEST****",
+            "type": "invalid_request_error"
+          }
+        }
+      },
+      "kind": "unauthorized"
+    },
+    {
+      "name": "rate limited",
+      "answer": {
+        "status": 429,
+        "headers": {
+          "Retry-After": "3"
+        },
+        "body": {
+          "error": {
+            "message": "Rate limit reached"
+          }
+        }
+      },
+      "kind": "rate_limited",
+      "retries": 1
+    },
+    {
+      "name": "server error",
+      "answer": {
+        "status": 503,
+        "body": "upstream down"
+      },
+      "kind": "unavailable",
+      "retries": 2
+    },
+    {
+      "name": "tools not supported",
+      "answer": {
+        "status": 400,
+        "body": {
+          "error": {
+            "message": "tools is not supported by this model"
+          }
+        }
+      },
+      "kind": "error",
+      "turn_error": "This model does not support tools."
+    },
+    {
+      "name": "redirect",
+      "answer": {
+        "status": 302,
+        "headers": {
+          "Location": "https://elsewhere.example/v1/chat/completions"
+        }
+      },
+      "kind": "error",
+      "followed": false
+    }
+  ]
+}

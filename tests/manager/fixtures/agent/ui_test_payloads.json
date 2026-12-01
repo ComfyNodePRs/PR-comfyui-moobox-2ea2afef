@@ -1,0 +1,142 @@
+{
+  "_source": "Taken from the web app's tests before commit eecb922 (file per entry).",
+  "requests_asserted": [
+    {
+      "from": "ui/tests/agent.test.ts",
+      "method": "POST",
+      "url": "/api/lm/agent/execute/enrich_hf_metadata",
+      "body": {
+        "model_paths": [
+          "D:/loras/a.safetensors",
+          "D:/loras/b.safetensors"
+        ]
+      }
+    },
+    {
+      "from": "ui/src/api/endpoints.ts",
+      "method": "GET",
+      "url": "/api/lm/agent/status",
+      "poll_ms": 1500
+    },
+    {
+      "from": "ui/src/api/maintenance.ts",
+      "method": "GET",
+      "url": "/api/lm/llm/provider-models"
+    },
+    {
+      "from": "ui/src/api/maintenance.ts",
+      "method": "GET",
+      "url": "/api/lm/llm/models?provider=ollama&api_base=<the typed base>"
+    }
+  ],
+  "answers_mocked": [
+    {
+      "from": "ui/tests/agent.test.ts",
+      "route": "agent/status",
+      "body": {
+        "running": false,
+        "skill": "enrich_hf_metadata",
+        "status": "idle",
+        "processed": 0,
+        "total": 0,
+        "success": 0,
+        "skipped": 0,
+        "current_path": "",
+        "summary": "",
+        "error": "",
+        "errors": [],
+        "updated_paths": [],
+        "llm_configured": true
+      }
+    },
+    {
+      "from": "ui/tests/agent.test.ts",
+      "route": "agent/execute/enrich_hf_metadata",
+      "body": {
+        "status": "started",
+        "skill": "enrich_hf_metadata",
+        "model_count": 2
+      }
+    },
+    {
+      "from": "ui/tests/agent.test.ts",
+      "route": "agent/status",
+      "body_changes": {
+        "running": true,
+        "status": "processing",
+        "processed": 1,
+        "total": 2,
+        "current_path": "D:/loras/a.safetensors"
+      }
+    },
+    {
+      "from": "ui/tests/agent.test.ts",
+      "route": "agent/status",
+      "body_changes": {
+        "status": "completed",
+        "processed": 2,
+        "total": 2,
+        "success": 1,
+        "skipped": 1,
+        "updated_paths": [
+          "D:/loras/a.safetensors"
+        ],
+        "summary": "x"
+      },
+      "page_shows": "Enrichment finished: 1 updated, 1 skipped, 0 failed."
+    },
+    {
+      "from": "ui/tests/agent.test.ts",
+      "route": "agent/status",
+      "body_changes": {
+        "status": "completed",
+        "processed": 1,
+        "total": 1,
+        "success": 0,
+        "errors": [
+          "D:/a: boom"
+        ]
+      }
+    },
+    {
+      "from": "ui/tests/agent.test.ts",
+      "route": "agent/status",
+      "body_changes": {
+        "status": "error",
+        "error": "LLM provider is not configured"
+      }
+    },
+    {
+      "from": "ui/tests/agent.test.ts",
+      "route": "agent/execute/enrich_hf_metadata",
+      "status": 409,
+      "body": {
+        "error": "A skill run is already in progress"
+      },
+      "page": "attaches to the running run"
+    },
+    {
+      "from": "ui/tests/agent.test.ts",
+      "route": "agent/execute/enrich_hf_metadata",
+      "status": 400,
+      "body": {
+        "error": "LLM provider is not configured."
+      },
+      "page": "marks the LLM as not configured"
+    }
+  ],
+  "sources_the_dialog_accepts": {
+    "from": "ui/tests/agent.test.ts",
+    "ok": [
+      "huggingface (source_url or hf_url)",
+      "modelscope"
+    ],
+    "unsupported": [
+      "tensorart"
+    ],
+    "no_source": [
+      "an unknown platform",
+      "no link"
+    ]
+  }
+}

@@ -1,0 +1,169 @@
+{
+  "_source": "All sample data is invented; no value comes from a real library.",
+  "cases": [
+    {
+      "name": "round trip",
+      "at_export": {
+        "settings": {
+          "civitai_api_key": "TESTKEY-OLD",
+          "blur_mature_content": false,
+          "trash_retention_days": 7
+        },
+        "usage": [
+          {
+            "library": "loras",
+            "sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+            "count": 5
+          }
+        ],
+        "dl_history": 2,
+        "kv": {
+          "first_run": "done"
+        },
+        "themes": {
+          "night.css": ":root{}"
+        }
+      },
+      "changed_before_import": {
+        "settings": {
+          "civitai_api_key": "TESTKEY-NEW",
+          "blur_mature_content": true,
+          "show_only_sfw": true
+        },
+        "usage": [
+          {
+            "library": "loras",
+            "sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+            "count": 9
+          },
+          {
+            "library": "loras",
+            "sha256": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+            "count": 1
+          }
+        ],
+        "dl_history": 5,
+        "themes": {
+          "night.css": ":root{--x:1}",
+          "day.css": ":root{}"
+        }
+      },
+      "after_import": {
+        "settings": {
+          "civitai_api_key": "TESTKEY-OLD",
+          "blur_mature_content": false,
+          "trash_retention_days": 7,
+          "show_only_sfw": false
+        },
+        "usage": [
+          {
+            "library": "loras",
+            "sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+            "count": 5
+          }
+        ],
+        "dl_history": 2,
+        "themes": {
+          "night.css": ":root{}",
+          "day.css": ":root{}"
+        },
+        "unchanged": [
+          "models rows",
+          "tags rows",
+          "recipes rows",
+          "dl_queue rows",
+          "library_state"
+        ],
+        "settings_active_without_restart": true,
+        "oplog_newest": {
+          "op": "restore_backup"
+        }
+      }
+    },
+    {
+      "name": "the sidecar storage keys are not restored",
+      "at_export": {
+        "settings": {
+          "sidecar_storage_mode": "alongside"
+        }
+      },
+      "changed_before_import": {
+        "settings": {
+          "sidecar_storage_mode": "centralized",
+          "sidecar_storage_path": "D:/meta"
+        }
+      },
+      "after_import": {
+        "settings": {
+          "sidecar_storage_mode": "centralized",
+          "sidecar_storage_path": "D:/meta"
+        }
+      }
+    },
+    {
+      "name": "unknown and invalid settings keys of the backup are dropped",
+      "backup_settings": {
+        "blur_mature_content": false,
+        "no_such_key": 1,
+        "download_queue_max_concurrent": 99
+      },
+      "after_import": {
+        "settings": {
+          "blur_mature_content": false
+        },
+        "settings_absent": [
+          "no_such_key"
+        ],
+        "download_queue_max_concurrent": "the value before the import"
+      }
+    },
+    {
+      "name": "older schema: columns the backup lacks take their default",
+      "backup_state": {
+        "schema_version": 3,
+        "dl_history_columns_missing": [
+          "source_params",
+          "replace_targets",
+          "replace_status"
+        ]
+      },
+      "after_import": {
+        "dl_history": "rows present, the three columns null"
+      }
+    },
+    {
+      "name": "a table missing from state.db is left as it is",
+      "backup_state": {
+        "tables": [
+          "usage",
+          "kv"
+        ]
+      },
+      "after_import": {
+        "dl_history": "as before the import",
+        "usage": "as in the backup"
+      }
+    },
+    {
+      "name": "failure while writing the state rolls everything back",
+      "inject": "the insert into usage_days raises",
+      "status": 500,
+      "code": "storage_error",
+      "after_import": {
+        "settings": "as before the import",
+        "state": "as before the import",
+        "pre_restore_snapshot": "exists"
+      }
+    },
+    {
+      "name": "safety snapshot fails",
+      "inject": "the backup folder is read-only",
+      "status": 500,
+      "code": "storage_error",
+      "after_import": {
+        "settings": "as before the import",
+        "state": "as before the import"
+      }
+    }
+  ]
+}

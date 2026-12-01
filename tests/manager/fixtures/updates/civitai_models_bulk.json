@@ -1,0 +1,123 @@
+{
+  "_source": "Written by hand. Request form and the `items` / `metadata` envelope of the list endpoint, the query parameters `ids`, `limit` (1..100) and `nsfw`, and the documented keys of a `modelVersions[]` entry (id, name, baseModel, baseModelType, publishedAt, supportsGeneration, stats, files[] with metadata.format / size / fp, images[], downloadUrl): https://developer.civitai.com/site/reference/models.md (read 2026-11-30). Errors and 429: https://developer.civitai.com/site/guide/errors.md . The keys the reference does not list for an entry of `modelVersions[]` are marked in `undocumented_version_keys`; `createdAt`, `availability` and `description` are read by the UI or described in ui/README.md, the others are named in ui/src/api/types.ts. All values are invented and match updates_library.json. Same exchange format as ../civitai/civitai_api_responses.json; the fake transport answers them.",
+  "_how": "A string `<models.NAME>` inside an exchange body stands for the object `models.NAME` of this file. `<connection error>` in a `provider` list of endpoint_cases.json makes the fake transport raise a connection error for that attempt.",
+  "base_url": "https://civitai.com/api/v1",
+  "undocumented_version_keys": ["createdAt", "description", "availability", "usageControl", "earlyAccessEndsAt", "paidAccess"],
+  "models": {
+    "model_100": {
+      "id": 100, "name": "Ink Style", "description": "<p>Ink drawings.</p>", "type": "LORA", "nsfw": false, "nsfwLevel": 1, "mode": null,
+      "creator": { "username": "mascot_fan", "image": null }, "tags": ["style"],
+      "modelVersions": [
+        {
+          "id": 1003, "name": "v2.0 fp8", "baseModel": "Illustrious", "baseModelType": "Standard", "createdAt": "2026-03-01T05:00:00.000Z", "publishedAt": "2026-03-01T06:00:00.000Z", "availability": "Public", "usageControl": "Download", "earlyAccessEndsAt": null, "paidAccess": null,
+          "files": [ { "id": 31, "name": "ink_v2_fp8.safetensors", "type": "Model", "sizeKB": 111328.125, "metadata": { "format": "SafeTensor", "size": "pruned", "fp": "fp8" }, "primary": true, "downloadUrl": "https://civitai.com/api/download/models/1003" } ],
+          "images": [ { "url": "https://image.civitai.com/example/1003.jpeg", "type": "image", "nsfwLevel": 1 } ],
+          "downloadUrl": "https://civitai.com/api/download/models/1003"
+        },
+        {
+          "id": 1002, "name": "v2.0", "baseModel": "Illustrious", "baseModelType": "Standard", "createdAt": "2026-02-28T20:00:00.000Z", "publishedAt": "2026-03-01T00:00:00.000Z", "availability": "Public", "usageControl": "Download", "earlyAccessEndsAt": null, "paidAccess": null,
+          "description": "<p>Sharper lines.</p><ul><li>new tags</li><li>less noise</li></ul><script>alert(1)</script>",
+          "files": [
+            { "id": 21, "name": "ink_v2.safetensors", "type": "Model", "sizeKB": 222656.25, "metadata": { "format": "SafeTensor", "size": "full", "fp": "fp16" }, "primary": true, "downloadUrl": "https://civitai.com/api/download/models/1002" },
+            { "id": 22, "name": "ink_v2_training.zip", "type": "Training Data", "sizeKB": 500, "metadata": { "format": "Other" }, "primary": false, "downloadUrl": "https://civitai.com/api/download/models/1002?type=Training%20Data" }
+          ],
+          "images": [ { "url": "https://image.civitai.com/example/1002.mp4", "type": "video", "nsfwLevel": 1 }, { "url": "https://image.civitai.com/example/1002.jpeg", "type": "image", "nsfwLevel": 1 } ],
+          "downloadUrl": "https://civitai.com/api/download/models/1002"
+        },
+        {
+          "id": 1001, "name": "v1.0", "baseModel": "Illustrious", "baseModelType": "Standard", "createdAt": "2025-12-31T20:00:00.000Z", "publishedAt": "2026-01-01T00:00:00.000Z", "availability": "Public", "usageControl": "Download",
+          "files": [ { "id": 11, "name": "ink_v1.safetensors", "type": "Model", "sizeKB": 222656.25, "metadata": { "format": "SafeTensor", "size": null, "fp": null }, "primary": true, "downloadUrl": "https://civitai.com/api/download/models/1001" } ],
+          "images": [],
+          "downloadUrl": "https://civitai.com/api/download/models/1001"
+        }
+      ]
+    },
+    "model_600": {
+      "id": 600, "name": "Unchecked", "type": "LORA", "nsfw": true, "nsfwLevel": 16, "mode": null, "tags": [],
+      "modelVersions": [
+        { "id": 6002, "name": "v2", "baseModel": "Illustrious", "publishedAt": "2026-09-01T00:00:00.000Z", "usageControl": "Download", "files": [ { "id": 62, "name": "unchecked_v2.safetensors", "type": "Model", "sizeKB": 1000, "metadata": { "format": "SafeTensor" }, "primary": true } ], "images": [] },
+        { "id": 6001, "name": "v1", "baseModel": "Illustrious", "publishedAt": "2026-01-01T00:00:00.000Z", "usageControl": "Download", "files": [ { "id": 61, "name": "unchecked_v1.safetensors", "type": "Model", "sizeKB": 1000, "metadata": { "format": "SafeTensor" }, "primary": true } ], "images": [] }
+      ]
+    },
+    "model_950_vae": {
+      "id": 950, "name": "Some VAE", "type": "VAE", "nsfw": false, "mode": null, "tags": [],
+      "modelVersions": [ { "id": 9501, "name": "v1", "baseModel": "SDXL 1.0", "publishedAt": "2026-01-01T00:00:00.000Z", "files": [ { "id": 95, "name": "some.safetensors", "type": "Model", "sizeKB": 300000, "primary": true } ], "images": [] } ]
+    }
+  },
+  "expect_stored_100": {
+    "_note": "What the update store holds for model 100 after `bulk_100` or `model_100`. `position` follows the answer's order.",
+    "name": "Ink Style", "type": "LORA", "status": "ok",
+    "versions": [
+      { "version_id": 1003, "position": 0, "name": "v2.0 fp8", "base_model": "Illustrious", "released_at": "2026-03-01T06:00:00Z", "size_bytes": 114000000, "file_count": 1, "usage_control": "Download", "availability": "Public", "early_access_ends_at": null, "paid_access": null, "preview_url": "https://image.civitai.com/example/1003.jpeg", "thumbnail_url": "https://image.civitai.com/example/1003.jpeg", "description": null, "files": [ { "type": "Model", "format": "SafeTensor", "precision": "fp8", "size": "pruned", "sizeBytes": 114000000, "primary": true } ] },
+      { "version_id": 1002, "position": 1, "name": "v2.0", "base_model": "Illustrious", "released_at": "2026-03-01T00:00:00Z", "size_bytes": 228000000, "file_count": 1, "usage_control": "Download", "availability": "Public", "early_access_ends_at": null, "paid_access": null, "preview_url": "https://image.civitai.com/example/1002.jpeg", "thumbnail_url": "https://image.civitai.com/example/1002.mp4", "description": "<p>Sharper lines.</p><ul><li>new tags</li><li>less noise</li></ul><script>alert(1)</script>", "files": [ { "type": "Model", "format": "SafeTensor", "precision": "fp16", "size": "full", "sizeBytes": 228000000, "primary": true } ] },
+      { "version_id": 1001, "position": 2, "name": "v1.0", "base_model": "Illustrious", "released_at": "2026-01-01T00:00:00Z", "size_bytes": 228000000, "file_count": 1, "usage_control": "Download", "availability": "Public", "early_access_ends_at": null, "paid_access": null, "preview_url": null, "thumbnail_url": null, "description": null, "files": [ { "type": "Model", "format": "SafeTensor", "precision": null, "size": null, "sizeBytes": 228000000, "primary": true } ] }
+    ]
+  },
+  "exchanges": {
+    "bulk_100": {
+      "request": { "method": "GET", "url": "https://civitai.com/api/v1/models?ids=100&limit=100&nsfw=true" },
+      "status": 200, "headers": { "Content-Type": "application/json" },
+      "body": { "items": ["<models.model_100>"], "metadata": {} }
+    },
+    "bulk_600": {
+      "request": { "method": "GET", "url": "https://civitai.com/api/v1/models?ids=600&limit=100&nsfw=true" },
+      "status": 200, "headers": { "Content-Type": "application/json" },
+      "body": { "items": ["<models.model_600>"], "metadata": {} }
+    },
+    "bulk_100_600": {
+      "request": { "method": "GET", "url": "https://civitai.com/api/v1/models?ids=100,600&limit=100&nsfw=true" },
+      "status": 200, "headers": { "Content-Type": "application/json" },
+      "body": { "items": ["<models.model_600>", "<models.model_100>"], "metadata": { "nextCursor": null } }
+    },
+    "bulk_800_empty": {
+      "request": { "method": "GET", "url": "https://civitai.com/api/v1/models?ids=800&limit=100&nsfw=true" },
+      "status": 200, "headers": { "Content-Type": "application/json" },
+      "body": { "items": [], "metadata": {} }
+    },
+    "model_800_404": {
+      "request": { "method": "GET", "url": "https://civitai.com/api/v1/models/800" },
+      "status": 404, "headers": { "Content-Type": "application/json" },
+      "body": { "error": "No model with id 800" }
+    },
+    "bulk_600_429": {
+      "request": { "method": "GET", "url": "https://civitai.com/api/v1/models?ids=600&limit=100&nsfw=true" },
+      "status": 429, "headers": { "Content-Type": "application/json", "Retry-After": "30" },
+      "body": { "error": "Too many requests", "code": "TOO_MANY_REQUESTS", "rateLimit": { "retryAfterSeconds": 30 } }
+    },
+    "bulk_600_500": {
+      "request": { "method": "GET", "url": "https://civitai.com/api/v1/models?ids=600&limit=100&nsfw=true" },
+      "status": 500, "headers": { "Content-Type": "application/json" },
+      "body": { "error": "Internal Server Error" }
+    },
+    "bulk_600_not_a_list": {
+      "request": { "method": "GET", "url": "https://civitai.com/api/v1/models?ids=600&limit=100&nsfw=true" },
+      "status": 200, "headers": { "Content-Type": "application/json" },
+      "body": { "unexpected": true }
+    },
+    "model_100": {
+      "request": { "method": "GET", "url": "https://civitai.com/api/v1/models/100" },
+      "status": 200, "headers": { "Content-Type": "application/json" },
+      "body": "<models.model_100>"
+    },
+    "model_100_429": {
+      "request": { "method": "GET", "url": "https://civitai.com/api/v1/models/100" },
+      "status": 429, "headers": { "Content-Type": "application/json", "Retry-After": "30" },
+      "body": { "error": "Too many requests" }
+    },
+    "model_12345_429": {
+      "request": { "method": "GET", "url": "https://civitai.com/api/v1/models/12345" },
+      "status": 429, "headers": { "Content-Type": "application/json", "Retry-After": "42" },
+      "body": { "error": "Too many requests" }
+    },
+    "model_12345_404": {
+      "request": { "method": "GET", "url": "https://civitai.com/api/v1/models/12345" },
+      "status": 404, "headers": { "Content-Type": "application/json" },
+      "body": { "error": "No model with id 12345" }
+    },
+    "model_950_vae": {
+      "request": { "method": "GET", "url": "https://civitai.com/api/v1/models/950" },
+      "status": 200, "headers": { "Content-Type": "application/json" },
+      "body": "<models.model_950_vae>"
+    }
+  }
+}

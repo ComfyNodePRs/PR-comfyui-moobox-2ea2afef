@@ -1,0 +1,176 @@
+{
+  "_source": "Invented rows a test writes into a small SQLite file, and the records the provider must build from them.",
+  "verified": false,
+  "_unverified": "The keys inside the `data` columns and the letter case of sha256 are assumptions. Correct this file from one real archive (column types, five rows per table) before the gate is switched on, then set verified to true.",
+  "rows": {
+    "models": [
+      {
+        "id": 101,
+        "name": "Sample Style",
+        "type": "LORA",
+        "username": "sample_author",
+        "data": "{\"description\": \"<p>An invented model.</p>\", \"tags\": [\"style\", \"sample\"], \"nsfw\": false, \"allowNoCredit\": true, \"allowCommercialUse\": [\"Image\"], \"allowDerivatives\": true, \"allowDifferentLicense\": true}"
+      },
+      {
+        "id": 102,
+        "name": "Broken Data",
+        "type": "LORA",
+        "username": "x",
+        "data": "[1, 2]"
+      }
+    ],
+    "model_versions": [
+      {
+        "id": 2001,
+        "model_id": 101,
+        "name": "v1.0",
+        "base_model": "SDXL 1.0",
+        "position": 1,
+        "published_at": "2025-03-04T05:06:07.000Z",
+        "data": "{\"trainedWords\": [\"smpl style\"], \"description\": \"first\", \"images\": [{\"url\": \"https://image.civitai.com/sample/1.jpeg\", \"nsfwLevel\": 1, \"width\": 512, \"height\": 768, \"type\": \"image\"}]}"
+      },
+      {
+        "id": 2002,
+        "model_id": 101,
+        "name": "v2.0",
+        "base_model": "SDXL 1.0",
+        "position": 0,
+        "published_at": "2025-06-01T00:00:00.000Z",
+        "data": "{\"trainedWords\": [\"smpl style v2\"]}"
+      },
+      {
+        "id": 2003,
+        "model_id": 102,
+        "name": "v1",
+        "base_model": "SD 1.5",
+        "position": 0,
+        "published_at": null,
+        "data": "not json"
+      }
+    ],
+    "model_files": [
+      {
+        "model_id": 101,
+        "version_id": 2001,
+        "sha256": "0A1B2C3D0A1B2C3D0A1B2C3D0A1B2C3D0A1B2C3D0A1B2C3D0A1B2C3D0A1B2C3D",
+        "type": "Model",
+        "data": "{\"id\": 30001, \"name\": \"sample_style_v1.safetensors\", \"sizeKB\": 223000.5, \"primary\": true, \"metadata\": {\"format\": \"SafeTensor\"}}"
+      },
+      {
+        "model_id": 101,
+        "version_id": 2002,
+        "sha256": "9999999999999999999999999999999999999999999999999999999999999999",
+        "type": "Model",
+        "data": "{\"id\": 30002, \"name\": \"sample_style_v2.safetensors\", \"sizeKB\": 224000.0, \"primary\": true}"
+      },
+      {
+        "model_id": 101,
+        "version_id": 2002,
+        "sha256": "8888888888888888888888888888888888888888888888888888888888888888",
+        "type": "Training Data",
+        "data": "{\"id\": 30003, \"name\": \"data.zip\"}"
+      }
+    ]
+  },
+  "lookups": [
+    {
+      "name": "by hash, stored upper case, asked lower case",
+      "by_hash": "0a1b2c3d0a1b2c3d0a1b2c3d0a1b2c3d0a1b2c3d0a1b2c3d0a1b2c3d0a1b2c3d",
+      "probes": [
+        "0a1b2c3d0a1b2c3d0a1b2c3d0a1b2c3d0a1b2c3d0a1b2c3d0a1b2c3d0a1b2c3d",
+        "0A1B2C3D0A1B2C3D0A1B2C3D0A1B2C3D0A1B2C3D0A1B2C3D0A1B2C3D0A1B2C3D"
+      ],
+      "version": {
+        "id": 2001,
+        "modelId": 101,
+        "name": "v1.0",
+        "baseModel": "SDXL 1.0",
+        "publishedAt": "2025-03-04T05:06:07.000Z",
+        "trainedWords": [
+          "smpl style"
+        ],
+        "description": "first",
+        "files": [
+          {
+            "id": 30001,
+            "name": "sample_style_v1.safetensors",
+            "sizeKB": 223000.5,
+            "primary": true,
+            "hashes": {
+              "SHA256": "0A1B2C3D0A1B2C3D0A1B2C3D0A1B2C3D0A1B2C3D0A1B2C3D0A1B2C3D0A1B2C3D"
+            }
+          }
+        ],
+        "model": {
+          "name": "Sample Style",
+          "type": "LORA"
+        }
+      },
+      "model": {
+        "id": 101,
+        "name": "Sample Style",
+        "type": "LORA",
+        "creator": {
+          "username": "sample_author"
+        },
+        "tags": [
+          "style",
+          "sample"
+        ],
+        "allowNoCredit": true
+      }
+    },
+    {
+      "name": "by hash of a non-model file still names its version",
+      "by_hash": "8888888888888888888888888888888888888888888888888888888888888888",
+      "version": {
+        "id": 2002
+      }
+    },
+    {
+      "name": "unknown hash",
+      "by_hash": "ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff",
+      "result": "not found"
+    },
+    {
+      "name": "by version id",
+      "by_version": 2002,
+      "version": {
+        "id": 2002,
+        "modelId": 101,
+        "name": "v2.0",
+        "trainedWords": [
+          "smpl style v2"
+        ]
+      }
+    },
+    {
+      "name": "by model id takes the version with the lowest position",
+      "by_model": 101,
+      "version": {
+        "id": 2002
+      }
+    },
+    {
+      "name": "version data that is not JSON still gives the column values",
+      "by_version": 2003,
+      "version": {
+        "id": 2003,
+        "modelId": 102,
+        "name": "v1",
+        "baseModel": "SD 1.5"
+      },
+      "model": {
+        "id": 102,
+        "name": "Broken Data",
+        "type": "LORA"
+      }
+    },
+    {
+      "name": "invalid hash text is refused before any query",
+      "by_hash": "xyz",
+      "result": "not found",
+      "queries": 0
+    }
+  ]
+}

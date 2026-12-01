@@ -1,0 +1,74 @@
+{
+  "_source": "The lines of <user dir>/moobox/aria2/aria2.conf, in the format the aria2 manual gives for aria2.conf (NAME=VALUE, long option names without --). Option names and defaults were read from the manual of aria2 1.37.0.",
+  "path": "{U}/moobox/aria2/aria2.conf",
+  "posix_mode": "0600",
+  "lines": [
+    "enable-rpc=true",
+    "rpc-listen-all=false",
+    "rpc-listen-port=<port 6800-6999>",
+    "rpc-secret=<32 hex>",
+    "rpc-allow-origin-all=false",
+    "stop-with-process=<pid of the backend>",
+    "max-concurrent-downloads=5",
+    "continue=true",
+    "auto-file-renaming=false",
+    "allow-overwrite=false",
+    "file-allocation=none",
+    "split=4",
+    "max-connection-per-server=4",
+    "min-split-size=20M",
+    "max-tries=1",
+    "retry-wait=0",
+    "connect-timeout=10",
+    "timeout=60",
+    "follow-torrent=false",
+    "follow-metalink=false",
+    "enable-dht=false",
+    "bt-enable-lpd=false",
+    "enable-peer-exchange=false",
+    "http-accept-gzip=false",
+    "remote-time=false",
+    "quiet=true",
+    "summary-interval=0",
+    "log=",
+    "user-agent=MooBox-LM/<version>"
+  ],
+  "must_never_appear": [
+    "header=",
+    "save-session=",
+    "input-file=",
+    "all-proxy=",
+    "rpc-listen-all=true",
+    "rpc-allow-origin-all=true",
+    "check-certificate=false",
+    "log=<any path>",
+    "dir=",
+    "out="
+  ],
+  "command_line": [
+    "<aria2c executable>",
+    "--conf-path={U}/moobox/aria2/aria2.conf"
+  ],
+  "rules": [
+    "the secret differs between two starts",
+    "the secret is not in the command line, a log line, an answer or the support bundle",
+    "the file is deleted when the process is stopped",
+    "no shell; standard streams discarded; no console window on Windows"
+  ],
+  "executable_rules": {
+    "accepted": [
+      "C:/tools/aria2/aria2c.exe",
+      "C:/tools/aria2/ARIA2C.EXE (Windows)",
+      "/usr/bin/aria2c",
+      "'' (empty: aria2c from the PATH)"
+    ],
+    "refused": [
+      "aria2c (relative)",
+      "C:/tools/aria2 (a folder)",
+      "C:/tools/run.bat",
+      "/usr/bin/curl",
+      "C:/tools/aria2c.exe.lnk",
+      "/tmp/missing/aria2c (does not exist)"
+    ]
+  }
+}

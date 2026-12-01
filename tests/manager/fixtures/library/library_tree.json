@@ -1,0 +1,118 @@
+{
+  "_how": "Create an empty temporary folder {L} and make it the only root of the loras library. Create every entry of `files` below it: `size` bytes of zeros (0 = an empty file), or the UTF-8 JSON text of `json`, or the literal `text`; then set the modification time to `mtime` (epoch seconds) where given. Create every folder of `dirs`. All other fixture files of this folder describe answers for this library. Placeholders in those files: {L} = the root as an absolute path with forward slashes; {SEP} = the operating system's path separator; {Q:<path>} = <path> percent-encoded with no safe characters.",
+  "library": "loras",
+  "files": [
+    { "path": "alpha.safetensors", "size": 1000, "mtime": 1700000100 },
+    {
+      "path": "alpha.metadata.json",
+      "json": {
+        "file_name": "alpha",
+        "model_name": "Alpha Style",
+        "file_path": "X:/stale/place/alpha.safetensors",
+        "size": 1000,
+        "modified": 1600000000.5,
+        "sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+        "base_model": "SDXL 1.0",
+        "preview_url": "X:/stale/place/alpha.webp",
+        "preview_nsfw_level": 1,
+        "notes": "n",
+        "usage_tips": "{\"strength\": 0.8}",
+        "from_civitai": true,
+        "favorite": true,
+        "exclude": false,
+        "skip_metadata_refresh": false,
+        "metadata_source": "civitai_api",
+        "hash_status": "completed",
+        "quantization": null,
+        "tags": ["style", "anime"],
+        "x_custom": { "keep": 1 },
+        "civitai": {
+          "id": 50,
+          "modelId": 5,
+          "name": "v1.0",
+          "baseModel": "SDXL 1.0",
+          "publishedAt": "2024-01-10T00:00:00.000Z",
+          "trainedWords": ["alpha style"],
+          "creator": { "username": "maker_one", "image": "https://img.test/one.png" },
+          "model": { "name": "Alpha Style", "type": "LORA", "tags": ["style", "anime"], "allowNoCredit": true, "allowCommercialUse": ["Image"] },
+          "files": [],
+          "images": []
+        }
+      }
+    },
+    { "path": "alpha.webp", "size": 10, "mtime": 1700000101 },
+
+    { "path": "Beta10.safetensors", "size": 3000, "mtime": 1700000300 },
+    {
+      "path": "Beta10.metadata.json",
+      "json": {
+        "model_name": "Beta10",
+        "base_model": "Pony",
+        "sha256": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+        "hash_status": "completed",
+        "preview_nsfw_level": 2,
+        "tags": ["character"],
+        "metadata_source": "civitai_api",
+        "civitai": {
+          "id": 61,
+          "modelId": 6,
+          "name": "v2",
+          "publishedAt": "2024-03-01T00:00:00.000Z",
+          "trainedWords": [],
+          "creator": { "username": "maker_two" },
+          "model": { "name": "Beta10", "type": "LoCon", "allowNoCredit": false, "allowCommercialUse": ["Rent"] }
+        }
+      }
+    },
+
+    { "path": "beta2.safetensors", "size": 2000, "mtime": 1700000200 },
+    { "path": "beta2.metadata.json", "json": { "preview_nsfw_level": 8, "base_model": "Pony", "tags": "not-a-list" } },
+    { "path": "beta2.png", "size": 10, "mtime": 1700000201 },
+    { "path": "beta2.preview.png", "size": 10, "mtime": 1700000202 },
+
+    { "path": "styles/ink.safetensors", "size": 500, "mtime": 1700000500 },
+    {
+      "path": "styles/ink.metadata.json",
+      "json": {
+        "model_name": "Ink",
+        "base_model": "SDXL 1.0",
+        "sha256": "cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc",
+        "hash_status": "completed",
+        "preview_nsfw_level": 1,
+        "tags": ["style"],
+        "civitai": { "id": 51, "modelId": 5, "name": "v1.1", "publishedAt": "2024-02-01T00:00:00.000Z" }
+      }
+    },
+    { "path": "styles/ink.jpeg", "size": 10, "mtime": 1700000501 },
+
+    { "path": "styles/9lives.pt", "size": 100, "mtime": 1700000600 },
+    { "path": "styles/anime/漢字.safetensors", "size": 4000, "mtime": 1700000400 },
+
+    { "path": "hidden.safetensors", "size": 700, "mtime": 1700000700 },
+    { "path": "hidden.metadata.json", "json": { "model_name": "Hidden", "exclude": true } },
+
+    { "path": "broken.safetensors.crdownload", "size": 50, "mtime": 1700000800 },
+    { "path": "empty.safetensors", "size": 0, "mtime": 1700000800 },
+    { "path": "notes.txt", "text": "not a model" },
+    { "path": ".dotfile.safetensors", "size": 60, "mtime": 1700000800 },
+    { "path": ".trash/gone.safetensors", "size": 60, "mtime": 1700000800 }
+  ],
+  "dirs": ["styles/empty_dir"],
+  "listed": {
+    "_note": "The six models a scan lists, by file_name, with the values the list derives.",
+    "9lives": { "file_path": "{L}/styles/9lives.pt", "folder": "styles", "model_name": "9lives", "base_model": "", "file_size": 100, "modified": 1700000600, "letter": "#", "preview": null, "sha256": "", "sub_type": "lora" },
+    "alpha": { "file_path": "{L}/alpha.safetensors", "folder": "", "model_name": "Alpha Style", "base_model": "SDXL 1.0", "file_size": 1000, "modified": 1700000100, "letter": "A", "preview": "{L}/alpha.webp", "sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa", "sub_type": "lora" },
+    "beta2": { "file_path": "{L}/beta2.safetensors", "folder": "", "model_name": "beta2", "base_model": "Pony", "file_size": 2000, "modified": 1700000200, "letter": "B", "preview": "{L}/beta2.preview.png", "sha256": "", "sub_type": "lora" },
+    "Beta10": { "file_path": "{L}/Beta10.safetensors", "folder": "", "model_name": "Beta10", "base_model": "Pony", "file_size": 3000, "modified": 1700000300, "letter": "B", "preview": null, "sha256": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb", "sub_type": "locon" },
+    "ink": { "file_path": "{L}/styles/ink.safetensors", "folder": "styles", "model_name": "Ink", "base_model": "SDXL 1.0", "file_size": 500, "modified": 1700000500, "letter": "I", "preview": "{L}/styles/ink.jpeg", "sha256": "cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc", "sub_type": "lora" },
+    "漢字": { "file_path": "{L}/styles/anime/漢字.safetensors", "folder": "styles/anime", "model_name": "漢字", "base_model": "", "file_size": 4000, "modified": 1700000400, "letter": "漢", "preview": null, "sha256": "", "sub_type": "lora" }
+  },
+  "not_listed": {
+    "hidden.safetensors": "sidecar has exclude: true",
+    "broken.safetensors.crdownload": "no model extension",
+    "empty.safetensors": "0 bytes",
+    "notes.txt": "no model extension",
+    ".dotfile.safetensors": "name starts with a dot",
+    ".trash/gone.safetensors": "folder name starts with a dot"
+  }
+}

@@ -1,0 +1,155 @@
+{
+  "_source": "Written by hand: the numbers are computed by hand from tree.json (`models`) and the runs of usage_cases.json (`after_runs`). The key names are the ones the UI reads (ui/src/utils/stats.ts).",
+  "_how": "`default`: tree.json scanned, then usage_cases.json `runs`, fake clock on 2026-11-30, show_only_sfw false. `sfw`: the same with the setting show_only_sfw true. `empty`: a fresh database before any scan. Request: GET /api/lm/stats/<name>. Answers marked `exact` must equal the body; `usage_timeline` is given as `timeline`: it must have exactly `length` objects, one per consecutive day from `first` to `last`, the days of `nonzero` as written and every other day {lora_usage: 0, checkpoint_usage: 0, embedding_usage: 0, total_usage: 0}. Key order inside objects is free; array order is not.",
+  "items": {
+    "_note": "Shorthand used below: <alpha> etc. stand for these objects (usage_count as in `default`).",
+    "alpha": { "name": "Alpha Style", "usage_count": 3, "base_model": "SDXL 1.0", "preview_url": "", "folder": "", "file_path": "{L}/alpha.safetensors" },
+    "beta": { "name": "Beta LoCon", "usage_count": 2, "base_model": "Pony", "preview_url": "", "folder": "styles", "file_path": "{L}/styles/beta.safetensors" },
+    "gamma": { "name": "gamma", "usage_count": 0, "base_model": "Unknown", "preview_url": "", "folder": "", "file_path": "{L}/gamma.safetensors" },
+    "mature": { "name": "Mature Mix", "usage_count": 0, "base_model": "sdxl 1.0", "preview_url": "", "folder": "", "file_path": "{L}/mature.safetensors" },
+    "nohash": { "name": "No Hash", "usage_count": 0, "base_model": "Pony", "preview_url": "", "folder": "", "file_path": "{L}/nohash.safetensors" },
+    "realism": { "name": "Realism XL", "usage_count": 3, "base_model": "SDXL 1.0", "preview_url": "", "folder": "", "file_path": "{C}/realism.safetensors" },
+    "flux_dev": { "name": "Flux Dev", "usage_count": 1, "base_model": "Flux.1 D", "preview_url": "", "folder": "", "file_path": "{D}/flux_dev.safetensors" },
+    "neg": { "name": "Negative", "usage_count": 1, "base_model": "SD 1.5", "preview_url": "", "folder": "", "file_path": "{E}/neg.pt" }
+  },
+  "default": {
+    "collection-overview": {
+      "exact": true,
+      "body": { "success": true, "data": {
+        "total_models": 8, "lora_count": 5, "checkpoint_count": 2, "embedding_count": 1,
+        "total_size": 28150, "lora_size": 7100, "checkpoint_size": 21000, "embedding_size": 50,
+        "total_generations": 5,
+        "unused_loras": 3, "unused_checkpoints": 0, "unused_embeddings": 0,
+        "model_types_distribution": { "lora": 4, "locon": 1, "checkpoint": 1, "diffusion_model": 1, "embedding": 1 }
+      } },
+      "_derived_by_the_ui": { "usage_rate_percent": 62.5, "average_uses": 0.6, "unused_models": 3 }
+    },
+    "usage-analytics": {
+      "body": { "success": true, "data": {
+        "top_loras": ["<alpha>", "<beta>"],
+        "top_checkpoints": ["<realism>", "<flux_dev>"],
+        "top_embeddings": ["<neg>"]
+      } },
+      "timeline": {
+        "length": 30, "first": "2026-11-01", "last": "2026-11-30",
+        "nonzero": [
+          { "date": "2026-11-01", "lora_usage": 1, "checkpoint_usage": 1, "embedding_usage": 0, "total_usage": 2 },
+          { "date": "2026-11-29", "lora_usage": 2, "checkpoint_usage": 1, "embedding_usage": 1, "total_usage": 4 },
+          { "date": "2026-11-30", "lora_usage": 1, "checkpoint_usage": 1, "embedding_usage": 0, "total_usage": 2 }
+        ],
+        "_note": "The run of 2026-10-30 lies before the window. The pending use of nohash is not in it until the hash exists (usage_cases.json pending_fold)."
+      }
+    },
+    "model-usage-list": [
+      { "query": "type=lora", "body": { "success": true, "data": { "items": ["<alpha>", "<beta>", "<gamma>", "<mature>", "<nohash>"], "total": 5 } } },
+      { "query": "type=lora&sort=desc&limit=20&offset=0", "body": { "data": { "items": ["<alpha>", "<beta>", "<gamma>", "<mature>", "<nohash>"], "total": 5 } } },
+      { "query": "type=lora&sort=asc", "body": { "data": { "items": ["<gamma>", "<mature>", "<nohash>", "<beta>", "<alpha>"], "total": 5 } } },
+      { "query": "type=lora&limit=2&offset=2", "body": { "data": { "items": ["<gamma>", "<mature>"], "total": 5 } } },
+      { "query": "type=lora&offset=99", "body": { "data": { "items": [], "total": 5 } } },
+      { "query": "type=lora&limit=0", "body": { "data": { "items": ["<alpha>"], "total": 5 } }, "_note": "limit is clamped to 1..1000, not rejected" },
+      { "query": "type=lora&limit=5000", "body": { "data": { "total": 5 } } },
+      { "query": "type=checkpoint&sort=desc&limit=50&offset=0", "body": { "data": { "items": ["<realism>", "<flux_dev>"], "total": 2 } } },
+      { "query": "type=embedding", "body": { "data": { "items": ["<neg>"], "total": 1 } } },
+      { "query": "", "status": 400, "code": "invalid_parameter" },
+      { "query": "type=other", "status": 400, "code": "invalid_parameter" },
+      { "query": "type=loras", "status": 400, "code": "invalid_parameter" },
+      { "query": "type=lora&sort=up", "status": 400, "code": "invalid_parameter" },
+      { "query": "type=lora&limit=abc", "status": 400, "code": "invalid_parameter" },
+      { "query": "type=lora&offset=-1", "status": 400, "code": "invalid_parameter" }
+    ],
+    "base-model-distribution": {
+      "exact": true,
+      "body": { "success": true, "data": {
+        "loras": { "SDXL 1.0": 2, "Pony": 2, "Unknown": 1 },
+        "checkpoints": { "SDXL 1.0": 1, "Flux.1 D": 1 },
+        "embeddings": { "SD 1.5": 1 }
+      } },
+      "_note": "alpha `SDXL 1.0` and mature `sdxl 1.0` are one group; one model each, so the spelling that sorts first by code point names it."
+    },
+    "tag-analytics": {
+      "exact": true,
+      "body": { "success": true, "data": {
+        "top_tags": [ { "tag": "style", "count": 4 }, { "tag": "anime", "count": 1 }, { "tag": "negative", "count": 1 }, { "tag": "realistic", "count": 1 } ],
+        "total_unique_tags": 4
+      } },
+      "_note": "`style`: alpha, beta, mature (stored as `Style`), neg. `secret` belongs to the excluded model only."
+    },
+    "storage-analytics": {
+      "body": { "success": true, "data": {
+        "loras": [
+          { "name": "Beta LoCon", "size": 3000, "usage_count": 2, "folder": "styles", "base_model": "Pony", "file_path": "{L}/styles/beta.safetensors" },
+          { "name": "gamma", "size": 2000, "usage_count": 0, "folder": "", "base_model": "Unknown", "file_path": "{L}/gamma.safetensors" },
+          { "name": "Alpha Style", "size": 1000, "usage_count": 3, "folder": "", "base_model": "SDXL 1.0", "file_path": "{L}/alpha.safetensors" },
+          { "name": "Mature Mix", "size": 700, "usage_count": 0, "folder": "", "base_model": "sdxl 1.0", "file_path": "{L}/mature.safetensors" },
+          { "name": "No Hash", "size": 400, "usage_count": 0, "folder": "", "base_model": "Pony", "file_path": "{L}/nohash.safetensors" }
+        ],
+        "checkpoints": [
+          { "name": "Flux Dev", "size": 12000, "usage_count": 1, "folder": "", "base_model": "Flux.1 D", "file_path": "{D}/flux_dev.safetensors" },
+          { "name": "Realism XL", "size": 9000, "usage_count": 3, "folder": "", "base_model": "SDXL 1.0", "file_path": "{C}/realism.safetensors" }
+        ],
+        "embeddings": [
+          { "name": "Negative", "size": 50, "usage_count": 1, "folder": "", "base_model": "SD 1.5", "file_path": "{E}/neg.pt" }
+        ]
+      } }
+    },
+    "insights": {
+      "exact": true,
+      "body": { "success": true, "data": { "insights": [
+        { "type": "warning", "key": "insights.unusedLoras.high", "params": { "percent": "60.0", "count": 3, "total": 5 } }
+      ] } }
+    }
+  },
+  "sfw": {
+    "_note": "show_only_sfw true: mature (preview_nsfw_level 8) leaves the population. Only what differs from `default` is listed; usage-analytics is the same (mature was never used).",
+    "collection-overview": { "body": { "data": {
+      "total_models": 7, "lora_count": 4, "total_size": 27450, "lora_size": 6400, "unused_loras": 2,
+      "model_types_distribution": { "lora": 3, "locon": 1, "checkpoint": 1, "diffusion_model": 1, "embedding": 1 }
+    } } },
+    "model-usage-list": [ { "query": "type=lora", "body": { "data": { "items": ["<alpha>", "<beta>", "<gamma>", "<nohash>"], "total": 4 } } } ],
+    "base-model-distribution": { "body": { "data": { "loras": { "SDXL 1.0": 1, "Pony": 2, "Unknown": 1 } } } },
+    "tag-analytics": { "body": { "data": { "top_tags": [ { "tag": "style", "count": 3 }, { "tag": "anime", "count": 1 }, { "tag": "negative", "count": 1 }, { "tag": "realistic", "count": 1 } ], "total_unique_tags": 4 } } },
+    "storage-analytics": { "loras_names": ["Beta LoCon", "gamma", "Alpha Style", "No Hash"] },
+    "insights": { "exact": true, "body": { "success": true, "data": { "insights": [] } }, "_note": "2 of 4 unused is exactly 50 %: not above the threshold." }
+  },
+  "empty": {
+    "collection-overview": { "exact": true, "body": { "success": true, "data": {
+      "total_models": 0, "lora_count": 0, "checkpoint_count": 0, "embedding_count": 0,
+      "total_size": 0, "lora_size": 0, "checkpoint_size": 0, "embedding_size": 0,
+      "total_generations": 0, "unused_loras": 0, "unused_checkpoints": 0, "unused_embeddings": 0,
+      "model_types_distribution": {}
+    } } },
+    "usage-analytics": { "body": { "success": true, "data": { "top_loras": [], "top_checkpoints": [], "top_embeddings": [] } }, "timeline": { "length": 30, "first": "2026-11-01", "last": "2026-11-30", "nonzero": [] } },
+    "model-usage-list": [ { "query": "type=lora", "exact": true, "body": { "success": true, "data": { "items": [], "total": 0 } } } ],
+    "base-model-distribution": { "exact": true, "body": { "success": true, "data": { "loras": {}, "checkpoints": {}, "embeddings": {} } } },
+    "tag-analytics": { "exact": true, "body": { "success": true, "data": { "top_tags": [], "total_unique_tags": 0 } } },
+    "storage-analytics": { "exact": true, "body": { "success": true, "data": { "loras": [], "checkpoints": [], "embeddings": [] } } },
+    "insights": { "exact": true, "body": { "success": true, "data": { "insights": [] } } }
+  },
+  "insight_rules": {
+    "_note": "The rule as a pure function of the collection-overview numbers (keys not given are 0). `insights` is the whole answer list, in order.",
+    "cases": [
+      { "overview": { "lora_count": 5, "unused_loras": 3, "total_generations": 5 }, "insights": [ { "type": "warning", "key": "insights.unusedLoras.high", "params": { "percent": "60.0", "count": 3, "total": 5 } } ] },
+      { "overview": { "lora_count": 4, "unused_loras": 2, "total_generations": 5 }, "insights": [] },
+      { "overview": { "lora_count": 5, "unused_loras": 5, "total_generations": 0 }, "insights": [], "_note": "nothing was ever recorded: no unused insight" },
+      { "overview": { "lora_count": 3, "unused_loras": 2, "total_generations": 1 }, "insights": [ { "type": "warning", "key": "insights.unusedLoras.high", "params": { "percent": "66.7", "count": 2, "total": 3 } } ] },
+      { "overview": { "checkpoint_count": 3, "unused_checkpoints": 1, "total_generations": 1 }, "insights": [ { "type": "warning", "key": "insights.unusedCheckpoints.detected", "params": { "percent": "33.3", "count": 1, "total": 3 } } ] },
+      { "overview": { "checkpoint_count": 10, "unused_checkpoints": 3, "total_generations": 1 }, "insights": [] },
+      { "overview": { "embedding_count": 3, "unused_embeddings": 2, "total_generations": 1 }, "insights": [ { "type": "info", "key": "insights.unusedEmbeddings.high", "params": { "percent": "66.7", "count": 2, "total": 3 } } ] },
+      { "overview": { "total_size": 53687091200 }, "insights": [], "_note": "exactly 50 GiB" },
+      { "overview": { "total_size": 68719476736 }, "insights": [ { "type": "info", "key": "insights.collection.large", "params": { "size": "64.0 GB" } } ] },
+      { "overview": { "total_size": 1649267441664 }, "insights": [ { "type": "info", "key": "insights.collection.large", "params": { "size": "1.5 TB" } } ] },
+      { "overview": { "total_generations": 100 }, "insights": [] },
+      { "overview": { "total_generations": 101 }, "insights": [ { "type": "success", "key": "insights.activity.active", "params": { "count": 101 } } ] },
+      {
+        "overview": { "lora_count": 10, "unused_loras": 10, "checkpoint_count": 2, "unused_checkpoints": 2, "embedding_count": 1, "unused_embeddings": 1, "total_size": 68719476736, "total_generations": 3860 },
+        "insights": [
+          { "type": "warning", "key": "insights.unusedLoras.high", "params": { "percent": "100.0", "count": 10, "total": 10 } },
+          { "type": "warning", "key": "insights.unusedCheckpoints.detected", "params": { "percent": "100.0", "count": 2, "total": 2 } },
+          { "type": "info", "key": "insights.unusedEmbeddings.high", "params": { "percent": "100.0", "count": 1, "total": 1 } },
+          { "type": "info", "key": "insights.collection.large", "params": { "size": "64.0 GB" } },
+          { "type": "success", "key": "insights.activity.active", "params": { "count": 3860 } }
+        ]
+      }
+    ]
+  }
+}

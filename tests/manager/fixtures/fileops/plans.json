@@ -1,0 +1,315 @@
+{
+  "_source": "Cases for the tree of fileops_tree.json. The answer shape is ui/src/api/types.ts (PlanItem, PlanSummary, PlanResponse); the request bodies are ui/src/api/endpoints.ts and ui/tests/operations.test.ts; the reason codes are the ones ui/src/i18n/operationsMessages.ts has a sentence for.",
+  "_how": "Each case is one POST against the fresh tree with trash_retention_days 0 unless `settings` says otherwise. The answer must equal `response` (plus `message` on every plan item that is not `ok`: any non-empty sentence; it is left out below). After every case the disk and GET loras/list are unchanged. `real` (when present) names what the same body without dry_run does; a test compares them.",
+  "cases": [
+    {
+      "name": "delete: files per model, a path that does not exist, a path outside the roots",
+      "request": "POST /api/lm/loras/bulk-delete",
+      "body": { "file_paths": ["{L}/alpha.safetensors", "{L}/beta.safetensors", "{L}/gone.safetensors", "{O}/secret.txt"], "dry_run": true },
+      "status": 200,
+      "response": {
+        "success": true,
+        "dry_run": true,
+        "summary": { "total": 7, "ok": 5, "skipped": 0, "conflicts": 0, "errors": 2 },
+        "models": 2,
+        "disposal": "permanent",
+        "retention_days": 0,
+        "plan": [
+          { "op": "delete", "source": "{L}/alpha.safetensors", "target": null, "status": "ok", "reason": null, "model": "Alpha Style", "disposal": "permanent" },
+          { "op": "delete", "source": "{L}/alpha.metadata.json", "target": null, "status": "ok", "reason": null, "model": "Alpha Style", "disposal": "permanent" },
+          { "op": "delete", "source": "{L}/alpha.preview.png", "target": null, "status": "ok", "reason": null, "model": "Alpha Style", "disposal": "permanent" },
+          { "op": "delete", "source": "{L}/alpha.webp", "target": null, "status": "ok", "reason": null, "model": "Alpha Style", "disposal": "permanent" },
+          { "op": "delete", "source": "{L}/beta.safetensors", "target": null, "status": "ok", "reason": null, "model": "beta", "disposal": "permanent" },
+          { "op": "delete", "source": "{L}/gone.safetensors", "target": null, "status": "error", "reason": "source_missing" },
+          { "op": "delete", "source": "{O}/secret.txt", "target": null, "status": "error", "reason": "outside_roots" }
+        ]
+      },
+      "real": "alpha and beta are staged in one batch; results[2] and results[3] have success false; alpha.civitai.info, alpha.txt, alpha.v2.* and {O}/secret.txt stay"
+    },
+    {
+      "name": "delete with retention on: disposal trash",
+      "settings": { "trash_retention_days": 30 },
+      "request": "POST /api/lm/loras/bulk-delete",
+      "body": { "file_paths": ["{L}/beta.safetensors"], "dry_run": true },
+      "status": 200,
+      "response": {
+        "success": true,
+        "dry_run": true,
+        "summary": { "total": 1, "ok": 1, "skipped": 0, "conflicts": 0, "errors": 0 },
+        "models": 1,
+        "disposal": "trash",
+        "retention_days": 30,
+        "plan": [{ "op": "delete", "source": "{L}/beta.safetensors", "target": null, "status": "ok", "reason": null, "model": "beta", "disposal": "trash" }]
+      }
+    },
+    {
+      "name": "delete: a cached model whose file was removed by hand",
+      "before": "remove {L}/beta.safetensors from disk without a scan",
+      "request": "POST /api/lm/loras/delete",
+      "body": { "file_path": "{L}/beta.safetensors", "dry_run": true },
+      "status": 200,
+      "response": {
+        "success": true,
+        "dry_run": true,
+        "summary": { "total": 1, "ok": 0, "skipped": 1, "conflicts": 0, "errors": 0 },
+        "models": 1,
+        "disposal": "permanent",
+        "retention_days": 0,
+        "plan": [{ "op": "delete", "source": "{L}/beta.safetensors", "target": null, "status": "skip", "reason": "already_missing", "model": "beta" }]
+      },
+      "real": "200 { success: true, batch_id: null, deleted_files: [], already_missing: true }; the list no longer has beta"
+    },
+    {
+      "name": "move: taken name, free name, already there (twice)",
+      "request": "POST /api/lm/loras/move_models_bulk",
+      "body": { "file_paths": ["{L}/alpha.safetensors", "{L}/beta.safetensors", "{L}/chars/gamma.safetensors", "{L}/chars/alpha.safetensors"], "target_path": "{L}/chars", "dry_run": true },
+      "status": 200,
+      "response": {
+        "success": true,
+        "dry_run": true,
+        "summary": { "total": 4, "ok": 1, "skipped": 2, "conflicts": 1, "errors": 0 },
+        "plan": [
+          { "op": "move", "source": "{L}/alpha.safetensors", "target": "{L}/chars/alpha-aaaa.safetensors", "status": "conflict", "reason": "renamed_on_conflict", "model": "Alpha Style" },
+          { "op": "move", "source": "{L}/beta.safetensors", "target": "{L}/chars/beta.safetensors", "status": "ok", "reason": null, "model": "beta" },
+          { "op": "move", "source": "{L}/chars/gamma.safetensors", "target": "{L}/chars/gamma.safetensors", "status": "skip", "reason": "same_directory", "model": "Gamma" },
+          { "op": "move", "source": "{L}/chars/alpha.safetensors", "target": "{L}/chars/alpha.safetensors", "status": "skip", "reason": "same_directory", "model": "Alpha Copy" }
+        ]
+      },
+      "real": "success_count 4, failure_count 0; new_file_path of each result = target"
+    },
+    {
+      "name": "move: only a companion name is taken in the target (an orphan sidecar)",
+      "request": "POST /api/lm/loras/move_models_bulk",
+      "body": { "file_paths": ["{L}/chars/gamma.safetensors"], "target_path": "{L}/styles", "dry_run": true },
+      "status": 200,
+      "response": {
+        "success": true,
+        "dry_run": true,
+        "summary": { "total": 1, "ok": 0, "skipped": 0, "conflicts": 1, "errors": 0 },
+        "plan": [{ "op": "move", "source": "{L}/chars/gamma.safetensors", "target": "{L}/styles/gamma-cccc.safetensors", "status": "conflict", "reason": "renamed_on_conflict", "model": "Gamma" }]
+      },
+      "real": "{L}/styles holds gamma-cccc.safetensors, gamma-cccc.metadata.json, gamma-cccc.jpeg; styles/gamma.metadata.json is byte-identical"
+    },
+    {
+      "name": "move: two models with one name into a folder that does not exist yet; a model without a known hash",
+      "request": "POST /api/lm/loras/move_models_bulk",
+      "body": { "file_paths": ["{L}/chars/alpha.safetensors", "{L}/alpha.safetensors", "{L}/styles/delta.pt", "{L}/gone.safetensors"], "target_path": "{L}/new/place", "dry_run": true },
+      "status": 200,
+      "response": {
+        "success": true,
+        "dry_run": true,
+        "summary": { "total": 4, "ok": 2, "skipped": 0, "conflicts": 1, "errors": 1 },
+        "plan": [
+          { "op": "move", "source": "{L}/chars/alpha.safetensors", "target": "{L}/new/place/alpha.safetensors", "status": "ok", "reason": null, "model": "Alpha Copy" },
+          { "op": "move", "source": "{L}/alpha.safetensors", "target": "{L}/new/place/alpha-aaaa.safetensors", "status": "conflict", "reason": "renamed_on_conflict", "model": "Alpha Style" },
+          { "op": "move", "source": "{L}/styles/delta.pt", "target": "{L}/new/place/delta.pt", "status": "ok", "reason": null, "model": "delta" },
+          { "op": "move", "source": "{L}/gone.safetensors", "target": null, "status": "error", "reason": "source_missing" }
+        ]
+      },
+      "real": "{L}/new/place is created; the dry run did not create it"
+    },
+    {
+      "name": "move: a model without a hash into a taken name gets -1",
+      "before": "create {L}/chars/beta.safetensors (5 zero bytes) and scan",
+      "request": "POST /api/lm/loras/move_model",
+      "body": { "file_path": "{L}/beta.safetensors", "target_path": "{L}/chars", "dry_run": true },
+      "status": 200,
+      "response": {
+        "success": true,
+        "dry_run": true,
+        "summary": { "total": 1, "ok": 0, "skipped": 0, "conflicts": 1, "errors": 0 },
+        "plan": [{ "op": "move", "source": "{L}/beta.safetensors", "target": "{L}/chars/beta-1.safetensors", "status": "conflict", "reason": "renamed_on_conflict", "model": "beta" }]
+      }
+    },
+    {
+      "name": "move: the target is outside the roots (the whole request fails)",
+      "request": "POST /api/lm/loras/move_models_bulk",
+      "body": { "file_paths": ["{L}/beta.safetensors"], "target_path": "{O}", "dry_run": true },
+      "status": 400,
+      "response": { "success": false, "error": "<text>", "code": "outside_roots" }
+    },
+    {
+      "name": "rename: free name",
+      "request": "POST /api/lm/loras/rename",
+      "body": { "file_path": "{L}/alpha.safetensors", "new_file_name": "omega", "dry_run": true },
+      "status": 200,
+      "response": {
+        "success": true,
+        "dry_run": true,
+        "summary": { "total": 1, "ok": 1, "skipped": 0, "conflicts": 0, "errors": 0 },
+        "plan": [{ "op": "rename", "source": "{L}/alpha.safetensors", "target": "{L}/omega.safetensors", "status": "ok", "reason": null, "model": "Alpha Style" }]
+      },
+      "real": "200 { new_file_path: {L}/omega.safetensors, new_preview_path: {L}/omega.preview.png }"
+    },
+    {
+      "name": "rename: the name of another model",
+      "request": "POST /api/lm/loras/rename",
+      "body": { "file_path": "{L}/alpha.safetensors", "new_file_name": "beta", "dry_run": true },
+      "status": 200,
+      "response": {
+        "success": true,
+        "dry_run": true,
+        "summary": { "total": 1, "ok": 0, "skipped": 0, "conflicts": 1, "errors": 0 },
+        "plan": [{ "op": "rename", "source": "{L}/alpha.safetensors", "target": "{L}/beta.safetensors", "status": "conflict", "reason": "target_exists", "model": "Alpha Style" }]
+      },
+      "real": "409 target_exists; disk unchanged"
+    },
+    {
+      "name": "rename: only a companion name is taken (styles/gamma.metadata.json)",
+      "request": "POST /api/lm/loras/rename",
+      "body": { "file_path": "{L}/styles/delta.pt", "new_file_name": "gamma", "dry_run": true },
+      "status": 200,
+      "response": {
+        "success": true,
+        "dry_run": true,
+        "summary": { "total": 1, "ok": 0, "skipped": 0, "conflicts": 1, "errors": 0 },
+        "plan": [{ "op": "rename", "source": "{L}/styles/delta.pt", "target": "{L}/styles/gamma.pt", "status": "conflict", "reason": "target_exists", "model": "delta" }]
+      },
+      "real": "409 target_exists; disk unchanged"
+    },
+    {
+      "name": "rename: a name that is not allowed",
+      "request": "POST /api/lm/loras/rename",
+      "body": { "file_path": "{L}/alpha.safetensors", "new_file_name": "bad:name", "dry_run": true },
+      "status": 200,
+      "response": {
+        "success": true,
+        "dry_run": true,
+        "summary": { "total": 1, "ok": 0, "skipped": 0, "conflicts": 0, "errors": 1 },
+        "plan": [{ "op": "rename", "source": "{L}/alpha.safetensors", "target": null, "status": "error", "reason": "invalid", "model": "Alpha Style" }]
+      },
+      "real": "400 invalid_name",
+      "also_invalid": ["", "  ", "a/b", "a{BS}b", "x*", "x?", "x\"", "x<", "x>", "x|", "name.", "name ", ".hidden", "..", "CON", "nul.txt", "COM1", "<201 times x>"]
+    },
+    {
+      "name": "rename: the same name",
+      "request": "POST /api/lm/loras/rename",
+      "body": { "file_path": "{L}/alpha.safetensors", "new_file_name": "alpha", "dry_run": true },
+      "status": 200,
+      "response": {
+        "success": true,
+        "dry_run": true,
+        "summary": { "total": 1, "ok": 0, "skipped": 1, "conflicts": 0, "errors": 0 },
+        "plan": [{ "op": "rename", "source": "{L}/alpha.safetensors", "target": "{L}/alpha.safetensors", "status": "skip", "reason": "same_name", "model": "Alpha Style" }]
+      },
+      "real": "400 invalid_name"
+    },
+    {
+      "name": "rename: only the case changes (its own name is not a clash)",
+      "request": "POST /api/lm/loras/rename",
+      "body": { "file_path": "{L}/beta.safetensors", "new_file_name": "BETA", "dry_run": true },
+      "status": 200,
+      "response": {
+        "success": true,
+        "dry_run": true,
+        "summary": { "total": 1, "ok": 1, "skipped": 0, "conflicts": 0, "errors": 0 },
+        "plan": [{ "op": "rename", "source": "{L}/beta.safetensors", "target": "{L}/BETA.safetensors", "status": "ok", "reason": null, "model": "beta" }]
+      },
+      "real": "the directory lists BETA.safetensors and no beta.safetensors"
+    },
+    {
+      "name": "rename-folder: free name",
+      "request": "POST /api/lm/loras/rename-folder",
+      "body": { "folder_path": "{L}/chars", "new_name": "people", "dry_run": true },
+      "status": 200,
+      "response": {
+        "success": true,
+        "dry_run": true,
+        "summary": { "total": 1, "ok": 1, "skipped": 0, "conflicts": 0, "errors": 0 },
+        "plan": [{ "op": "rename_folder", "source": "{L}/chars", "target": "{L}/people", "status": "ok", "reason": null }]
+      }
+    },
+    {
+      "name": "rename-folder: the name is taken",
+      "request": "POST /api/lm/loras/rename-folder",
+      "body": { "folder_path": "{L}/chars", "new_name": "styles", "dry_run": true },
+      "status": 200,
+      "response": {
+        "success": true,
+        "dry_run": true,
+        "summary": { "total": 1, "ok": 0, "skipped": 0, "conflicts": 1, "errors": 0 },
+        "plan": [{ "op": "rename_folder", "source": "{L}/chars", "target": "{L}/styles", "status": "conflict", "reason": "target_exists" }]
+      },
+      "real": "409 target_exists"
+    },
+    {
+      "name": "rename-folder: refusals as plan items",
+      "request": "POST /api/lm/loras/rename-folder",
+      "variants": [
+        { "body": { "folder_path": "{L}", "new_name": "x", "dry_run": true }, "plan_item": { "op": "rename_folder", "source": "{L}", "target": null, "status": "error", "reason": "is_root" }, "real": "400 is_root" },
+        { "body": { "folder_path": "{L}/nope", "new_name": "x", "dry_run": true }, "plan_item": { "op": "rename_folder", "source": "{L}/nope", "target": null, "status": "error", "reason": "missing" }, "real": "404 missing" },
+        { "body": { "folder_path": "{L}/chars", "new_name": "a/b", "dry_run": true }, "plan_item": { "op": "rename_folder", "source": "{L}/chars", "target": null, "status": "error", "reason": "invalid" }, "real": "400 invalid_name" },
+        { "body": { "folder_path": "{L}/chars", "new_name": "chars", "dry_run": true }, "plan_item": { "op": "rename_folder", "source": "{L}/chars", "target": "{L}/chars", "status": "skip", "reason": "same_name" }, "real": "400 invalid_name" },
+        { "body": { "folder_path": "{O}", "new_name": "x", "dry_run": true }, "plan_item": { "op": "rename_folder", "source": "{O}", "target": null, "status": "error", "reason": "outside_roots" }, "real": "400 outside_roots" }
+      ],
+      "status": 200,
+      "response_shape": "{ success: true, dry_run: true, summary: <counts of the one item>, plan: [plan_item] }"
+    },
+    {
+      "name": "delete-folder: an empty folder",
+      "request": "POST /api/lm/loras/delete-folder",
+      "body": { "folder_path": "{L}/empty", "dry_run": true },
+      "status": 200,
+      "response": {
+        "success": true,
+        "dry_run": true,
+        "folder": "empty",
+        "folder_path": "{L}/empty",
+        "model_count": 0,
+        "excluded_model_count": 0,
+        "file_count": 0,
+        "dir_count": 0,
+        "total_bytes": 0,
+        "restorable": true,
+        "manifest": { "model_count": 0, "excluded_model_count": 0, "file_count": 0, "trash_count": 0, "trash_bytes": 0 },
+        "plan": [{ "op": "delete_folder", "source": "{L}/empty", "target": null, "status": "ok", "reason": null }]
+      }
+    },
+    {
+      "name": "delete-folder: files that are not models",
+      "request": "POST /api/lm/loras/delete-folder",
+      "body": { "folder_path": "{L}/leftovers", "dry_run": true },
+      "status": 200,
+      "response": {
+        "success": true,
+        "dry_run": true,
+        "folder": "leftovers",
+        "folder_path": "{L}/leftovers",
+        "model_count": 0,
+        "excluded_model_count": 0,
+        "file_count": 1,
+        "dir_count": 1,
+        "total_bytes": 5,
+        "restorable": false,
+        "manifest": { "model_count": 0, "excluded_model_count": 0, "file_count": 1, "trash_count": 0, "trash_bytes": 0 },
+        "plan": [{ "op": "delete_folder", "source": "{L}/leftovers", "target": null, "status": "ok", "reason": null }]
+      }
+    },
+    {
+      "name": "delete-folder: models inside (an excluded one counts)",
+      "request": "POST /api/lm/loras/delete-folder",
+      "body": { "folder_path": "{L}/styles", "dry_run": true },
+      "status": 409,
+      "response": {
+        "success": false,
+        "code": "not_empty",
+        "error": "<text>",
+        "folder": "styles",
+        "folder_path": "{L}/styles",
+        "model_count": 2,
+        "excluded_model_count": 1,
+        "trash_count": 0,
+        "manifest": { "model_count": 2, "excluded_model_count": 1, "file_count": 2, "trash_count": 0, "trash_bytes": 0 }
+      },
+      "_note": "file_count 2 = styles/eps.metadata.json and styles/gamma.metadata.json (every file that is not a model file)."
+    },
+    {
+      "name": "delete-folder: a root, and a folder that is not there",
+      "request": "POST /api/lm/loras/delete-folder",
+      "variants": [
+        { "body": { "folder_path": "{L}", "dry_run": true }, "status": 400, "response": { "success": false, "code": "is_root", "error": "<text>" } },
+        { "body": { "folder_path": "{L}/nope", "dry_run": true }, "status": 200, "response_subset": { "success": true, "dry_run": true, "already_missing": true, "model_count": 0, "file_count": 0, "dir_count": 0 } }
+      ]
+    }
+  ]
+}
