@@ -7,7 +7,7 @@ import sqlite3
 
 from .packstore import save_pack
 
-SCHEMA_VERSION = 4
+SCHEMA_VERSION = 5
 
 COLUMNS = (
     "library", "file_path", "root", "folder", "stem", "ext", "size", "mtime_ns", "sub_type", "sub_lower", "model_name", "base_model", "base_lower",
@@ -182,7 +182,7 @@ class Database:
                 connection.executescript(UPGRADE_1_TO_2)
                 add_sync_columns(connection)
                 upgraded = True
-            elif version in (2, 3):
+            elif version in (2, 3, 4):
                 add_sync_columns(connection)
                 upgraded = True
             elif version != SCHEMA_VERSION:

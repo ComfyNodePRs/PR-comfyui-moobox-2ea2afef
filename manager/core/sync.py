@@ -788,12 +788,12 @@ class SyncService:
             run.processed += 1
 
     async def store_preview(self, run: Run, row, version: dict | None) -> None:
-        """Writes only `preview_url` and `preview_nsfw_level`; a gone version or an image that did not download counts as failed."""
+        """Writes only the preview and the version rating; a gone version or an image that did not download counts as failed."""
         try:
             async with self.file_lock(row["file_path"]):
                 preview = await self.fetch_preview(row, version, BULK) if version else None
                 if preview:
-                    await self.detail.edit(row, lambda data: ({**data, "preview_url": preview[0], "preview_nsfw_level": preview[1]}, {}))
+                    await self.detail.edit(row, lambda data: ({**merge.fill_rating(data, version), "preview_url": preview[0], "preview_nsfw_level": preview[1]}, {}))
         except DetailError:
             preview = None
         if preview:

@@ -329,7 +329,7 @@ class MigrationTests(FilterTestCase):
         await self.wait_idle("loras")
         self.assertEqual((await self.get("/api/lm/loras/list?page_size=50"))[1], before)
         connection = sqlite3.connect(db)
-        self.assertEqual(connection.execute("PRAGMA user_version").fetchone()[0], 4)
+        self.assertEqual(connection.execute("PRAGMA user_version").fetchone()[0], 5)
         self.assertEqual(connection.execute("SELECT COUNT(*) FROM sqlite_master WHERE name IN ('models_sha','models_stem','models_civ_any','models_listed')").fetchone()[0], 4)
         self.assertEqual(connection.execute("SELECT COUNT(*) FROM models WHERE s_tags = 'broken'").fetchone()[0], 0)
         connection.close()

@@ -8,6 +8,7 @@ from collections.abc import Callable, Iterator
 from dataclasses import dataclass
 from typing import Any
 
+from .listing import SFW_LIMIT
 from .natural import letter_bucket, natural_key
 from .sidecar import PREVIEW_SUFFIXES, SIDECAR_SUFFIX, Layout, mirror_of
 
@@ -272,6 +273,16 @@ def _civitai_summary(civitai: dict) -> dict:
     return summary
 
 
+def nsfw_level(data: dict) -> int:
+    """The level the NSFW filter compares: the highest of the preview level, the highest flag of the Civitai version level
+    (a bit mask capped at 32, blocked) and SFW_LIMIT for a model Civitai marks NSFW. A model without any of them is 0."""
+    civ = data.get("civitai") if isinstance(data.get("civitai"), dict) else {}
+    civ_model = civ.get("model") if isinstance(civ.get("model"), dict) else {}
+    version = _int(civ.get("nsfwLevel"))
+    return max(_int(data.get("preview_nsfw_level")), min(1 << (version.bit_length() - 1), 32) if version > 0 else 0,
+               SFW_LIMIT if civ_model.get("nsfw") is True else 0)
+
+
 def build_row(info: FileInfo, library: str, root: str, sub_type: str, sidecar: dict | None, hashed: str = "") -> dict:
     """The database row of a model: queryable columns plus `item`, the stored part of the list item."""
     data = sidecar or {}
@@ -322,7 +333,7 @@ def build_row(info: FileInfo, library: str, root: str, sub_type: str, sidecar: d
         "key_folder": natural_key(info.folder), "key_base": natural_key(base_model.strip()),
         "letter_model": letter_bucket(model_name), "letter_file": letter_bucket(info.stem),
         "sha256": sha, "hash_status": status, "preview_path": info.preview or "", "preview_mtime_ns": info.preview_mtime_ns,
-        "nsfw": item["preview_nsfw_level"], "favorite": int(item["favorite"]), "exclude": int(item["exclude"]),
+        "nsfw": nsfw_level(data), "favorite": int(item["favorite"]), "exclude": int(item["exclude"]),
         "skip_refresh": int(item["skip_metadata_refresh"]),
         "civ_id": civ.get("id") if isinstance(civ.get("id"), int) else None,
         "civ_model_id": civ.get("modelId") if isinstance(civ.get("modelId"), int) else None,

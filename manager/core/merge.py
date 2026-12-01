@@ -5,7 +5,7 @@ import os
 from typing import Any
 
 LICENCE_KEYS = ("allowNoCredit", "allowCommercialUse", "allowDerivatives", "allowDifferentLicense")
-MODEL_KEYS = ("description", "tags", *LICENCE_KEYS)
+MODEL_KEYS = ("description", "tags", "nsfw", *LICENCE_KEYS)
 
 
 def _words(value: Any) -> list[str]:
@@ -74,6 +74,19 @@ def merge_record(data: dict, version: dict, model: dict | None, *, source: str, 
         new["sha256"], new["hash_status"] = sha, "completed"
     if preview:
         new["preview_url"], new["preview_nsfw_level"] = preview
+    return new
+
+
+def fill_rating(data: dict, version: dict) -> dict:
+    """Only civitai.nsfwLevel and civitai.model.nsfw change, to the values of `version` when it has them."""
+    new = dict(data)
+    civitai = dict(new["civitai"]) if isinstance(new.get("civitai"), dict) else {}
+    if "nsfwLevel" in version:
+        civitai["nsfwLevel"] = version["nsfwLevel"]
+    flag = version["model"].get("nsfw") if isinstance(version.get("model"), dict) else None
+    if isinstance(flag, bool):
+        civitai["model"] = {**(civitai["model"] if isinstance(civitai.get("model"), dict) else {}), "nsfw": flag}
+    new["civitai"] = civitai
     return new
 
 

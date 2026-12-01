@@ -32,12 +32,13 @@ class FetchMissingPreviews(SyncCase):
         self.assertTrue((await self.listed("fennec_style_v2"))["preview_url"])
         self.assertFalse((await self.listed("homemade"))["preview_url"])
 
-    async def test_the_write_touches_only_the_preview_fields(self):
+    async def test_the_write_touches_only_the_preview_and_rating_fields(self):
         self.fake.expect("version_by_id_2002", preview("first.jpeg"))
         await self.post(ROUTE, {"file_paths": [self.path("fennec_style_v2")]})
         after = self.sidecar("fennec_style_v2")
         self.assertEqual((after["preview_url"], after["preview_nsfw_level"]), (self.L + "/fennec_style_v2.jpeg", 1))
-        self.assertEqual({key: value for key, value in after.items() if not key.startswith("preview_")}, {key: value for key, value in EDITED.items() if not key.startswith("preview_")})
+        rated = {**EDITED, "civitai": {**EDITED["civitai"], "nsfwLevel": 3, "model": {"nsfw": False}}}
+        self.assertEqual({key: value for key, value in after.items() if not key.startswith("preview_")}, {key: value for key, value in rated.items() if not key.startswith("preview_")})
         item = await self.listed("fennec_style_v2")
         self.assertEqual((item["model_name"], item["base_model"]), ("My Fennec", "Illustrious"))
 
