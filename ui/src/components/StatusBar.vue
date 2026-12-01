@@ -3,7 +3,8 @@
  * Bottom status bar of the app shell: refresh / scan state, the browse page's
  * result count (polite live region) and selection size, and the download
  * queue (active count with overall progress and speed; queued, paused, failed
- * and rate limited only when they apply), a link to the Downloads page.
+ * and rate limited only when they apply, a quiet idle text otherwise), a link
+ * to the Downloads page.
  * Hidden on phones, where the bottom navigation takes the edge (the phone
  * toolbar keeps its own screen-reader count).
  */
@@ -38,7 +39,7 @@ const downloadText = computed(() => {
   if (held) parts.push(t('status.pausedItems', { count: held }))
   if (stats.value.failed) parts.push(t('status.failed', { count: stats.value.failed }))
   if (worker.value?.rate_limited) parts.push(t('status.rateLimited'))
-  return parts.join(' · ')
+  return parts.length ? parts.join(' · ') : t('status.downloadsIdle')
 })
 </script>
 
@@ -52,7 +53,6 @@ const downloadText = computed(() => {
     <span v-if="pageStatus.selected" class="flex-none">{{ t('library.selected', { count: pageStatus.selected }) }}</span>
     <!-- Shrinks with an ellipsis on narrow windows; the full text is its tooltip. -->
     <RouterLink
-      v-if="downloadText"
       to="/downloads"
       class="ml-auto min-w-0 truncate text-muted no-underline hover:text-fg"
       :title="downloadText"

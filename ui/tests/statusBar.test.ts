@@ -1,8 +1,8 @@
 /**
  * Download information in the status bar (from the shared download-queue
  * store): active count with overall progress and speed, queued / paused /
- * failed / rate limited only when they apply, nothing while idle, a link to
- * the Downloads page. The rail's Downloads entry keeps a short name.
+ * failed / rate limited only when they apply, a quiet idle text otherwise, a
+ * link to the Downloads page. The rail's Downloads entry keeps a short name.
  */
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { flushPromises, mount, type VueWrapper } from '@vue/test-utils'
@@ -41,9 +41,12 @@ async function mountWith(component: typeof StatusBar | typeof AppRail, answer: P
 const MB = 1024 * 1024
 
 describe('status bar downloads', () => {
-  it('shows nothing while the queue is idle', async () => {
-    await mountWith(StatusBar, {})
-    expect(wrapper!.find('[data-testid="status-downloads"]').exists()).toBe(false)
+  it('shows the idle text and the Downloads link while the queue is idle', async () => {
+    await mountWith(StatusBar, { stats: { completed: 15 } })
+    const item = wrapper!.get('[data-testid="status-downloads"]')
+    expect(item.text()).toBe('No downloads running')
+    expect(item.attributes('href')).toBe('/downloads')
+    expect(item.attributes('title')).toBe('No downloads running')
   })
 
   it('shows the active count with overall progress and speed, then the non-zero counts', async () => {

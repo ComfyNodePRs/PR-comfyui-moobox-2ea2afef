@@ -45,6 +45,7 @@ export const redesignMessages = {
   'status.pausedItems': '{count} paused',
   'status.failed': '{count} failed',
   'status.rateLimited': 'Rate limited by Civitai',
+  'status.downloadsIdle': 'No downloads running',
 
   // Library toolbar
   'library.sortBy': 'Sort: {sort}',
