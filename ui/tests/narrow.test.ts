@@ -158,8 +158,9 @@ describe('LibraryPage in a narrow window', () => {
     expect(body().find('button[aria-label="Quick view"]').exists()).toBe(false)
     const items = await openMenu('More actions')
     expect(items.slice(0, 3)).toEqual(['Quick view', 'Select', 'Refresh'])
-    // ...followed by the seven Tools entries (organize, duplicates, excluded, recently deleted, fetch all, missing licences, rebuild).
-    expect(items).toHaveLength(10)
+    // ...followed by the eight Tools entries (organize, duplicates, excluded, recently deleted, fetch all, missing previews, missing licences, rebuild).
+    expect(items).toHaveLength(11)
+    expect(items).toContain('Fetch missing previews')
     expect(items).toContain('Recently deleted…')
     await chooseItem('Quick view')
     const dialog = body().get('[role="dialog"]')
