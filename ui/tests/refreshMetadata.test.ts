@@ -86,7 +86,9 @@ describe('refresh metadata from Civitai (useModelTools)', () => {
     confirmed.stop()
     expect(bodies).toEqual([{ file_paths: [ITEM.file_path], dry_run: true }, { file_paths: [ITEM.file_path] }])
     expect(confirmed.seen[0].choice).toBeUndefined()
-    expect(confirmed.seen[0].message).toMatch(/^Refreshes the Civitai information of 1 model in the background\./)
+    expect(confirmed.seen[0].message).toBe(
+      'Refreshes the Civitai information of 1 model in the background. Names and base models you changed yourself, your notes and tags stay as they are. This can take a while.',
+    )
   })
 
   it('starts nothing when no model is linked, or when the confirm is declined', async () => {

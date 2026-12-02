@@ -28,11 +28,18 @@ def new_sidecar_defaults(path: str, size: int, modified: float, sub_type: str | 
     return base
 
 
+def _unedited(stored: Any, previous: Any) -> bool:
+    """A stored value the user did not change: empty, or the value Civitai gave on the previous fetch."""
+    return not stored or stored == previous
+
+
 def merge_record(data: dict, version: dict, model: dict | None, *, source: str, deleted: bool | None, now: float, sha: str | None = None,
-                 preview: tuple[str, int] | None = None, defaults: dict | None = None) -> dict:
-    """The new sidecar object after a fetch or relink: `version` is the version record, `model` the optional model record; `deleted` None keeps the stored flag."""
+                 preview: tuple[str, int] | None = None, defaults: dict | None = None, keep_edited: bool = False) -> dict:
+    """The new sidecar object after a fetch or relink: `version` is the version record, `model` the optional model record; `deleted` None keeps the stored flag.
+    `keep_edited` keeps a model name and base model that differ from what Civitai gave on the previous fetch (edited by hand)."""
     new = {**(defaults or {}), **data} if not data and defaults else dict(data)
     old = data.get("civitai") if isinstance(data.get("civitai"), dict) else {}
+    previous_name = old["model"].get("name") if isinstance(old.get("model"), dict) else None
     civitai = dict(old)
     for key, value in version.items():
         if key in ("trainedWords", "model", "creator"):
@@ -57,9 +64,9 @@ def merge_record(data: dict, version: dict, model: dict | None, *, source: str, 
         civitai["creator"] = version["creator"]
     new["civitai"] = civitai
     name = (version.get("model") or {}).get("name") if isinstance(version.get("model"), dict) else None
-    if isinstance(name, str) and name.strip():
+    if isinstance(name, str) and name.strip() and (not keep_edited or _unedited(data.get("model_name"), previous_name)):
         new["model_name"] = name
-    if isinstance(version.get("baseModel"), str) and version["baseModel"].strip():
+    if isinstance(version.get("baseModel"), str) and version["baseModel"].strip() and (not keep_edited or _unedited(data.get("base_model"), old.get("baseModel"))):
         new["base_model"] = version["baseModel"]
     if model:
         if isinstance(model.get("description"), str) and model["description"] and not new.get("modelDescription"):

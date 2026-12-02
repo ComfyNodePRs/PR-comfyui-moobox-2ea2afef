@@ -406,8 +406,8 @@ class SyncService:
         if proxy_url(await self.settings()) is None:
             netfetch.check_addresses(await asyncio.to_thread(self.resolver, host))
 
-    async def store(self, library: str, row, found: Found, sha: str | None, computed: bool, priority: int) -> None:
-        """The preview, then one merged sidecar write; the cache row follows in the same step."""
+    async def store(self, library: str, row, found: Found, sha: str | None, computed: bool, priority: int, keep_edited: bool = False) -> None:
+        """The preview, then one merged sidecar write; the cache row follows in the same step. `keep_edited`: see merge.merge_record."""
         preview = await self.fetch_preview(row, found.version, priority)
         defaults = merge.new_sidecar_defaults(row["file_path"], row["size"], row["mtime_ns"] / 1e9, None if library == "loras" else row["sub_type"],
                                               preview[0] if preview else row["preview_path"] or "")
@@ -417,7 +417,8 @@ class SyncService:
             write = sha if sha and (computed or not data.get("sha256")) else None
             if found.source == "openmodeldb":
                 return sources.merge_openmodeldb(data, defaults, found.extra, stamp, write, preview), {}
-            return merge.merge_record(data, found.version, found.model, source=found.source, deleted=found.deleted, now=stamp, sha=write, preview=preview, defaults=defaults), {}
+            return merge.merge_record(data, found.version, found.model, source=found.source, deleted=found.deleted, now=stamp, sha=write, preview=preview, defaults=defaults,
+                                      keep_edited=keep_edited), {}
         await self.detail.edit(row, mutate)
         if sha:
             await asyncio.to_thread(self.forget_miss, sha)
@@ -745,11 +746,11 @@ class SyncService:
                         matched.setdefault(digest, version)
         return matched
 
-    async def apply(self, run: Run, row, found: Found, sha: str | None, computed: bool) -> None:
+    async def apply(self, run: Run, row, found: Found, sha: str | None, computed: bool, keep_edited: bool = False) -> None:
         run.current = self.name_of(row)
         try:
             async with self.file_lock(row["file_path"]):
-                await self.store(row["library"], row, found, sha, computed, BULK)
+                await self.store(row["library"], row, found, sha, computed, BULK, keep_edited)
             run.updated += 1
         except DetailError:
             run.failure += 1
@@ -865,7 +866,8 @@ class SyncService:
         return run.answer(joined)
 
     async def bulk_refresh(self, run: Run, targets: dict[str, tuple[list, int]]) -> None:
-        """Each model as the single refresh stores it; versions come from one batched hash lookup, else by version id, each asked once per run."""
+        """Each model as the single refresh stores it, except that a name or base model edited by hand is kept; versions come from one batched
+        hash lookup, else by version id, each asked once per run."""
         rows = [row for found, _ in targets.values() for row in found]
         run.total, run.skipped = len(rows), sum(skipped for _, skipped in targets.values())
         matched = await self.match_hashes(list(dict.fromkeys(row["sha256"].lower() for row in rows if row["sha256"])))
@@ -891,7 +893,7 @@ class SyncService:
                 run.processed += 1
                 continue
             if version is not None:
-                await self.apply(run, row, Found("civitai_api", version, models[version.get("modelId")], False), sha or None, False)
+                await self.apply(run, row, Found("civitai_api", version, models[version.get("modelId")], False), sha or None, False, keep_edited=True)
             elif sha:
                 await self.miss(run, row, sha)
             else:

@@ -44,9 +44,9 @@ export const extrasMessages = {
   'tools.refreshMeta.open': 'Refresh metadata from Civitai',
   'tools.refreshMeta.title': 'Refresh metadata from Civitai?',
   'tools.refreshMeta.message':
-    'Refreshes the Civitai information of {count} {models} in the background. Your own notes, tags and favourites stay as they are; the name and base model follow Civitai. This can take a while.',
+    'Refreshes the Civitai information of {count} {models} in the background. Names and base models you changed yourself, your notes and tags stay as they are. This can take a while.',
   'tools.refreshMeta.messageScope':
-    'Refreshes the Civitai information of the models linked to Civitai in the background. Your own notes, tags and favourites stay as they are; the name and base model follow Civitai. This can take a while.',
+    'Refreshes the Civitai information of the models linked to Civitai in the background. Names and base models you changed yourself, your notes and tags stay as they are. This can take a while.',
   'tools.refreshMeta.scope': 'Which models',
   'tools.refreshMeta.library': 'This library ({count})',
   'tools.refreshMeta.all': 'All libraries ({count})',

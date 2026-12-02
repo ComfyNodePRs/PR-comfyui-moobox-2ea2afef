@@ -51,6 +51,31 @@ class RefreshMetadata(SyncCase):
         self.assertEqual(after["civitai"]["trainedWords"], ["my trigger", "fennec girl", "big fluffy tail"])
         self.assertEqual((after["civitai"]["nsfwLevel"], after["civitai"]["model"]["nsfw"]), (3, False))
 
+    async def refreshed(self, stored: dict, route=ROUTE) -> dict:
+        """The name and base model of fennec_style_v2 after a refresh of a sidecar with `stored` (Civitai now says Fennec Style, Illustrious)."""
+        self.write_sidecar("fennec_style_v2", {"file_name": "fennec_style_v2", "sha256": A, **stored})
+        await self.rescan()
+        if route == ROUTE:
+            self.fake.expect(batch([A], [VERSION_2002]), "model_1001")
+            await self.post(ROUTE, {"file_paths": [self.path("fennec_style_v2")]})
+        else:
+            self.fake.expect("version_by_hash_a", "model_1001")
+            await self.post(route, {"file_path": self.path("fennec_style_v2")})
+        after = self.sidecar("fennec_style_v2")
+        return {"model_name": after.get("model_name"), "base_model": after.get("base_model")}
+
+    async def test_names_and_base_models_edited_by_hand_are_kept(self):
+        earlier = {"civitai": {"id": 2002, "modelId": 1001, "baseModel": "SD 1.5", "model": {"name": "Old Fennec"}}}
+        self.assertEqual(await self.refreshed({**earlier, "model_name": "My Fennec", "base_model": "Pony"}), {"model_name": "My Fennec", "base_model": "Pony"})
+        self.assertEqual(await self.refreshed({**earlier, "model_name": "Old Fennec", "base_model": "SD 1.5"}), {"model_name": "Fennec Style", "base_model": "Illustrious"})
+        self.assertEqual(await self.refreshed({**earlier, "model_name": "", "base_model": ""}), {"model_name": "Fennec Style", "base_model": "Illustrious"})
+        unknown = {"civitai": {"id": 2002, "modelId": 1001}, "model_name": "Mine", "base_model": "Pony"}
+        self.assertEqual(await self.refreshed(unknown), {"model_name": "Mine", "base_model": "Pony"})
+
+    async def test_the_single_refresh_still_takes_the_civitai_values(self):
+        earlier = {"civitai": {"id": 2002, "modelId": 1001, "baseModel": "SD 1.5", "model": {"name": "Old Fennec"}}, "model_name": "My Fennec", "base_model": "Pony"}
+        self.assertEqual(await self.refreshed(earlier, "loras/fetch-civitai"), {"model_name": "Fennec Style", "base_model": "Illustrious"})
+
     async def test_a_missing_preview_is_filled_with_its_rating(self):
         await self.no_preview("fennec_style_v2")
         self.fake.expect(batch([A], [VERSION_2002]), "model_1001", preview("first.jpeg"))
