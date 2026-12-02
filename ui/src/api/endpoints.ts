@@ -376,6 +376,36 @@ export function createModelApi(prefix: LibraryPrefix) {
         `${prefix}/fetch-missing-previews`,
         { method: 'POST', body: { ...(filePaths ? { file_paths: filePaths } : {}), ...(dryRun ? { dry_run: true } : {}) } },
       ),
+    /**
+     * Refreshes the Civitai metadata of the models linked to a Civitai version (as "Refresh from Civitai" does for one): the given files, every
+     * enabled model library (`allLibraries`), or else this library type. Blocks until the backend job ends; a second request joins it.
+     * `dryRun` only counts them, per library in `counts`.
+     */
+    refreshCivitaiMetadata: (scope: { filePaths?: string[]; allLibraries?: boolean }, dryRun = false) =>
+      request<{
+        success: boolean
+        total?: number
+        counts?: Record<string, number>
+        processed?: number
+        updated?: number
+        skipped_count?: number
+        not_found_count?: number
+        failure_count?: number
+        cancelled?: boolean
+        message?: string
+      }>(`${prefix}/refresh-civitai-metadata`, {
+        method: 'POST',
+        body: {
+          ...(scope.filePaths ? { file_paths: scope.filePaths } : {}),
+          ...(scope.allLibraries ? { libraries: 'all' } : {}),
+          ...(dryRun ? { dry_run: true } : {}),
+        },
+      }),
+    /** The running (or last) metadata refresh; `retry_after` is set while Civitai's rate limit makes it wait. */
+    refreshCivitaiProgress: () =>
+      request<{ status: string; total: number; processed: number; current: string; retry_after: number | null }>('refresh-civitai-metadata/progress'),
+    /** Stops a metadata refresh that covers this library type (`cancel-task` also stops a scan or update check of the type). */
+    cancelRefresh: () => request<{ status?: string }>(`${prefix}/cancel-task`, { method: 'POST', body: {} }),
     /** Asks Civitai for the licence of every model of this library type that has none stored. */
     fetchMissingLicenses: () =>
       request<{ updated?: { modelId: number; filePath: string }[]; missingModelIds?: number[]; errors?: { filePath: string; error: string }[] }>(

@@ -49,7 +49,15 @@ export interface ConfirmRequest {
   danger: boolean
   /** A dry-run plan listed below the message (see PlanList), with the library roots it is shown relative to. */
   plan?: { items: PlanItem[]; roots: string[] }
+  choice?: ConfirmChoice
   resolve: (value: boolean) => void
+}
+
+/** Options shown as one radio group below the message; the dialog writes the picked option into `value`, which the caller reads after the confirm. */
+export interface ConfirmChoice {
+  label: string
+  options: { value: string; label: string }[]
+  value: string
 }
 
 const confirmState = ref<ConfirmRequest | null>(null)
@@ -109,7 +117,7 @@ export function useToasts() {
 }
 
 export function useConfirm() {
-  function confirm(options: { message: string; title?: string; confirmLabel?: string; cancelLabel?: string; danger?: boolean; plan?: { items: PlanItem[]; roots: string[] } }): Promise<boolean> {
+  function confirm(options: { message: string; title?: string; confirmLabel?: string; cancelLabel?: string; danger?: boolean; plan?: { items: PlanItem[]; roots: string[] }; choice?: ConfirmChoice }): Promise<boolean> {
     confirmState.value?.resolve(false)
     return new Promise((resolve) => {
       confirmState.value = {
@@ -119,6 +127,7 @@ export function useConfirm() {
         cancelLabel: options.cancelLabel,
         danger: options.danger ?? false,
         plan: options.plan,
+        choice: options.choice,
         resolve: (value) => {
           confirmState.value = null
           resolve(value)

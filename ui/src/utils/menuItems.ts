@@ -209,7 +209,10 @@ export function selectionMenu(count: number, ctx: { canSend: boolean; refreshFla
   }
   entries.push({ action: 'copyNames', label: t('selection.copyNames'), icon: 'copy' })
   if (ctx.enrich) entries.push({ action: 'enrich', label: t('agent.open'), icon: 'sparkle' })
-  if (ctx.previews) entries.push({ action: 'previews', label: t('tools.previews.open'), icon: 'image' })
+  if (ctx.previews) {
+    entries.push({ action: 'previews', label: t('tools.previews.open'), icon: 'image' })
+    entries.push({ action: 'refreshMeta', label: t('tools.refreshMeta.open'), icon: 'refresh' })
+  }
   if (ctx.refreshFlag) {
     entries.push({ action: 'skipRefresh', label: t('selection.skipRefresh'), icon: 'pause', divider: true })
     entries.push({ action: 'resumeRefresh', label: t('selection.resumeRefresh'), icon: 'play' })
@@ -340,6 +343,8 @@ export interface SelectionMenuDeps {
   enrich?: (items: ModelItem[]) => void
   /** Model libraries: downloads the missing thumbnails of the selection. */
   previews?: (items: ModelItem[]) => void
+  /** Model libraries: refreshes the Civitai metadata of the selection. */
+  refreshMeta?: (items: ModelItem[]) => void
   delete: (items: ModelItem[]) => void
 }
 

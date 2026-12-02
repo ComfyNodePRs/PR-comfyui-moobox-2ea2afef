@@ -912,6 +912,7 @@ const toolItems = computed<MenuEntry[]>(() => [
   { id: 'trash', label: t('trash.open'), icon: 'trash' },
   { id: 'fetchAll', label: t('tools.fetchAll.open'), icon: 'refresh' },
   ...(fileLibrary ? [{ id: 'previews', label: t('tools.previews.open'), icon: 'image' as const }] : []),
+  ...(fileLibrary ? [{ id: 'refreshMeta', label: t('tools.refreshMeta.open'), icon: 'refresh' as const }] : []),
   ...(fileLibrary ? [{ id: 'licenses', label: t('tools.licenses.open'), icon: 'shield' as const }] : []),
   { id: 'rebuild', label: t('tools.rebuild.open'), icon: 'reload' },
 ])
@@ -941,6 +942,7 @@ function runTool(id: string): void {
   else if (id === 'trash') trashDialog.open.value = true
   else if (id === 'fetchAll') void tools.fetchAll(t(config.title))
   else if (id === 'previews') void tools.fetchMissingPreviews(t(config.title))
+  else if (id === 'refreshMeta') void tools.refreshMetadata(t(config.title))
   else if (id === 'licenses') void tools.fetchMissingLicenses(t(config.title))
   else if (id === 'rebuild') void rebuildCache()
 }
@@ -1105,6 +1107,7 @@ const bulk: SelectionMenuDeps = {
   resumeRefresh: (items) => setRefreshFlag(items, false),
   enrich: (items) => (agentTargets.value = items),
   previews: (items) => void tools.fetchMissingPreviews(t(config.title), items),
+  refreshMeta: (items) => void tools.refreshMetadata(t(config.title), items),
   delete: (items) => void actions.deleteItems(items),
 }
 

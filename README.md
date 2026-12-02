@@ -32,6 +32,8 @@ Version 0.1.0
 
 - Look up information for a model on Civitai: description, trigger words, base model and pictures. When Civitai has no answer,
   MooBox LM tries CivArchive and OpenModelDB. You can also download a model's example images.
+- **Refresh metadata from Civitai** (Tools menu or the selection menu) brings the Civitai information of many models up to date in
+  the background, for the selection, one library or all libraries. Your own notes, tags and favourites stay as they are.
 - Download models from Civitai, Hugging Face, ModelScope and OpenModelDB. They land in tidy folders, for example one folder per
   base model. You can pause, resume and cancel downloads, and they carry on after ComfyUI restarts.
 - The **Updates** page shows when Civitai has a newer version of a model you have. Download it, or hide it.

@@ -7,7 +7,7 @@
  * `trash_not_empty`, and after a confirm its trash is purged and the rename
  * or delete runs again),
  * forgetting a folder that is gone from disk, unexclude, "fetch all from Civitai",
- * "fetch missing previews", "fetch missing licences" and the update check of one model or folder.
+ * "fetch missing previews", "refresh metadata from Civitai", "fetch missing licences" and the update check of one model or folder.
  *
  * Hooks: `updated(item)` patches one card/drawer in place, `changed()`
  * reloads the grid and folder tree (paths changed).
@@ -38,6 +38,15 @@ const message = (error: unknown) => (error as Error)?.message || t('common.error
 /** A refreshed entry carries no usage stats (only list pages do); keep the card's count. */
 const withMetadata = (item: ModelItem, metadata: Partial<ModelItem> | null | undefined) =>
   ({ ...item, ...(metadata ?? {}), usage_count: item.usage_count }) as ModelItem
+
+const REFRESH_POLL_MS = 1000
+
+/** The activity line of a metadata refresh: the count and the model at hand, or the wait Civitai's rate limit asked for. */
+function refreshDetail(progress: { processed: number; total: number; current: string; retry_after: number | null }): string {
+  if (progress.retry_after) return t('tools.refreshMeta.waiting', { seconds: progress.retry_after })
+  const count = t('activity.count', { done: progress.processed, total: progress.total })
+  return progress.current ? `${count} · ${progress.current}` : count
+}
 
 /** Scoped update checks (all libraries share it): one at a time, and the rest after a 429. */
 const scopedCheck = { running: false, restUntil: 0 }
@@ -402,6 +411,84 @@ export function useModelTools(api: ModelApi, hooks: ModelToolHooks) {
     }
   }
 
+  /**
+   * "Refresh metadata from Civitai" of the models linked to a Civitai version: the selected `items`, or (no selection) this library or all
+   * model libraries, picked in the confirm next to the dry-run counts. The backend runs one paced job; its progress is polled into the
+   * activity centre (with Cancel) and the counts end in a toast.
+   */
+  async function refreshMetadata(typeLabel: string, items?: ModelItem[]): Promise<boolean> {
+    const paths = items?.map((item) => item.file_path)
+    let here: number
+    let everywhere: number
+    try {
+      const dry = await api.refreshCivitaiMetadata(paths ? { filePaths: paths } : { allLibraries: true }, true)
+      everywhere = dry.total ?? 0
+      here = paths ? everywhere : (dry.counts?.[api.prefix] ?? 0)
+    } catch (error) {
+      toasts.error(t('tools.refreshMeta.failed', { error: message(error) }))
+      return false
+    }
+    if (!everywhere) {
+      toasts.push(t('tools.refreshMeta.none'), 'info')
+      return false
+    }
+    const choice = paths
+      ? undefined
+      : {
+          label: t('tools.refreshMeta.scope'),
+          options: [
+            { value: 'library', label: t('tools.refreshMeta.library', { count: here }) },
+            { value: 'all', label: t('tools.refreshMeta.all', { count: everywhere }) },
+          ],
+          value: here ? 'library' : 'all',
+        }
+    const ok = await confirm({
+      title: t('tools.refreshMeta.title'),
+      message: paths ? t('tools.refreshMeta.message', { count: here, models: here === 1 ? 'model' : 'models' }) : t('tools.refreshMeta.messageScope'),
+      confirmLabel: t('tools.refreshMeta.confirm'),
+      choice,
+    })
+    if (!ok) return false
+    const all = choice?.value === 'all'
+    const total = all ? everywhere : here
+    if (!total) {
+      toasts.push(t('tools.refreshMeta.none'), 'info')
+      return false
+    }
+    const running = t('tools.refreshMeta.running', { scope: all ? t('tools.refreshMeta.allLibraries') : typeLabel })
+    toasts.push(running, 'info', 5000)
+    const job = startActivity(running, total, () => void api.cancelRefresh().catch(() => undefined))
+    const poll = setInterval(() => {
+      api.refreshCivitaiProgress().then(
+        (progress) => job.progress(progress.processed, { total: progress.total || total, detail: refreshDetail(progress) }),
+        () => undefined,
+      )
+    }, REFRESH_POLL_MS)
+    try {
+      const result = await api.refreshCivitaiMetadata(paths ? { filePaths: paths } : { allLibraries: all })
+      const failed = result.failure_count ?? 0
+      const counts = t('tools.refreshMeta.done', {
+        updated: result.updated ?? 0,
+        skipped: (result.skipped_count ?? 0) + (result.not_found_count ?? 0),
+        failed,
+      })
+      const summary = result.message ? `${counts} ${result.message}` : counts
+      const partial = failed > 0 || !!result.message
+      job.finish(summary, partial)
+      if (partial) toasts.warning(summary)
+      else toasts.success(summary)
+      return true
+    } catch (error) {
+      const summary = t('tools.refreshMeta.failed', { error: message(error) })
+      job.finish(summary, true)
+      toasts.error(summary)
+      return false
+    } finally {
+      clearInterval(poll)
+      hooks.changed()
+    }
+  }
+
   /** Licence data of the models that have none, from Civitai (one request for the library type). No confirm, like the classic menu entry. */
   async function fetchMissingLicenses(typeLabel: string): Promise<boolean> {
     const running = t('tools.licenses.running', { type: typeLabel })
@@ -486,6 +573,7 @@ export function useModelTools(api: ModelApi, hooks: ModelToolHooks) {
     unexclude,
     fetchAll,
     fetchMissingPreviews,
+    refreshMetadata,
     fetchMissingLicenses,
   }
 }

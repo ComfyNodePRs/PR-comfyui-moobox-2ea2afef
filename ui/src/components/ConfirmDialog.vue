@@ -31,6 +31,13 @@ function focusCancel(event: Event): void {
         <div class="flex min-h-0 flex-col gap-3 overflow-y-auto px-5 py-4">
           <AlertDialogDescription class="whitespace-pre-line">{{ confirmState.message }}</AlertDialogDescription>
           <PlanList v-if="confirmState.plan?.items.length" :items="confirmState.plan.items" :roots="confirmState.plan.roots" />
+          <fieldset v-if="confirmState.choice" class="lm-seg self-start">
+            <legend class="sr-only">{{ confirmState.choice.label }}</legend>
+            <label v-for="option in confirmState.choice.options" :key="option.value">
+              <input v-model="confirmState.choice.value" type="radio" class="peer sr-only" name="confirm-choice" :value="option.value" />
+              <span class="lm-seg__opt">{{ option.label }}</span>
+            </label>
+          </fieldset>
         </div>
         <div class="flex justify-end gap-2 hairline-t border-border px-5 py-3">
           <button ref="cancel" type="button" class="lm-btn" @click="answer(false)">{{ confirmState.cancelLabel ?? t('common.cancel') }}</button>
