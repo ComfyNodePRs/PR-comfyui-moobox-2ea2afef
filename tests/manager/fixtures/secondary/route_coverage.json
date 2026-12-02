@@ -76,6 +76,8 @@
     {"method": "POST", "path": "{prefix}/relink-civitai", "state": "built", "client": "ui"},
     {"method": "POST", "path": "{prefix}/fetch-all-civitai", "state": "built", "client": "ui"},
     {"method": "POST", "path": "{prefix}/fetch-missing-previews", "state": "built", "client": "ui"},
+    {"method": "POST", "path": "{prefix}/refresh-civitai-metadata", "state": "built", "client": "ui"},
+    {"method": "GET", "path": "refresh-civitai-metadata/progress", "state": "built", "client": "ui"},
     {"method": "POST", "path": "{prefix}/updates/fetch-missing-license", "state": "built", "client": "ui"},
     {"method": "GET", "path": "{prefix}/civitai/versions/{model_id}", "state": "built", "client": "ui"},
     {"method": "GET", "path": "{prefix}/civitai/model/version/{version_id}", "state": "built", "client": "ui"},

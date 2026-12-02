@@ -1,4 +1,4 @@
-"""Model-source sync: fetch by hash, relink, the bulk fetch, the missing previews, the licence fill, version lists and the source link. No ComfyUI imports."""
+"""Model-source sync: fetch by hash, relink, the bulk fetch, the missing previews, the metadata refresh, the licence fill, version lists and the source link. No ComfyUI imports."""
 from __future__ import annotations
 
 import asyncio
@@ -41,6 +41,10 @@ CANDIDATES = ("FROM models m WHERE m.library = ? AND m.exclude = 0 AND m.skip_re
               "AND NOT (m.last_checked IS NOT NULL AND m.last_checked > ? AND (m.from_civ = 0 OR m.civ_deleted = 1)) "
               "AND NOT (m.sha256 != '' AND EXISTS (SELECT 1 FROM misses x WHERE x.sha256 = m.sha256 AND x.checked_at > ?)) ORDER BY m.path_lower")
 NO_PREVIEW = "SELECT * FROM models WHERE library = ? AND exclude = 0 AND preview_path = '' AND civ_id IS NOT NULL ORDER BY path_lower"
+REFRESHABLE = "SELECT * FROM models WHERE library = ? AND exclude = 0 AND skip_refresh = 0 AND civ_id IS NOT NULL ORDER BY path_lower"
+MODEL_LIBRARIES = ("loras", "checkpoints", "embeddings", "other")
+# One metadata refresh at a time, whatever libraries it covers.
+REFRESH = ("*", "refresh")
 
 
 class SourceError(DetailError):
@@ -146,6 +150,7 @@ class Run:
     library: str
     started_at: float
     kind: str = "fetch"
+    libraries: tuple[str, ...] = ()
     status: str = "running"
     total: int = 0
     processed: int = 0
@@ -617,6 +622,9 @@ class SyncService:
             run = self.runs.get((library, kind))
             if run and run.active:
                 run.event.set()
+        run = self.runs.get(REFRESH)
+        if run and run.active and library in run.libraries:
+            run.event.set()
 
     async def close(self) -> None:
         await self.archive.shutdown()
@@ -627,7 +635,13 @@ class SyncService:
         await asyncio.gather(*self._tasks, return_exceptions=True)
 
     def progress(self, library: str) -> dict:
-        run = self.runs.get((library, "fetch"))
+        return self.progress_of(self.runs.get((library, "fetch")))
+
+    def refresh_progress(self) -> dict:
+        return self.progress_of(self.runs.get(REFRESH))
+
+    @staticmethod
+    def progress_of(run: Run | None) -> dict:
         return run.progress() if run else {"success": True, "status": "idle", "total": 0, "processed": 0, "updated": 0, "failure_count": 0, "not_found_count": 0,
                                            "skipped_count": 0, "current": "", "retry_after": None, "started_at": None, "finished_at": None, "message": ""}
 
@@ -690,14 +704,7 @@ class SyncService:
             groups.setdefault(sha, []).append((row, True))
         run.status, run.current = "running", ""
         hashes = list(groups)
-        matched: dict[str, dict] = {}
-        for start in range(0, len(hashes), BATCH):
-            batch = hashes[start:start + BATCH]
-            wanted = set(batch)
-            for version in await self.civitai.by_hashes(batch, BULK):
-                for digest in file_hashes(version):
-                    if digest in wanted:
-                        matched.setdefault(digest, version)
+        matched = await self.match_hashes(hashes)
         models: dict[int, dict | None] = {}
         for sha in hashes:
             version = matched.get(sha)
@@ -726,11 +733,23 @@ class SyncService:
                 else:
                     await self.miss(run, row, sha)
 
-    async def apply(self, run: Run, row, found: Found, sha: str, computed: bool) -> None:
+    async def match_hashes(self, hashes: list[str]) -> dict[str, dict]:
+        """The batched hash lookup: each hash that Civitai knows, with its version."""
+        matched: dict[str, dict] = {}
+        for start in range(0, len(hashes), BATCH):
+            batch = hashes[start:start + BATCH]
+            wanted = set(batch)
+            for version in await self.civitai.by_hashes(batch, BULK):
+                for digest in file_hashes(version):
+                    if digest in wanted:
+                        matched.setdefault(digest, version)
+        return matched
+
+    async def apply(self, run: Run, row, found: Found, sha: str | None, computed: bool) -> None:
         run.current = self.name_of(row)
         try:
             async with self.file_lock(row["file_path"]):
-                await self.store(run.library, row, found, sha, computed, BULK)
+                await self.store(row["library"], row, found, sha, computed, BULK)
             run.updated += 1
         except DetailError:
             run.failure += 1
@@ -800,6 +819,84 @@ class SyncService:
             run.updated += 1
         else:
             run.failure += 1
+
+    async def refresh_targets(self, library: str, body: dict) -> dict[str, tuple[list, int]]:
+        """Per library: the models with a Civitai version id to refresh and how many others were left out. The scope is the models
+        named in `file_paths`, the library of the route, or the enabled model libraries named in `libraries` ("all" for every one)."""
+        settings = await self.enabled(library)
+        paths, scope = body.get("file_paths"), body.get("libraries")
+        if paths is not None and (not isinstance(paths, list) or not all(isinstance(path, str) and path.strip() for path in paths)):
+            raise invalid("file_paths must be a list of model paths.")
+        if scope is not None and scope != "all" and (not isinstance(scope, list) or not scope or not all(name in MODEL_LIBRARIES for name in scope)):
+            raise invalid('libraries must be "all" or a list of model libraries.')
+        if paths is not None and scope is not None:
+            raise invalid("Send file_paths or libraries, not both.")
+        names = [library] if scope is None else [name for name in enabled_libraries(settings) if name in MODEL_LIBRARIES and (scope == "all" or name in scope)]
+        entries = skip_entries(settings)
+        key = str.casefold if FOLDED else str
+        wanted = None if paths is None else {key(path.replace("\\", "/").rstrip("/")) for path in paths}
+        targets = {}
+        for name in names:
+            rows = await self.library.read(lambda connection: connection.execute(REFRESHABLE, (name,)).fetchall())
+            rows = [row for row in rows if not path_skipped(row, entries)]
+            if wanted is None:
+                everything = await self.library.read(lambda connection: connection.execute("SELECT COUNT(*) FROM models WHERE library = ?", (name,)).fetchone()[0])
+                targets[name] = (rows, everything - len(rows))
+            else:
+                rows = [row for row in rows if key(row["file_path"]) in wanted]
+                targets[name] = (rows, len(wanted) - len(rows))
+        return targets
+
+    async def refresh_metadata(self, library: str, body) -> dict:
+        """The single refresh for many models as one paced job; a second request joins the job that runs."""
+        body = body_of(body)
+        targets = await self.refresh_targets(library, body)
+        if body.get("dry_run"):
+            return {"success": True, "total": sum(len(rows) for rows, _ in targets.values()), "skipped_count": sum(skipped for _, skipped in targets.values()),
+                    "counts": {name: len(rows) for name, (rows, _) in targets.items()}}
+        run = self.runs.get(REFRESH)
+        joined = bool(run and run.active)
+        if not joined:
+            run = self.runs[REFRESH] = Run(library, self.now(), "refresh", tuple(targets))
+            run.task = self.spawn(self.drive(run, lambda run: self.bulk_refresh(run, targets)))
+        await asyncio.shield(run.task)
+        if run.error and not run.processed:
+            raise await self.convert(run.error)
+        return run.answer(joined)
+
+    async def bulk_refresh(self, run: Run, targets: dict[str, tuple[list, int]]) -> None:
+        """Each model as the single refresh stores it; versions come from one batched hash lookup, else by version id, each asked once per run."""
+        rows = [row for found, _ in targets.values() for row in found]
+        run.total, run.skipped = len(rows), sum(skipped for _, skipped in targets.values())
+        matched = await self.match_hashes(list(dict.fromkeys(row["sha256"].lower() for row in rows if row["sha256"])))
+        versions = {version.get("id"): version for version in matched.values()}
+        models: dict[int, dict | None] = {}
+        for row in rows:
+            if run.event.is_set():
+                raise Cancelled()
+            run.current = self.name_of(row)
+            sha = (row["sha256"] or "").lower()
+            try:
+                version = matched.get(sha)
+                if version is None:
+                    if row["civ_id"] not in versions:
+                        versions[row["civ_id"]] = await self.civitai.version(row["civ_id"], BULK, True)
+                    version = versions[row["civ_id"]]
+                if version is not None and version.get("modelId") not in models:
+                    models[version.get("modelId")] = await self.optional_model(version, BULK, True, False)
+            except ProviderError as error:
+                if error.kind != "bad_answer":
+                    raise
+                run.failure += 1
+                run.processed += 1
+                continue
+            if version is not None:
+                await self.apply(run, row, Found("civitai_api", version, models[version.get("modelId")], False), sha or None, False)
+            elif sha:
+                await self.miss(run, row, sha)
+            else:
+                run.not_found += 1
+                run.processed += 1
 
     async def fill_licences(self, library: str, body) -> dict:
         run, joined = await self.start(library, "licence", body, self.licences)

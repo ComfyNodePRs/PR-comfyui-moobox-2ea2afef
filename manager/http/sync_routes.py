@@ -1,4 +1,4 @@
-"""Routes: Civitai fetch, relink, bulk fetch and its progress, version lookups, the source registry and the source link."""
+"""Routes: Civitai fetch, relink, bulk fetch and its progress, the metadata refresh and its progress, version lookups, the source registry and the source link."""
 from __future__ import annotations
 
 from aiohttp import web
@@ -26,6 +26,15 @@ def register_sync(routes: web.RouteTableDef, context) -> None:
     @posts(routes, f"/lm/{PREFIX}/fetch-missing-previews")
     async def fetch_previews(request: web.Request) -> web.Response:
         return web.json_response(await service.fetch_previews(request.match_info["prefix"], await json_body(request)))
+
+    @posts(routes, f"/lm/{PREFIX}/refresh-civitai-metadata")
+    async def refresh_metadata(request: web.Request) -> web.Response:
+        return web.json_response(await service.refresh_metadata(request.match_info["prefix"], await json_body(request)))
+
+    @routes.get("/lm/refresh-civitai-metadata/progress")
+    @answers
+    async def refresh_progress(request: web.Request) -> web.Response:
+        return web.json_response(service.refresh_progress())
 
     @routes.get(f"/lm/{PREFIX}/fetch-progress")
     @answers
