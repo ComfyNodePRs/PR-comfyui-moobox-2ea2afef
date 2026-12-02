@@ -5,6 +5,8 @@
  * the inert background come from the primitive. The parent mounts it while
  * open (v-if); Escape, an outside click or the close button emit `close` -
  * except while `busy` (a request is running), when the dialog stays put.
+ * The slot holds the body (min-h-0 flex-1 overflow-y-auto) and, after it, an
+ * optional .lm-dialog-footer; wrap both in a flex column form to submit.
  */
 import AppIcon from './AppIcon.vue'
 import { Dialog, DialogContent, DialogTitle } from '@/components/ui/dialog'

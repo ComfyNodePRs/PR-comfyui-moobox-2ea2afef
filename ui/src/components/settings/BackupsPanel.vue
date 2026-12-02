@@ -77,32 +77,34 @@ onMounted(() => void backups.load())
     </template>
 
     <ModalShell v-if="restoreOpen" :title="t('backups.restoreTitle')" title-id="restore-title" :busy="busy === 'restore'" wide @close="restoreOpen = false">
-      <form class="flex min-h-0 flex-col gap-3 overflow-y-auto px-5 pb-5" @submit.prevent="doRestore">
-        <div class="flex gap-2 rounded-md border-l-4 border-l-danger bg-danger-soft p-3 text-sm" role="note">
-          <AppIcon name="alert" :size="18" class="flex-none text-danger" />
-          <div class="flex flex-col gap-2">
-            <p>{{ t('backups.restoreWarning') }}</p>
-            <p class="font-medium">{{ t('backups.restoreFiles') }}</p>
-            <ul class="list-disc pl-5">
-              <li v-for="item in RESTORED_FILES" :key="item">{{ item }}</li>
-            </ul>
-            <p class="font-medium">{{ t('backups.restoreRestart') }}</p>
+      <form class="flex min-h-0 flex-1 flex-col" @submit.prevent="doRestore">
+        <div class="flex min-h-0 flex-1 flex-col gap-3 overflow-y-auto px-5 pb-3">
+          <div class="flex gap-2 rounded-md border-l-4 border-l-danger bg-danger-soft p-3 text-sm" role="note">
+            <AppIcon name="alert" :size="18" class="flex-none text-danger" />
+            <div class="flex flex-col gap-2">
+              <p>{{ t('backups.restoreWarning') }}</p>
+              <p class="font-medium">{{ t('backups.restoreFiles') }}</p>
+              <ul class="list-disc pl-5">
+                <li v-for="item in RESTORED_FILES" :key="item">{{ item }}</li>
+              </ul>
+              <p class="font-medium">{{ t('backups.restoreRestart') }}</p>
+            </div>
           </div>
+          <button type="button" class="lm-btn lm-btn--sm self-start" :disabled="!!busy" @click="backups.exportNow()">
+            <AppIcon name="download" :size="14" />{{ t('backups.downloadFirst') }}
+          </button>
+          <div>
+            <label class="lm-label" for="restore-file">{{ t('backups.chooseFile') }}</label>
+            <input id="restore-file" class="lm-input" type="file" accept=".zip,application/zip" @change="file = ($event.target as HTMLInputElement).files?.[0] ?? null" />
+            <p v-if="fileError" class="lm-error-text" role="alert">{{ fileError }}</p>
+            <p v-else-if="file" class="lm-hint">{{ file.name }} · {{ formatBytes(file.size) }}</p>
+          </div>
+          <div>
+            <label class="lm-label" for="restore-word">{{ t('backups.typeLabel') }}</label>
+            <input id="restore-word" v-model="typed" class="lm-input max-w-[15rem] font-mono" autocomplete="off" spellcheck="false" :placeholder="RESTORE_CONFIRM_WORD" />
+          </div>
+          <p v-if="error" class="lm-error-text" role="alert">{{ error }}</p>
         </div>
-        <button type="button" class="lm-btn lm-btn--sm self-start" :disabled="!!busy" @click="backups.exportNow()">
-          <AppIcon name="download" :size="14" />{{ t('backups.downloadFirst') }}
-        </button>
-        <div>
-          <label class="lm-label" for="restore-file">{{ t('backups.chooseFile') }}</label>
-          <input id="restore-file" class="lm-input" type="file" accept=".zip,application/zip" @change="file = ($event.target as HTMLInputElement).files?.[0] ?? null" />
-          <p v-if="fileError" class="lm-error-text" role="alert">{{ fileError }}</p>
-          <p v-else-if="file" class="lm-hint">{{ file.name }} · {{ formatBytes(file.size) }}</p>
-        </div>
-        <div>
-          <label class="lm-label" for="restore-word">{{ t('backups.typeLabel') }}</label>
-          <input id="restore-word" v-model="typed" class="lm-input max-w-[15rem] font-mono" autocomplete="off" spellcheck="false" :placeholder="RESTORE_CONFIRM_WORD" />
-        </div>
-        <p v-if="error" class="lm-error-text" role="alert">{{ error }}</p>
         <div class="lm-dialog-footer">
           <button type="button" class="lm-btn" :disabled="busy === 'restore'" @click="restoreOpen = false">{{ t('common.cancel') }}</button>
           <button type="submit" class="lm-btn lm-btn--danger" :disabled="!canRestore" :aria-busy="busy === 'restore'">{{ t('backups.restoreConfirm') }}</button>

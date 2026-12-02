@@ -82,7 +82,7 @@ async function deleteSelected(): Promise<void> {
 
 <template>
   <ModalShell :title="t('recipes.duplicates.title')" title-id="recipe-dups-title" :busy="busy" wide @close="emit('close')">
-    <div class="flex min-h-0 flex-col gap-3 overflow-y-auto px-5 pb-5">
+    <div class="flex min-h-0 flex-1 flex-col gap-3 overflow-y-auto px-5 pb-3">
       <p class="text-sm text-muted">{{ t('recipes.duplicates.intro') }}</p>
       <div class="flex flex-wrap items-center gap-3">
         <label class="flex items-center gap-2 text-sm"><input v-model="includePrompt" class="lm-check" type="checkbox" :disabled="loading || busy" />{{ t('recipes.duplicates.includePrompt') }}</label>
@@ -129,13 +129,13 @@ async function deleteSelected(): Promise<void> {
           </li>
         </ul>
       </section>
-      <div class="lm-dialog-footer">
-        <span class="text-sm text-muted tabular-nums">{{ t('library.selected', { count: selectedRecipes.length }) }}</span>
-        <button type="button" class="lm-btn" :disabled="busy" @click="emit('close')">{{ t('common.close') }}</button>
-        <button type="button" class="lm-btn lm-btn--danger" :disabled="busy || !selectedRecipes.length" @click="deleteSelected">
-          <AppIcon name="trash" :size="16" />{{ t('recipes.duplicates.delete', { count: selectedRecipes.length }) }}
-        </button>
-      </div>
+    </div>
+    <div class="lm-dialog-footer">
+      <span class="text-sm text-muted tabular-nums">{{ t('library.selected', { count: selectedRecipes.length }) }}</span>
+      <button type="button" class="lm-btn" :disabled="busy" @click="emit('close')">{{ t('common.close') }}</button>
+      <button type="button" class="lm-btn lm-btn--danger" :disabled="busy || !selectedRecipes.length" @click="deleteSelected">
+        <AppIcon name="trash" :size="16" />{{ t('recipes.duplicates.delete', { count: selectedRecipes.length }) }}
+      </button>
     </div>
   </ModalShell>
 </template>

@@ -120,7 +120,7 @@ function choose(): void {
 
 <template>
   <ModalShell :title="t('picker.title')" title-id="dir-picker-title" wide @close="pickerState?.resolve(null)">
-    <div class="flex min-h-0 flex-col gap-3 overflow-y-auto px-5 pb-5">
+    <div class="flex min-h-0 flex-1 flex-col gap-3 overflow-y-auto px-5 pb-3">
       <p class="font-mono text-xs text-muted wrap-anywhere" :title="current" data-testid="picker-current">
         {{ current ? middleTruncate(current) : t('picker.drives') }}
       </p>
@@ -176,14 +176,13 @@ function choose(): void {
         </div>
         <p v-if="createError" class="lm-error-text" role="alert" data-testid="picker-create-error">{{ createError }}</p>
       </form>
-
-      <div class="lm-dialog-footer">
-        <button type="button" class="lm-btn lm-btn--ghost mr-auto" :disabled="!current || loading || newOpen" @click="showNew">
-          <AppIcon name="folderPlus" :size="16" />{{ t('picker.newFolder') }}
-        </button>
-        <button type="button" class="lm-btn" @click="pickerState?.resolve(null)">{{ t('common.cancel') }}</button>
-        <button type="button" class="lm-btn lm-btn--primary" :disabled="!canSelect" data-testid="picker-select" @click="choose">{{ t('picker.select') }}</button>
-      </div>
+    </div>
+    <div class="lm-dialog-footer">
+      <button type="button" class="lm-btn lm-btn--ghost mr-auto" :disabled="!current || loading || newOpen" @click="showNew">
+        <AppIcon name="folderPlus" :size="16" />{{ t('picker.newFolder') }}
+      </button>
+      <button type="button" class="lm-btn" @click="pickerState?.resolve(null)">{{ t('common.cancel') }}</button>
+      <button type="button" class="lm-btn lm-btn--primary" :disabled="!canSelect" data-testid="picker-select" @click="choose">{{ t('picker.select') }}</button>
     </div>
   </ModalShell>
 </template>

@@ -84,65 +84,67 @@ const rowClass = 'lm-row flex min-h-[30px] cursor-pointer items-center gap-2 px-
 
 <template>
   <ModalShell :title="title" title-id="recipe-move-title" :busy="busy" @close="emit('close')">
-    <form class="flex min-h-0 flex-col gap-4 overflow-y-auto px-5 pb-5" novalidate @submit.prevent="onSubmit">
-      <fieldset class="flex min-w-0 flex-col gap-2" :disabled="busy">
-        <legend class="lm-label mb-1">{{ t('actions.move.folder') }}</legend>
-        <label class="sr-only" for="recipe-move-filter">{{ t('actions.move.filter') }}</label>
-        <input id="recipe-move-filter" v-model="filter" class="lm-input" type="search" :placeholder="t('actions.move.filter')" />
-        <div class="max-h-[min(300px,40vh)] overflow-y-auto rounded-md hairline border-border bg-surface p-1">
-          <p v-if="loading" class="p-2 text-sm text-muted">{{ t('common.loading') }}</p>
-          <p v-else-if="loadError" class="lm-error-text p-2">{{ loadError }}</p>
-          <template v-else>
-            <label v-if="!filter.trim()" :class="[rowClass, { 'is-selected': folder === '' }]">
-              <input v-model="folder" class="sr-only" type="radio" name="recipe-move-folder" value="" />
-              <AppIcon name="grid" :size="15" />
-              <span>{{ t('recipes.detail.rootFolder') }}</span>
-            </label>
-            <label
-              v-for="path in shownFolders"
-              :key="path"
-              :class="[rowClass, { 'is-selected': folder === path }]"
-              :style="{ paddingLeft: filter.trim() ? undefined : `calc(var(--lm-space-2) + ${path.split('/').length - 1} * var(--lm-space-4))` }"
-              :title="path"
-            >
-              <input v-model="folder" class="sr-only" type="radio" name="recipe-move-folder" :value="path" />
-              <AppIcon name="folder" :size="15" />
-              <span class="truncate">{{ filter.trim() ? path : path.split('/').pop() }}</span>
-            </label>
-            <p v-if="filter.trim() && !shownFolders.length" class="p-2 text-sm text-muted">{{ t('actions.move.noFolders') }}</p>
-          </template>
+    <form class="flex min-h-0 flex-1 flex-col" novalidate @submit.prevent="onSubmit">
+      <div class="flex min-h-0 flex-1 flex-col gap-4 overflow-y-auto px-5 pb-4">
+        <fieldset class="flex min-w-0 flex-col gap-2" :disabled="busy">
+          <legend class="lm-label mb-1">{{ t('actions.move.folder') }}</legend>
+          <label class="sr-only" for="recipe-move-filter">{{ t('actions.move.filter') }}</label>
+          <input id="recipe-move-filter" v-model="filter" class="lm-input" type="search" :placeholder="t('actions.move.filter')" />
+          <div class="max-h-[min(300px,40vh)] overflow-y-auto rounded-md hairline border-border bg-surface p-1">
+            <p v-if="loading" class="p-2 text-sm text-muted">{{ t('common.loading') }}</p>
+            <p v-else-if="loadError" class="lm-error-text p-2">{{ loadError }}</p>
+            <template v-else>
+              <label v-if="!filter.trim()" :class="[rowClass, { 'is-selected': folder === '' }]">
+                <input v-model="folder" class="sr-only" type="radio" name="recipe-move-folder" value="" />
+                <AppIcon name="grid" :size="15" />
+                <span>{{ t('recipes.detail.rootFolder') }}</span>
+              </label>
+              <label
+                v-for="path in shownFolders"
+                :key="path"
+                :class="[rowClass, { 'is-selected': folder === path }]"
+                :style="{ paddingLeft: filter.trim() ? undefined : `calc(var(--lm-space-2) + ${path.split('/').length - 1} * var(--lm-space-4))` }"
+                :title="path"
+              >
+                <input v-model="folder" class="sr-only" type="radio" name="recipe-move-folder" :value="path" />
+                <AppIcon name="folder" :size="15" />
+                <span class="truncate">{{ filter.trim() ? path : path.split('/').pop() }}</span>
+              </label>
+              <p v-if="filter.trim() && !shownFolders.length" class="p-2 text-sm text-muted">{{ t('actions.move.noFolders') }}</p>
+            </template>
+          </div>
+        </fieldset>
+
+        <div class="flex flex-col gap-1">
+          <label class="lm-label" for="recipe-move-new">{{ t('actions.move.newFolder') }}</label>
+          <input
+            id="recipe-move-new"
+            v-model="newFolder"
+            class="lm-input font-mono"
+            autocomplete="off"
+            spellcheck="false"
+            :disabled="busy"
+            :aria-invalid="!!folderError"
+            aria-describedby="recipe-move-new-hint recipe-move-new-error"
+          />
+          <p id="recipe-move-new-hint" class="lm-hint">{{ t('actions.move.newFolderHint') }}</p>
+          <p id="recipe-move-new-error" class="lm-error-text" role="alert">{{ folderError ?? '' }}</p>
         </div>
-      </fieldset>
 
-      <div class="flex flex-col gap-1">
-        <label class="lm-label" for="recipe-move-new">{{ t('actions.move.newFolder') }}</label>
-        <input
-          id="recipe-move-new"
-          v-model="newFolder"
-          class="lm-input font-mono"
-          autocomplete="off"
-          spellcheck="false"
-          :disabled="busy"
-          :aria-invalid="!!folderError"
-          aria-describedby="recipe-move-new-hint recipe-move-new-error"
-        />
-        <p id="recipe-move-new-hint" class="lm-hint">{{ t('actions.move.newFolderHint') }}</p>
-        <p id="recipe-move-new-error" class="lm-error-text" role="alert">{{ folderError ?? '' }}</p>
+        <div class="rounded-md bg-sunken p-3 text-sm">
+          <p class="lm-overline mb-1">{{ t('actions.move.target') }}</p>
+          <p class="lm-mono wrap-anywhere">{{ preview || '-' }}</p>
+          <p class="mt-2 text-xs text-muted">{{ t('recipes.move.hint') }}</p>
+        </div>
+
+        <div v-if="failures.length" class="rounded-md hairline border-danger bg-danger-soft p-3 text-sm" role="alert">
+          <p class="mb-1 font-bold">{{ t('actions.move.failuresTitle') }}</p>
+          <ul class="flex flex-col gap-1">
+            <li v-for="failure in failures" :key="failure.id" class="wrap-anywhere">{{ nameOf(failure.id) }}: {{ failure.message }}</li>
+          </ul>
+        </div>
+
       </div>
-
-      <div class="rounded-md bg-sunken p-3 text-sm">
-        <p class="lm-overline mb-1">{{ t('actions.move.target') }}</p>
-        <p class="lm-mono wrap-anywhere">{{ preview || '-' }}</p>
-        <p class="mt-2 text-xs text-muted">{{ t('recipes.move.hint') }}</p>
-      </div>
-
-      <div v-if="failures.length" class="rounded-md hairline border-danger bg-danger-soft p-3 text-sm" role="alert">
-        <p class="mb-1 font-bold">{{ t('actions.move.failuresTitle') }}</p>
-        <ul class="flex flex-col gap-1">
-          <li v-for="failure in failures" :key="failure.id" class="wrap-anywhere">{{ nameOf(failure.id) }}: {{ failure.message }}</li>
-        </ul>
-      </div>
-
       <div class="lm-dialog-footer">
         <button type="button" class="lm-btn" :disabled="busy" @click="emit('close')">{{ t('common.cancel') }}</button>
         <button type="submit" class="lm-btn lm-btn--primary" :disabled="!canMove">

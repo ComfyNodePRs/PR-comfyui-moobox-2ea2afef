@@ -58,48 +58,50 @@ function confirm(): void {
     wide
     @close="emit('cancel')"
   >
-    <form class="flex min-h-0 flex-col gap-4 overflow-y-auto px-5 pb-5" data-testid="bulk-confirm" @submit.prevent="confirm">
-      <p class="whitespace-pre-line text-muted" data-testid="bulk-confirm-message">{{ message }}</p>
+    <form class="flex min-h-0 flex-1 flex-col" data-testid="bulk-confirm" @submit.prevent="confirm">
+      <div class="flex min-h-0 flex-1 flex-col gap-4 overflow-y-auto px-5 pb-4">
+        <p class="whitespace-pre-line text-muted" data-testid="bulk-confirm-message">{{ message }}</p>
 
-      <section v-if="replaceable.length" class="flex flex-col gap-2" aria-labelledby="bulk-replace-heading">
-        <div class="flex flex-wrap items-center justify-between gap-2">
-          <h3 id="bulk-replace-heading" class="text-md">{{ t('replace.bulk.heading') }}</h3>
-          <div class="flex gap-2">
-            <button type="button" class="lm-btn lm-btn--sm phone:min-h-touch" data-testid="bulk-keep-all" @click="setAll(false)">
-              {{ t('replace.bulk.keepAll') }}
-            </button>
-            <button type="button" class="lm-btn lm-btn--sm phone:min-h-touch" data-testid="bulk-replace-all" @click="setAll(true)">
-              {{ t('replace.bulk.replaceAll') }}
-            </button>
+        <section v-if="replaceable.length" class="flex flex-col gap-2" aria-labelledby="bulk-replace-heading">
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <h3 id="bulk-replace-heading" class="text-md">{{ t('replace.bulk.heading') }}</h3>
+            <div class="flex gap-2">
+              <button type="button" class="lm-btn lm-btn--sm phone:min-h-touch" data-testid="bulk-keep-all" @click="setAll(false)">
+                {{ t('replace.bulk.keepAll') }}
+              </button>
+              <button type="button" class="lm-btn lm-btn--sm phone:min-h-touch" data-testid="bulk-replace-all" @click="setAll(true)">
+                {{ t('replace.bulk.replaceAll') }}
+              </button>
+            </div>
           </div>
-        </div>
-        <p class="text-sm text-muted text-pretty">{{ t('replace.bulk.hint') }}</p>
-        <ul class="flex flex-col gap-1">
-          <li
-            v-for="row in rows"
-            :key="row.item.key"
-            class="flex flex-wrap items-center gap-2 rounded-md hairline border-border p-2"
-          >
-            <span class="min-w-0 flex-1 wrap-anywhere">
-              {{ row.item.group.modelName }} <span class="text-muted">{{ row.item.candidate.name }}</span>
-            </span>
-            <select
-              v-if="row.file"
-              class="lm-input w-auto max-w-full phone:min-h-touch phone:w-full"
-              :aria-label="t('replace.bulk.rowLabel', { name: row.item.group.modelName || '' })"
-              :value="replacing.has(row.item.key) ? 'replace' : 'keep'"
-              :data-testid="`bulk-row-${row.item.key}`"
-              @change="setRow(row.item.key, ($event.target as HTMLSelectElement).value === 'replace')"
+          <p class="text-sm text-muted text-pretty">{{ t('replace.bulk.hint') }}</p>
+          <ul class="flex flex-col gap-1">
+            <li
+              v-for="row in rows"
+              :key="row.item.key"
+              class="flex flex-wrap items-center gap-2 rounded-md hairline border-border p-2"
             >
-              <option value="keep">{{ t('replace.bulk.keepRow') }}</option>
-              <option value="replace">{{ t('replace.bulk.replaceRow', { file: row.file.fileName }) }}</option>
-            </select>
-            <span v-else class="text-xs text-muted">{{ t('replace.bulk.noOld') }}</span>
-          </li>
-        </ul>
-        <p class="text-xs text-muted text-pretty">{{ t('replace.explain') }}</p>
-      </section>
+              <span class="min-w-0 flex-1 wrap-anywhere">
+                {{ row.item.group.modelName }} <span class="text-muted">{{ row.item.candidate.name }}</span>
+              </span>
+              <select
+                v-if="row.file"
+                class="lm-input w-auto max-w-full phone:min-h-touch phone:w-full"
+                :aria-label="t('replace.bulk.rowLabel', { name: row.item.group.modelName || '' })"
+                :value="replacing.has(row.item.key) ? 'replace' : 'keep'"
+                :data-testid="`bulk-row-${row.item.key}`"
+                @change="setRow(row.item.key, ($event.target as HTMLSelectElement).value === 'replace')"
+              >
+                <option value="keep">{{ t('replace.bulk.keepRow') }}</option>
+                <option value="replace">{{ t('replace.bulk.replaceRow', { file: row.file.fileName }) }}</option>
+              </select>
+              <span v-else class="text-xs text-muted">{{ t('replace.bulk.noOld') }}</span>
+            </li>
+          </ul>
+          <p class="text-xs text-muted text-pretty">{{ t('replace.explain') }}</p>
+        </section>
 
+      </div>
       <div class="lm-dialog-footer phone:flex-col phone:items-stretch">
         <button type="button" class="lm-btn phone:min-h-touch" autofocus @click="emit('cancel')">{{ t('common.cancel') }}</button>
         <button type="submit" class="lm-btn phone:min-h-touch" :class="replaceCount ? 'lm-btn--danger' : 'lm-btn--primary'" data-testid="bulk-confirm-submit">

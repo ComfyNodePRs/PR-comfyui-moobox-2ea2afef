@@ -163,90 +163,92 @@ const rowClass = 'lm-row flex min-h-[30px] cursor-pointer items-center gap-2 px-
 
 <template>
   <ModalShell :title="title" title-id="move-dialog-title" :busy="busy" @close="emit('close')">
-    <form class="flex min-h-0 flex-col gap-4 overflow-y-auto px-5 pb-5" novalidate @submit.prevent="onSubmit">
-      <template v-if="step === 'pick'">
-      <div v-if="roots.length > 1" class="flex flex-col gap-1">
-        <label class="lm-label" for="move-root">{{ t('actions.move.root') }}</label>
-        <select id="move-root" v-model="root" class="lm-select" :disabled="busy">
-          <option v-for="entry in roots" :key="entry" :value="entry">{{ entry }}</option>
-        </select>
-      </div>
-
-      <label class="flex items-start gap-2 text-sm">
-        <input v-model="useDefaultPath" class="lm-check mt-1" type="checkbox" :disabled="busy" />
-        <span>
-          {{ t('move.useDefault') }}
-          <span class="block text-xs text-muted">{{ template ? t('move.useDefaultHint', { template }) : t('move.useDefaultFlat') }}</span>
-        </span>
-      </label>
-
-      <fieldset v-if="!useDefaultPath" class="flex min-w-0 flex-col gap-2" :disabled="busy">
-        <legend class="lm-label mb-1">{{ t('actions.move.folder') }}</legend>
-        <label class="sr-only" for="move-filter">{{ t('actions.move.filter') }}</label>
-        <input id="move-filter" v-model="filter" class="lm-input" type="search" :placeholder="t('actions.move.filter')" />
-        <div class="max-h-[min(300px,40vh)] overflow-y-auto rounded-md hairline border-border bg-surface p-1">
-          <p v-if="loading" class="p-2 text-sm text-muted">{{ t('common.loading') }}</p>
-          <p v-else-if="loadError" class="lm-error-text p-2">{{ loadError }}</p>
-          <template v-else>
-            <label v-if="!filter.trim()" :class="[rowClass, { 'is-selected': folder === '' }]">
-              <input v-model="folder" class="sr-only" type="radio" name="move-folder" value="" />
-              <AppIcon name="grid" :size="15" />
-              <span>{{ t('actions.move.rootFolder') }}</span>
-            </label>
-            <label
-              v-for="path in shownFolders"
-              :key="path"
-              :class="[rowClass, { 'is-selected': folder === path }]"
-              :style="{ paddingLeft: filter.trim() ? undefined : `calc(var(--lm-space-2) + ${path.split('/').length - 1} * var(--lm-space-4))` }"
-              :title="path"
-            >
-              <input v-model="folder" class="sr-only" type="radio" name="move-folder" :value="path" />
-              <AppIcon name="folder" :size="15" />
-              <span class="truncate">{{ filter.trim() ? path : path.split('/').pop() }}</span>
-            </label>
-            <p v-if="filter.trim() && !shownFolders.length" class="p-2 text-sm text-muted">{{ t('actions.move.noFolders') }}</p>
-          </template>
+    <form class="flex min-h-0 flex-1 flex-col" novalidate @submit.prevent="onSubmit">
+      <div class="flex min-h-0 flex-1 flex-col gap-4 overflow-y-auto px-5 pb-4">
+        <template v-if="step === 'pick'">
+        <div v-if="roots.length > 1" class="flex flex-col gap-1">
+          <label class="lm-label" for="move-root">{{ t('actions.move.root') }}</label>
+          <select id="move-root" v-model="root" class="lm-select" :disabled="busy">
+            <option v-for="entry in roots" :key="entry" :value="entry">{{ entry }}</option>
+          </select>
         </div>
-      </fieldset>
 
-      <div v-if="!useDefaultPath" class="flex flex-col gap-1">
-        <label class="lm-label" for="move-new-folder">{{ t('actions.move.newFolder') }}</label>
-        <input
-          id="move-new-folder"
-          v-model="newFolder"
-          class="lm-input font-mono"
-          autocomplete="off"
-          spellcheck="false"
-          :disabled="busy"
-          :aria-invalid="!!folderError"
-          aria-describedby="move-new-folder-hint move-new-folder-error"
-        />
-        <p id="move-new-folder-hint" class="lm-hint">{{ t('actions.move.newFolderHint') }}</p>
-        <p id="move-new-folder-error" class="lm-error-text" role="alert">{{ folderError ?? '' }}</p>
+        <label class="flex items-start gap-2 text-sm">
+          <input v-model="useDefaultPath" class="lm-check mt-1" type="checkbox" :disabled="busy" />
+          <span>
+            {{ t('move.useDefault') }}
+            <span class="block text-xs text-muted">{{ template ? t('move.useDefaultHint', { template }) : t('move.useDefaultFlat') }}</span>
+          </span>
+        </label>
+
+        <fieldset v-if="!useDefaultPath" class="flex min-w-0 flex-col gap-2" :disabled="busy">
+          <legend class="lm-label mb-1">{{ t('actions.move.folder') }}</legend>
+          <label class="sr-only" for="move-filter">{{ t('actions.move.filter') }}</label>
+          <input id="move-filter" v-model="filter" class="lm-input" type="search" :placeholder="t('actions.move.filter')" />
+          <div class="max-h-[min(300px,40vh)] overflow-y-auto rounded-md hairline border-border bg-surface p-1">
+            <p v-if="loading" class="p-2 text-sm text-muted">{{ t('common.loading') }}</p>
+            <p v-else-if="loadError" class="lm-error-text p-2">{{ loadError }}</p>
+            <template v-else>
+              <label v-if="!filter.trim()" :class="[rowClass, { 'is-selected': folder === '' }]">
+                <input v-model="folder" class="sr-only" type="radio" name="move-folder" value="" />
+                <AppIcon name="grid" :size="15" />
+                <span>{{ t('actions.move.rootFolder') }}</span>
+              </label>
+              <label
+                v-for="path in shownFolders"
+                :key="path"
+                :class="[rowClass, { 'is-selected': folder === path }]"
+                :style="{ paddingLeft: filter.trim() ? undefined : `calc(var(--lm-space-2) + ${path.split('/').length - 1} * var(--lm-space-4))` }"
+                :title="path"
+              >
+                <input v-model="folder" class="sr-only" type="radio" name="move-folder" :value="path" />
+                <AppIcon name="folder" :size="15" />
+                <span class="truncate">{{ filter.trim() ? path : path.split('/').pop() }}</span>
+              </label>
+              <p v-if="filter.trim() && !shownFolders.length" class="p-2 text-sm text-muted">{{ t('actions.move.noFolders') }}</p>
+            </template>
+          </div>
+        </fieldset>
+
+        <div v-if="!useDefaultPath" class="flex flex-col gap-1">
+          <label class="lm-label" for="move-new-folder">{{ t('actions.move.newFolder') }}</label>
+          <input
+            id="move-new-folder"
+            v-model="newFolder"
+            class="lm-input font-mono"
+            autocomplete="off"
+            spellcheck="false"
+            :disabled="busy"
+            :aria-invalid="!!folderError"
+            aria-describedby="move-new-folder-hint move-new-folder-error"
+          />
+          <p id="move-new-folder-hint" class="lm-hint">{{ t('actions.move.newFolderHint') }}</p>
+          <p id="move-new-folder-error" class="lm-error-text" role="alert">{{ folderError ?? '' }}</p>
+        </div>
+        </template>
+
+        <div class="rounded-md bg-sunken p-3 text-sm">
+          <p class="lm-overline mb-1">{{ t('actions.move.target') }}</p>
+          <p class="lm-mono wrap-anywhere" data-testid="move-target">{{ targetPreview || '-' }}</p>
+          <p class="mt-2 text-xs text-muted">{{ t('actions.move.hint') }}</p>
+        </div>
+
+        <p v-if="reviewError" class="lm-error-text text-sm" role="alert">{{ reviewError }}</p>
+        <template v-if="step === 'review'">
+          <h3 class="lm-overline -mb-2">{{ t('move.reviewTitle') }}</h3>
+          <PlanList :items="plan" :roots="roots" />
+        </template>
+
+        <div v-if="failures.length" class="rounded-md hairline border-danger bg-danger-soft p-3 text-sm" role="alert">
+          <p class="mb-1 font-bold">{{ t('actions.move.failuresTitle') }}</p>
+          <ul class="flex flex-col gap-1">
+            <li v-for="failure in failures" :key="failure.path" class="wrap-anywhere">
+              <span class="lm-mono">{{ displayPath(failure.path, roots) }}</span>: {{ failure.message }}
+            </li>
+          </ul>
+        </div>
+
       </div>
-      </template>
-
-      <div class="rounded-md bg-sunken p-3 text-sm">
-        <p class="lm-overline mb-1">{{ t('actions.move.target') }}</p>
-        <p class="lm-mono wrap-anywhere" data-testid="move-target">{{ targetPreview || '-' }}</p>
-        <p class="mt-2 text-xs text-muted">{{ t('actions.move.hint') }}</p>
-      </div>
-
-      <p v-if="reviewError" class="lm-error-text text-sm" role="alert">{{ reviewError }}</p>
-      <template v-if="step === 'review'">
-        <h3 class="lm-overline -mb-2">{{ t('move.reviewTitle') }}</h3>
-        <PlanList :items="plan" :roots="roots" />
-      </template>
-
-      <div v-if="failures.length" class="rounded-md hairline border-danger bg-danger-soft p-3 text-sm" role="alert">
-        <p class="mb-1 font-bold">{{ t('actions.move.failuresTitle') }}</p>
-        <ul class="flex flex-col gap-1">
-          <li v-for="failure in failures" :key="failure.path" class="wrap-anywhere">
-            <span class="lm-mono">{{ displayPath(failure.path, roots) }}</span>: {{ failure.message }}
-          </li>
-        </ul>
-      </div>
-
       <div class="lm-dialog-footer">
         <button v-if="step === 'review'" type="button" class="lm-btn" :disabled="busy" @click="step = 'pick'">{{ t('move.back') }}</button>
         <button type="button" class="lm-btn" :disabled="busy" @click="emit('close')">{{ t('common.cancel') }}</button>

@@ -128,7 +128,7 @@ const dropClass =
 
 <template>
   <ModalShell :title="title" title-id="recipe-import-title" :busy="busy" wide @close="emit('close')">
-    <div class="flex min-h-0 flex-col gap-4 overflow-y-auto px-5 pb-5">
+    <div class="flex min-h-0 flex-1 flex-col gap-4 overflow-y-auto px-5 pb-4">
       <!-- Step 1: source -->
       <template v-if="step === 'input' || step === 'analyzing'">
         <div
@@ -276,14 +276,6 @@ const dropClass =
 
         <p class="lm-hint">{{ t('recipes.import.saveHint') }}</p>
         <p class="lm-error-text" role="alert">{{ error ?? '' }}</p>
-        <div class="lm-dialog-footer">
-          <button type="button" class="lm-btn" :disabled="busy" @click="back">
-            <AppIcon name="chevronLeft" :size="16" />{{ t('recipes.import.back') }}
-          </button>
-          <button type="submit" form="recipe-import-form" class="lm-btn lm-btn--primary" :disabled="!flow.canSave.value || busy">
-            <AppIcon name="check" :size="16" />{{ step === 'saving' ? t('recipes.import.saving') : t('recipes.import.save') }}
-          </button>
-        </div>
       </template>
 
       <!-- Step 3: done -->
@@ -293,17 +285,25 @@ const dropClass =
           <p class="text-lg font-medium">{{ t('recipes.import.done', { name }) }}</p>
           <p v-if="view?.missing" class="text-sm text-muted">{{ t('recipes.import.doneMissing', { count: view.missing }) }}</p>
         </div>
-        <div class="lm-dialog-footer">
-          <button v-if="view?.downloadInput" type="button" class="lm-btn" @click="emit('download', view.downloadInput)">
-            <AppIcon name="download" :size="16" />{{ t('recipes.missing.download', { count: view.missing }) }}
-          </button>
-          <button type="button" class="lm-btn" @click="another"><AppIcon name="plus" :size="16" />{{ t('recipes.import.another') }}</button>
-          <button v-if="flow.savedId.value" type="button" class="lm-btn lm-btn--primary" @click="emit('open', flow.savedId.value!)">
-            {{ t('recipes.import.openRecipe') }}
-          </button>
-          <button type="button" class="lm-btn" @click="emit('close')">{{ t('common.close') }}</button>
-        </div>
       </template>
+    </div>
+    <div v-if="(step === 'review' || step === 'saving') && view" class="lm-dialog-footer">
+      <button type="button" class="lm-btn" :disabled="busy" @click="back">
+        <AppIcon name="chevronLeft" :size="16" />{{ t('recipes.import.back') }}
+      </button>
+      <button type="submit" form="recipe-import-form" class="lm-btn lm-btn--primary" :disabled="!flow.canSave.value || busy">
+        <AppIcon name="check" :size="16" />{{ step === 'saving' ? t('recipes.import.saving') : t('recipes.import.save') }}
+      </button>
+    </div>
+    <div v-else-if="step === 'done'" class="lm-dialog-footer">
+      <button v-if="view?.downloadInput" type="button" class="lm-btn" @click="emit('download', view.downloadInput)">
+        <AppIcon name="download" :size="16" />{{ t('recipes.missing.download', { count: view.missing }) }}
+      </button>
+      <button type="button" class="lm-btn" @click="another"><AppIcon name="plus" :size="16" />{{ t('recipes.import.another') }}</button>
+      <button v-if="flow.savedId.value" type="button" class="lm-btn lm-btn--primary" @click="emit('open', flow.savedId.value!)">
+        {{ t('recipes.import.openRecipe') }}
+      </button>
+      <button type="button" class="lm-btn" @click="emit('close')">{{ t('common.close') }}</button>
     </div>
   </ModalShell>
 </template>

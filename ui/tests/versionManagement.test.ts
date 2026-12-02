@@ -4,8 +4,6 @@
  * drawer queue), the replace state of queue rows and the "Old versions" view.
  * Every backend call is mocked; nothing here can reach a real backend.
  */
-import { readFileSync } from 'node:fs'
-import { resolve } from 'node:path'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { DOMWrapper, flushPromises, mount, type VueWrapper } from '@vue/test-utils'
 import { createMemoryHistory, createRouter } from 'vue-router'
@@ -341,18 +339,17 @@ describe('replace-or-keep prompt', () => {
     wrapper.unmount()
   })
 
-  it('scrolls a body that does not fit, with the footer pinned flush to the bottom', async () => {
+  it('scrolls a body that does not fit, with the footer after it, outside the scroll area', async () => {
     const wrapper = mount(ReplaceChoiceDialog, { attachTo: document.body })
     const pending = useReplaceChoice().ask({ modelName: 'E', versionName: 'v2', files: ownedFilesForGroup(eldredaGroup(), cand(7002)) })
     await flushPromises()
-    const body = document.querySelector('[data-testid="replace-dialog"]')!
-    expect(body.classList).toContain('overflow-y-auto')
-    expect(body.classList).toContain('min-h-0')
-    expect(body.lastElementChild!.classList).toContain('lm-dialog-footer')
+    const [body, footer] = document.querySelector('[data-testid="replace-dialog"]')!.children
+    expect([...body.classList]).toEqual(expect.arrayContaining(['min-h-0', 'flex-1', 'overflow-y-auto']))
+    expect(footer.classList).toContain('lm-dialog-footer')
+    expect(body.contains(document.querySelector('[data-testid="replace-remember"]'))).toBe(true)
     // An explicit min-height lets a flex item shrink below its content, which
     // pushed the "don't ask again" hint under the footer.
     expect(document.querySelector('[data-testid="replace-remember"]')!.closest('label')!.classList).toContain('flex-none')
-    expect(readFileSync(resolve(__dirname, '../src/styles/app.css'), 'utf8')).toMatch(/\.lm-dialog-footer \{\s*@apply sticky -bottom-5 /)
     ;(document.querySelector('[data-testid="replace-cancel"]') as HTMLButtonElement).click()
     expect(await pending).toBeNull()
     wrapper.unmount()

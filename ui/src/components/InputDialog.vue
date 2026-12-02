@@ -63,24 +63,26 @@ async function onSubmit(): Promise<void> {
 
 <template>
   <ModalShell :title="title" :title-id="`${id}-title`" :busy="busy" @close="emit('close')">
-    <form class="flex min-h-0 flex-col gap-4 overflow-y-auto px-5 pb-5" novalidate @submit.prevent="onSubmit">
-      <div class="flex flex-col gap-1">
-        <label class="lm-label" :for="id">{{ label }}</label>
-        <input
-          :id="id"
-          ref="input"
-          v-model="value"
-          class="lm-input font-mono"
-          autocomplete="off"
-          spellcheck="false"
-          :disabled="busy"
-          :aria-invalid="!!shownError"
-          :aria-describedby="`${id}-hint ${id}-error`"
-          @input="onInput"
-        />
-        <p v-if="hint" :id="`${id}-hint`" class="lm-hint">{{ hint }}</p>
-        <p :id="`${id}-error`" class="lm-error-text min-h-[1.2em]" role="alert">{{ shownError ?? '' }}</p>
-        <slot name="extra" :value="value" :set-value="setValue" />
+    <form class="flex min-h-0 flex-1 flex-col" novalidate @submit.prevent="onSubmit">
+      <div class="flex min-h-0 flex-1 flex-col gap-4 overflow-y-auto px-5 pb-4">
+        <div class="flex flex-col gap-1">
+          <label class="lm-label" :for="id">{{ label }}</label>
+          <input
+            :id="id"
+            ref="input"
+            v-model="value"
+            class="lm-input font-mono"
+            autocomplete="off"
+            spellcheck="false"
+            :disabled="busy"
+            :aria-invalid="!!shownError"
+            :aria-describedby="`${id}-hint ${id}-error`"
+            @input="onInput"
+          />
+          <p v-if="hint" :id="`${id}-hint`" class="lm-hint">{{ hint }}</p>
+          <p :id="`${id}-error`" class="lm-error-text min-h-[1.2em]" role="alert">{{ shownError ?? '' }}</p>
+          <slot name="extra" :value="value" :set-value="setValue" />
+        </div>
       </div>
       <div class="lm-dialog-footer">
         <button type="button" class="lm-btn" :disabled="busy" @click="emit('close')">{{ t('common.cancel') }}</button>

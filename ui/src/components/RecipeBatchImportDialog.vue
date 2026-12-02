@@ -99,7 +99,7 @@ const STATUS_CLASS: Record<string, string> = {
 
 <template>
   <ModalShell :title="t('recipes.batch.title')" title-id="recipe-batch-title" :busy="starting" wide @close="emit('close')">
-    <div class="flex min-h-0 flex-col gap-4 overflow-y-auto px-5 pb-5">
+    <div class="flex min-h-0 flex-1 flex-col gap-4 overflow-y-auto px-5 pb-4">
       <template v-if="!operationId">
         <div class="flex gap-2" role="group" :aria-label="t('recipes.batch.mode')">
           <button type="button" class="lm-btn lm-btn--sm" :class="{ 'lm-chip--active': mode === 'list' }" :aria-pressed="mode === 'list'" data-testid="batch-mode-list" @click="mode = 'list'">
@@ -134,12 +134,6 @@ const STATUS_CLASS: Record<string, string> = {
         <label class="flex items-center gap-2 text-sm"><input v-model="skipNoMetadata" class="lm-check" type="checkbox" />{{ t('recipes.batch.skipNoMetadata') }}</label>
         <p class="lm-hint">{{ t('recipes.batch.hint') }}</p>
         <p class="lm-error-text" role="alert">{{ error ?? '' }}</p>
-        <div class="lm-dialog-footer">
-          <button type="button" class="lm-btn" @click="emit('close')">{{ t('common.cancel') }}</button>
-          <button type="button" class="lm-btn lm-btn--primary" :disabled="!canStart || starting" data-testid="batch-start" @click="start">
-            <AppIcon name="download" :size="16" />{{ mode === 'folder' ? t('recipes.batch.startFolder') : t('recipes.batch.start', { count: parsed.items.length }) }}
-          </button>
-        </div>
       </template>
 
       <template v-else-if="progress">
@@ -161,11 +155,17 @@ const STATUS_CLASS: Record<string, string> = {
           </li>
         </ul>
         <p class="lm-error-text" role="alert">{{ error ?? '' }}</p>
-        <div class="lm-dialog-footer">
-          <button v-if="running" type="button" class="lm-btn lm-btn--danger" @click="cancel">{{ t('recipes.batch.cancel') }}</button>
-          <button type="button" class="lm-btn" @click="emit('close')">{{ running ? t('recipes.batch.hide') : t('common.close') }}</button>
-        </div>
       </template>
+    </div>
+    <div v-if="!operationId" class="lm-dialog-footer">
+      <button type="button" class="lm-btn" @click="emit('close')">{{ t('common.cancel') }}</button>
+      <button type="button" class="lm-btn lm-btn--primary" :disabled="!canStart || starting" data-testid="batch-start" @click="start">
+        <AppIcon name="download" :size="16" />{{ mode === 'folder' ? t('recipes.batch.startFolder') : t('recipes.batch.start', { count: parsed.items.length }) }}
+      </button>
+    </div>
+    <div v-else-if="progress" class="lm-dialog-footer">
+      <button v-if="running" type="button" class="lm-btn lm-btn--danger" @click="cancel">{{ t('recipes.batch.cancel') }}</button>
+      <button type="button" class="lm-btn" @click="emit('close')">{{ running ? t('recipes.batch.hide') : t('common.close') }}</button>
     </div>
   </ModalShell>
 </template>

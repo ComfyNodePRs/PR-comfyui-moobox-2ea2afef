@@ -70,43 +70,45 @@ async function save(): Promise<void> {
     :busy="busy"
     @close="emit('close')"
   >
-    <form class="flex min-h-0 flex-col gap-4 overflow-y-auto px-5 pb-5" novalidate @submit.prevent="save">
-      <template v-if="mode === 'preview'">
-        <p class="rounded-md bg-warning-soft p-3 text-sm">{{ t('tools.preview.warning') }}</p>
-        <div class="flex flex-col gap-1">
-          <label class="lm-label" for="preview-file">{{ t('tools.preview.file') }}</label>
-          <input id="preview-file" class="lm-input" type="file" accept="image/*,video/mp4,video/webm" :disabled="busy" @change="onFile" />
-        </div>
-        <LazyMedia v-if="objectUrl" class="h-[200px] w-full rounded-md bg-sunken" media-class="size-full object-contain" :src="objectUrl" :kind="file?.type.startsWith('video/') ? 'video' : 'image'" />
-        <div class="flex flex-col gap-1">
-          <label class="lm-label" for="preview-url">{{ t('tools.preview.url') }}</label>
-          <input
-            id="preview-url"
-            v-model="url"
-            class="lm-input font-mono"
-            type="url"
-            autocomplete="off"
-            :disabled="busy || !!file"
-            aria-describedby="preview-url-hint"
-          />
-          <p id="preview-url-hint" class="lm-hint">{{ t('tools.preview.urlHint') }}</p>
-        </div>
-      </template>
-      <p v-else class="lm-hint">{{ t('tools.nsfw.hint') }}</p>
+    <form class="flex min-h-0 flex-1 flex-col" novalidate @submit.prevent="save">
+      <div class="flex min-h-0 flex-1 flex-col gap-4 overflow-y-auto px-5 pb-4">
+        <template v-if="mode === 'preview'">
+          <p class="rounded-md bg-warning-soft p-3 text-sm">{{ t('tools.preview.warning') }}</p>
+          <div class="flex flex-col gap-1">
+            <label class="lm-label" for="preview-file">{{ t('tools.preview.file') }}</label>
+            <input id="preview-file" class="lm-input" type="file" accept="image/*,video/mp4,video/webm" :disabled="busy" @change="onFile" />
+          </div>
+          <LazyMedia v-if="objectUrl" class="h-[200px] w-full rounded-md bg-sunken" media-class="size-full object-contain" :src="objectUrl" :kind="file?.type.startsWith('video/') ? 'video' : 'image'" />
+          <div class="flex flex-col gap-1">
+            <label class="lm-label" for="preview-url">{{ t('tools.preview.url') }}</label>
+            <input
+              id="preview-url"
+              v-model="url"
+              class="lm-input font-mono"
+              type="url"
+              autocomplete="off"
+              :disabled="busy || !!file"
+              aria-describedby="preview-url-hint"
+            />
+            <p id="preview-url-hint" class="lm-hint">{{ t('tools.preview.urlHint') }}</p>
+          </div>
+        </template>
+        <p v-else class="lm-hint">{{ t('tools.nsfw.hint') }}</p>
 
-      <fieldset class="flex flex-col gap-2" :disabled="busy">
-        <legend class="lm-label mb-1">{{ mode === 'rating' ? t('tools.nsfw.label') : t('tools.preview.level') }}</legend>
-        <div class="flex flex-wrap gap-2" role="radiogroup">
-          <label v-if="mode === 'preview'" class="lm-btn relative px-4 has-focus-visible:focus-ring" :class="{ 'lm-btn--primary': level === 0 }">
-            <input v-model="level" class="sr-only" type="radio" name="nsfw-level" :value="0" />{{ t('tools.nsfw.unrated') }}
-          </label>
-          <label v-for="entry in NSFW_LEVELS" :key="entry.value" class="lm-btn relative px-4 has-focus-visible:focus-ring" :class="{ 'lm-btn--primary': level === entry.value }">
-            <input v-model="level" class="sr-only" type="radio" name="nsfw-level" :value="entry.value" />{{ entry.label }}
-          </label>
-        </div>
-      </fieldset>
+        <fieldset class="flex flex-col gap-2" :disabled="busy">
+          <legend class="lm-label mb-1">{{ mode === 'rating' ? t('tools.nsfw.label') : t('tools.preview.level') }}</legend>
+          <div class="flex flex-wrap gap-2" role="radiogroup">
+            <label v-if="mode === 'preview'" class="lm-btn relative px-4 has-focus-visible:focus-ring" :class="{ 'lm-btn--primary': level === 0 }">
+              <input v-model="level" class="sr-only" type="radio" name="nsfw-level" :value="0" />{{ t('tools.nsfw.unrated') }}
+            </label>
+            <label v-for="entry in NSFW_LEVELS" :key="entry.value" class="lm-btn relative px-4 has-focus-visible:focus-ring" :class="{ 'lm-btn--primary': level === entry.value }">
+              <input v-model="level" class="sr-only" type="radio" name="nsfw-level" :value="entry.value" />{{ entry.label }}
+            </label>
+          </div>
+        </fieldset>
 
-      <p class="lm-error-text" role="alert">{{ error ?? '' }}</p>
+        <p class="lm-error-text" role="alert">{{ error ?? '' }}</p>
+      </div>
       <div class="lm-dialog-footer">
         <button type="button" class="lm-btn" :disabled="busy" @click="emit('close')">{{ t('common.cancel') }}</button>
         <button type="submit" class="lm-btn lm-btn--primary" :disabled="!canSave">

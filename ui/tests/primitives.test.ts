@@ -3,8 +3,11 @@
  * open, take focus, keep Tab inside a modal, close on Escape and give focus
  * back to the trigger. Content is teleported to document.body.
  */
+import { readFileSync, readdirSync, statSync } from 'node:fs'
+import { join, resolve } from 'node:path'
 import { afterEach, describe, expect, it } from 'vitest'
 import { defineComponent, h } from 'vue'
+import { parse } from 'vue/compiler-sfc'
 import { flushPromises, mount, type VueWrapper } from '@vue/test-utils'
 import { Dialog, DialogContent, DialogDescription, DialogTitle, DialogTrigger } from '@/components/ui/dialog'
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover'
@@ -133,6 +136,77 @@ describe('ModalShell', () => {
     escape()
     await settle()
     expect(wrapper.emitted('close')).toHaveLength(1)
+  })
+
+  it('stacks a fixed header, a scrolling body and a fixed footer in a height-capped column', async () => {
+    const Shell = defineComponent(() => () =>
+      h(ModalShell, { title: 'Move', titleId: 'move-title' }, {
+        default: () => [
+          h('form', { class: 'flex min-h-0 flex-1 flex-col' }, [
+            h('div', { class: 'flex min-h-0 flex-1 flex-col gap-4 overflow-y-auto px-5 pb-4' }, [h('input', { id: 'name' })]),
+            h('div', { class: 'lm-dialog-footer' }, [h('button', { type: 'submit' }, 'Move')]),
+          ]),
+        ],
+      }),
+    )
+    wrapper = mount(Shell, { attachTo: document.body })
+    await settle()
+    const dialog = document.body.querySelector<HTMLElement>('[role="dialog"]')!
+    expect([...dialog.classList]).toEqual(expect.arrayContaining(['flex', 'flex-col', 'overflow-hidden', 'max-h-[calc(100vh-var(--lm-space-8))]']))
+    expect(dialog.querySelector('header')!.classList).toContain('flex-none')
+    const footer = dialog.querySelector('.lm-dialog-footer')!
+    expect(footer.previousElementSibling!.classList).toContain('overflow-y-auto')
+    expect(footer.closest('.overflow-y-auto')).toBeNull()
+  })
+})
+
+// The footer sits after the scrolling body, never inside it: a sticky footer in
+// the scroll area covered the control that keyboard focus scrolled into view.
+describe('dialog footers', () => {
+  const src = resolve(__dirname, '../src')
+  const vueFiles = (dir: string): string[] =>
+    readdirSync(dir).flatMap((name) => {
+      const path = join(dir, name)
+      return statSync(path).isDirectory() ? vueFiles(path) : name.endsWith('.vue') ? [path] : []
+    })
+  /** The parts of a compiler template node (type 1 = element, 6 = static attribute) read here. */
+  type TemplateNode = { type: number; tag?: string; props?: { type: number; name: string; value?: { content: string } }[]; children?: TemplateNode[] }
+  type Found = { node: TemplateNode; ancestors: TemplateNode[]; siblings: TemplateNode[] }
+  const classOf = (node: TemplateNode) => node.props?.find((p) => p.type === 6 && p.name === 'class')?.value?.content ?? ''
+  const isFooter = (node: TemplateNode) => /\blm-dialog-footer\b/.test(classOf(node))
+
+  function footers(nodes: TemplateNode[], ancestors: TemplateNode[], found: Found[]): Found[] {
+    const siblings = nodes.filter((n) => n.type === 1)
+    for (const node of siblings) {
+      if (isFooter(node)) found.push({ node, ancestors, siblings })
+      footers(node.children ?? [], [...ancestors, node], found)
+    }
+    return found
+  }
+
+  const all = vueFiles(src).flatMap((file) => {
+    const ast = parse(readFileSync(file, 'utf8')).descriptor.template?.ast
+    return ast ? footers(ast.children as TemplateNode[], [], []).map((f) => ({ file: file.slice(src.length + 1), ...f })) : []
+  })
+
+  it('every .lm-dialog-footer follows the scrolling body of its ModalShell', () => {
+    expect(all.length).toBeGreaterThanOrEqual(15)
+    for (const { file, node, ancestors, siblings } of all) {
+      expect(ancestors.some((a) => /\boverflow-(y-)?auto\b/.test(classOf(a))), file).toBe(false)
+      const shell = ancestors.map((a) => a.tag).lastIndexOf('ModalShell')
+      expect(shell, file).toBeGreaterThanOrEqual(0)
+      const between = ancestors.slice(shell + 1)
+      expect(between.every((a) => a.tag === 'form' && /\bmin-h-0 flex-1 flex-col\b/.test(classOf(a))), file).toBe(true)
+      const body = siblings.slice(0, siblings.indexOf(node)).filter((s) => !isFooter(s)).pop()!
+      expect(classOf(body).split(' '), file).toEqual(expect.arrayContaining(['min-h-0', 'flex-1', 'overflow-y-auto']))
+    }
+  })
+
+  it('the footer style is not sticky', () => {
+    const rule = readFileSync(join(src, 'styles/app.css'), 'utf8').match(/\.lm-dialog-footer \{([^}]*)\}/)![1]
+    expect(rule).not.toMatch(/sticky|-bottom-|-mb-/)
+    expect(rule).toMatch(/flex-none/)
+    expect(rule).toMatch(/hairline-t/)
   })
 })
 

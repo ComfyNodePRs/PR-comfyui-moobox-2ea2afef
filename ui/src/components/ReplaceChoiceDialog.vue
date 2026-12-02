@@ -56,47 +56,48 @@ function replace(): void {
     :title-id="titleId"
     @close="choice.answer(null)"
   >
-    <form class="flex min-h-0 flex-col gap-4 overflow-y-auto px-5 pb-5" data-testid="replace-dialog" @submit.prevent="replace">
-      <p v-if="single" class="text-pretty">
-        {{ t('replace.youHave', { version: versionText(files[0].versionName), file: files[0].fileName, size: sizeText(files[0].sizeBytes) }) }}
-        <span class="block text-xs text-muted wrap-anywhere">{{ t('replace.fileFolder', { folder: folderText(files[0].folder) }) }}</span>
-      </p>
-      <fieldset v-else class="flex flex-col gap-2">
-        <legend class="mb-2 text-pretty">{{ t('replace.youHaveMany') }}</legend>
-        <label
-          v-for="file in files"
-          :key="file.filePath"
-          class="flex min-h-control cursor-pointer items-start gap-2 rounded-md hairline border-border p-2 phone:min-h-touch"
-        >
-          <input
-            type="checkbox"
-            class="mt-1 flex-none"
-            :checked="picked.has(file.filePath)"
-            :data-path="file.filePath"
-            @change="toggle(file.filePath, ($event.target as HTMLInputElement).checked)"
-          />
-          <span class="flex min-w-0 flex-col">
-            <span class="wrap-anywhere">{{ t('replace.fileLabel', { version: versionText(file.versionName), file: file.fileName, size: sizeText(file.sizeBytes) }) }}</span>
-            <span class="text-xs text-muted wrap-anywhere">{{ t('replace.fileFolder', { folder: folderText(file.folder) }) }}</span>
+    <form class="flex min-h-0 flex-1 flex-col" data-testid="replace-dialog" @submit.prevent="replace">
+      <div class="flex min-h-0 flex-1 flex-col gap-4 overflow-y-auto px-5 pb-4">
+        <p v-if="single" class="text-pretty">
+          {{ t('replace.youHave', { version: versionText(files[0].versionName), file: files[0].fileName, size: sizeText(files[0].sizeBytes) }) }}
+          <span class="block text-xs text-muted wrap-anywhere">{{ t('replace.fileFolder', { folder: folderText(files[0].folder) }) }}</span>
+        </p>
+        <fieldset v-else class="flex flex-col gap-2">
+          <legend class="mb-2 text-pretty">{{ t('replace.youHaveMany') }}</legend>
+          <label
+            v-for="file in files"
+            :key="file.filePath"
+            class="flex min-h-control cursor-pointer items-start gap-2 rounded-md hairline border-border p-2 phone:min-h-touch"
+          >
+            <input
+              type="checkbox"
+              class="mt-1 flex-none"
+              :checked="picked.has(file.filePath)"
+              :data-path="file.filePath"
+              @change="toggle(file.filePath, ($event.target as HTMLInputElement).checked)"
+            />
+            <span class="flex min-w-0 flex-col">
+              <span class="wrap-anywhere">{{ t('replace.fileLabel', { version: versionText(file.versionName), file: file.fileName, size: sizeText(file.sizeBytes) }) }}</span>
+              <span class="text-xs text-muted wrap-anywhere">{{ t('replace.fileFolder', { folder: folderText(file.folder) }) }}</span>
+            </span>
+          </label>
+        </fieldset>
+
+        <div class="flex flex-col gap-1 text-sm text-muted">
+          <p class="text-pretty">{{ t('replace.explain') }}</p>
+          <p>{{ t('replace.keepExplain') }}</p>
+        </div>
+
+        <label class="flex min-h-control flex-none cursor-pointer items-start gap-2 text-sm phone:min-h-touch">
+          <input v-model="remember" type="checkbox" class="mt-1 flex-none" data-testid="replace-remember" aria-describedby="replace-remember-hint" />
+          <span class="flex flex-col">
+            <span>{{ t('replace.remember') }}</span>
+            <span id="replace-remember-hint" class="text-xs text-muted">{{ t('replace.rememberHint') }}</span>
           </span>
         </label>
-      </fieldset>
 
-      <div class="flex flex-col gap-1 text-sm text-muted">
-        <p class="text-pretty">{{ t('replace.explain') }}</p>
-        <p>{{ t('replace.keepExplain') }}</p>
+        <p v-if="!count" class="text-sm text-warning" role="status">{{ t('replace.noneSelected') }}</p>
       </div>
-
-      <label class="flex min-h-control flex-none cursor-pointer items-start gap-2 text-sm phone:min-h-touch">
-        <input v-model="remember" type="checkbox" class="mt-1 flex-none" data-testid="replace-remember" aria-describedby="replace-remember-hint" />
-        <span class="flex flex-col">
-          <span>{{ t('replace.remember') }}</span>
-          <span id="replace-remember-hint" class="text-xs text-muted">{{ t('replace.rememberHint') }}</span>
-        </span>
-      </label>
-
-      <p v-if="!count" class="text-sm text-warning" role="status">{{ t('replace.noneSelected') }}</p>
-
       <div class="lm-dialog-footer phone:flex-col phone:items-stretch">
         <button type="button" class="lm-btn phone:min-h-touch" data-testid="replace-cancel" @click="choice.answer(null)">{{ t('replace.cancel') }}</button>
         <button type="button" class="lm-btn phone:min-h-touch" data-testid="replace-keep" autofocus @click="choice.answer({ mode: 'keep' }, remember)">

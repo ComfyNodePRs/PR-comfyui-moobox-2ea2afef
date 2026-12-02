@@ -62,30 +62,32 @@ async function submit(): Promise<void> {
     :busy="busy"
     @close="emit('close')"
   >
-    <form class="flex min-h-0 flex-col gap-4 overflow-y-auto px-5 pb-5" novalidate @submit.prevent="submit">
-      <div class="flex flex-col gap-1">
-        <label class="lm-label" for="folder-location">{{ mode === 'create' ? t('folders.createIn') : t('folders.location') }}</label>
-        <select v-if="locations.length > 1" id="folder-location" v-model="location" class="lm-select" :disabled="busy">
-          <option v-for="entry in locations" :key="entry" :value="entry">{{ entry }}</option>
-        </select>
-        <p v-else id="folder-location" class="lm-mono text-sm wrap-anywhere">{{ location }}</p>
-      </div>
-      <div class="flex flex-col gap-1">
-        <label class="lm-label" for="folder-name">{{ t('folders.name') }}</label>
-        <input
-          id="folder-name"
-          ref="input"
-          v-model="name"
-          class="lm-input"
-          autocomplete="off"
-          spellcheck="false"
-          :disabled="busy"
-          :aria-invalid="!!shownError"
-          aria-describedby="folder-name-hint folder-name-error"
-          @input="touched = true; backendError = null"
-        />
-        <p v-if="mode === 'rename'" id="folder-name-hint" class="lm-hint">{{ t('folders.renameHint') }}</p>
-        <p id="folder-name-error" class="lm-error-text" role="alert">{{ shownError ?? '' }}</p>
+    <form class="flex min-h-0 flex-1 flex-col" novalidate @submit.prevent="submit">
+      <div class="flex min-h-0 flex-1 flex-col gap-4 overflow-y-auto px-5 pb-4">
+        <div class="flex flex-col gap-1">
+          <label class="lm-label" for="folder-location">{{ mode === 'create' ? t('folders.createIn') : t('folders.location') }}</label>
+          <select v-if="locations.length > 1" id="folder-location" v-model="location" class="lm-select" :disabled="busy">
+            <option v-for="entry in locations" :key="entry" :value="entry">{{ entry }}</option>
+          </select>
+          <p v-else id="folder-location" class="lm-mono text-sm wrap-anywhere">{{ location }}</p>
+        </div>
+        <div class="flex flex-col gap-1">
+          <label class="lm-label" for="folder-name">{{ t('folders.name') }}</label>
+          <input
+            id="folder-name"
+            ref="input"
+            v-model="name"
+            class="lm-input"
+            autocomplete="off"
+            spellcheck="false"
+            :disabled="busy"
+            :aria-invalid="!!shownError"
+            aria-describedby="folder-name-hint folder-name-error"
+            @input="touched = true; backendError = null"
+          />
+          <p v-if="mode === 'rename'" id="folder-name-hint" class="lm-hint">{{ t('folders.renameHint') }}</p>
+          <p id="folder-name-error" class="lm-error-text" role="alert">{{ shownError ?? '' }}</p>
+        </div>
       </div>
       <div class="lm-dialog-footer">
         <button type="button" class="lm-btn" :disabled="busy" @click="emit('close')">{{ t('common.cancel') }}</button>
