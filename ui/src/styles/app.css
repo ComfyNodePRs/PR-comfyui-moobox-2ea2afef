@@ -339,10 +339,11 @@
   /*
    * Button row of a ModalShell dialog: the last child of the dialog's
    * scrolling body (px-5 pb-5), pinned to its bottom edge with a top border so
-   * the actions stay visible while a long body scrolls.
+   * the actions stay visible while a long body scrolls. -bottom-5 cancels the
+   * body's pb-5, which would otherwise pin it 20px up over the last content.
    */
   .lm-dialog-footer {
-    @apply sticky bottom-0 mt-auto -mx-5 -mb-5 flex flex-none flex-wrap items-center justify-end gap-2 hairline-t border-border bg-rail px-5 py-3;
+    @apply sticky -bottom-5 mt-auto -mx-5 -mb-5 flex flex-none flex-wrap items-center justify-end gap-2 hairline-t border-border bg-rail px-5 py-3;
   }
 
   .lm-skeleton {
