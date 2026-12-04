@@ -800,6 +800,13 @@ export const wildcardApi = {
   /** One page of the values of a key (`limit` 1-500). */
   entries: (filePath: string, key: string, offset = 0, limit = 200, signal?: AbortSignal) =>
     request<WildcardEntryValues>('wildcards/entries', { query: { file_path: filePath, key, offset, limit }, signal }),
+  /** The text of a TXT, YAML or JSON pack with the checksum to send back when saving. */
+  readText: (filePath: string) => request<{ content: string; sha256: string }>('wildcards/file', { query: { file_path: filePath } }),
+  /** Replaces the text of a pack; HTTP 409 when the file changed on disk since `baseSha256` was read. */
+  saveText: (filePath: string, content: string, baseSha256: string) =>
+    request<{ resource: ModelItem }>('wildcards/file', { method: 'POST', body: { file_path: filePath, content, base_sha256: baseSha256 } }),
+  /** Creates an inactive TXT, YAML or JSON pack in the wildcard folder (a name without one of those extensions becomes `.txt`); HTTP 409 when the name is taken. */
+  create: (name: string) => request<{ resource: ModelItem }>('wildcards/create', { method: 'POST', body: { name } }),
   /** The keys that run twice (the first one wins); the same answer carries the manual entries, which the page does not use. */
   runtimeConflicts: () => request<{ runtime_conflicts?: WildcardRuntimeConflict[] }>('wildcards/active').then((answer) => answer.runtime_conflicts ?? []),
   /** Uploads wildcard files (ZIP, TXT, YAML, JSON) into the library folder; one `file` part each, at most 256 MiB per file. */

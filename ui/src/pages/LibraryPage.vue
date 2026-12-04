@@ -183,6 +183,7 @@ const wildcardLib = useWildcardLibrary({
   imported: () => void reloadInPlace().catch(() => undefined),
 })
 const importInput = ref<HTMLInputElement | null>(null)
+const createOpen = ref(false)
 
 /** The file picker of "Import files": uploads the chosen wildcard files, then clears the field so the same file can be chosen again. */
 function onImportChosen(): void {
@@ -1306,6 +1307,9 @@ const bulkMoreItems = computed<MenuEntry[]>(() =>
             <AppIcon name="download" :size="16" /><span class="max-[1279px]:sr-only">{{ t('download.open') }}</span>
           </button>
           <template v-if="config.wildcard">
+            <button type="button" class="lm-btn flex-none phone:min-h-touch" :title="t('wildcards.create.hint')" data-testid="wildcard-create" @click="createOpen = true">
+              <AppIcon name="plus" :size="16" /><span class="max-[1279px]:sr-only">{{ t('wildcards.create.open') }}</span>
+            </button>
             <input ref="importInput" type="file" multiple accept=".zip,.txt,.yaml,.yml,.json" class="sr-only" tabindex="-1" :aria-label="t('wildcards.import.open')" data-testid="wildcard-import-input" @change="onImportChosen" />
             <button type="button" class="lm-btn lm-btn--primary flex-none phone:min-h-touch" :title="t('wildcards.import.hint')" data-testid="wildcard-import" @click="importInput?.click()">
               <AppIcon name="upload" :size="16" /><span class="max-[1279px]:sr-only">{{ t('wildcards.import.open') }}</span>
@@ -1626,6 +1630,16 @@ const bulkMoreItems = computed<MenuEntry[]>(() =>
       :conflicts="activationTarget.conflicts"
       :save="(settings) => wildcardLib.saveSettings(activationTarget!.item, settings)"
       @close="activationTarget = null"
+    />
+    <InputDialog
+      v-if="createOpen"
+      :title="t('wildcards.create.title')"
+      :label="t('wildcards.create.label')"
+      :hint="t('wildcards.create.nameHint')"
+      :confirm-label="t('wildcards.create.confirm')"
+      :validate="(value) => (value.trim() ? null : t('wildcards.create.empty'))"
+      :submit="wildcardLib.createFile"
+      @close="createOpen = false"
     />
     <InputDialog
       v-if="renameTarget"
