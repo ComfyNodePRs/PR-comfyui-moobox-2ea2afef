@@ -38,6 +38,19 @@ def register_wildcards(routes: web.RouteTableDef, context) -> None:
     async def entries(request: web.Request) -> web.Response:
         return success(**await service.entries(request.query))
 
+    @routes.get("/lm/wildcards/file")
+    @answers
+    async def read_file(request: web.Request) -> web.Response:
+        return success(**await service.read_text(request.query))
+
+    @posts(routes, "/lm/wildcards/file")
+    async def write_file(request: web.Request) -> web.Response:
+        return success(**await service.write_text(await json_body(request)))
+
+    @posts(routes, "/lm/wildcards/create")
+    async def create_file(request: web.Request) -> web.Response:
+        return success(**await service.create_text(await json_body(request)))
+
     @routes.get("/lm/wildcards/active")
     @answers
     async def active(request: web.Request) -> web.Response:

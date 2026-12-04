@@ -19,6 +19,7 @@ import LazyMedia from './LazyMedia.vue'
 import ModelActionMenu, { MODEL_ITEMS, type ActionMenuItem, type ModelAction } from './ModelActionMenu.vue'
 import { civitaiModelItems, enrichMenuItem, NO_FILE_ACTIONS } from '@/utils/menuItems'
 import { wildcardWarning } from '@/utils/wildcards'
+import WildcardEditor from './WildcardEditor.vue'
 import WildcardKeysPanel from './WildcardKeysPanel.vue'
 import StateBlock from './StateBlock.vue'
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover'
@@ -1394,6 +1395,7 @@ loadTabData(tab.value)
             </section>
 
             <WildcardKeysPanel v-if="wildcard" :key="item.file_path" :item="item" :open="keysOpen" />
+            <WildcardEditor v-if="wildcard && /\.(txt|ya?ml|json)$/i.test(item.file_path)" :item="item" @updated="emit('updated', $event)" />
 
             <section>
               <h3 :class="blockTitleClass">{{ t('detail.hashes') }}</h3>

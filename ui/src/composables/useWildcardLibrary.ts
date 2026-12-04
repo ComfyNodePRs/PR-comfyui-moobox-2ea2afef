@@ -100,5 +100,17 @@ export function useWildcardLibrary(hooks: WildcardLibraryHooks) {
     }
   }
 
-  return { toggle, saveSettings, setMany, importFiles, runtimeConflicts, loadRuntimeConflicts }
+  /** Create an empty pack; answers the backend's refusal (a taken name) for the name dialog to show. */
+  async function createFile(name: string): Promise<string | null> {
+    try {
+      const { resource } = await wildcardApi.create(name)
+      toasts.success(t('wildcards.create.done', { name: resource.file_name }))
+      hooks.imported?.()
+      return null
+    } catch (error) {
+      return (error as Error).message
+    }
+  }
+
+  return { toggle, saveSettings, setMany, importFiles, createFile, runtimeConflicts, loadRuntimeConflicts }
 }

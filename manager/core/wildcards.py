@@ -3,9 +3,11 @@ table of the Wildcards node. No ComfyUI imports."""
 from __future__ import annotations
 
 import asyncio
+import hashlib
 import os
 import re
 import sqlite3
+from pathlib import Path
 
 from . import packstore
 from .fileops import FileOps
@@ -14,8 +16,8 @@ from .library import enabled_libraries
 from .listing import Query, build_item
 from .packstore import PATH_COLUMN, activation_key
 from .service import LibraryService
-from .sidecar import DetailError
-from .wildcardpack import MAX_PACK, PACK_EXTENSIONS, effective_key, normal_key, parse_pack
+from .sidecar import DetailError, atomic_write
+from .wildcardpack import FORMATS, MAX_PACK, MAX_SOURCE, PACK_EXTENSIONS, effective_key, normal_key, parse_pack
 
 LIBRARY = "wildcards"
 UNSUPPORTED = "Supported formats are ZIP, TXT, YAML and JSON"
@@ -201,6 +203,90 @@ class WildcardService:
             return packstore.revision(connection)
         finally:
             connection.close()
+
+    # ------------------------------------------------------------------ editing
+
+    async def text_path(self, path, scope: str) -> str:
+        """The stored path of a text pack (TXT, YAML, JSON) of the library; a ZIP is not editable."""
+        if not isinstance(path, str) or not path.strip():
+            raise invalid("file_path must be text.")
+        row = await self.library.read(lambda connection: find(connection, scope, path))
+        if row is None:
+            raise unknown()
+        if not row["file_path"].lower().endswith(tuple(FORMATS)):
+            raise DetailError("unsupported_format", "Only TXT, YAML and JSON packs can be edited.", 400)
+        return row["file_path"]
+
+    async def read_text(self, query) -> dict:
+        path = Query(query).text("file_path")
+        target = await self.text_path(path, await self.scope())
+        try:
+            data = await asyncio.to_thread(Path(target).read_bytes)
+            content = data.decode("utf-8-sig")
+        except (OSError, UnicodeDecodeError) as error:
+            raise DetailError("io_error", f"The pack could not be read as UTF-8 text: {error}", 500) from None
+        return {"content": content, "sha256": hashlib.sha256(data).hexdigest()}
+
+    async def write_text(self, body: dict) -> dict:
+        content, base = body.get("content"), body.get("base_sha256")
+        if not isinstance(content, str) or len(content.encode()) > MAX_SOURCE:
+            raise invalid("content must be text of at most 16 MiB.")
+        if not isinstance(base, str):
+            raise invalid("base_sha256 must be the sha256 returned when the pack was read.")
+        scope = await self.scope()
+        target = await self.text_path(body.get("file_path"), scope)
+        settings = await self.library.settings.get()
+        roots = self.library.roots(settings)[LIBRARY]
+
+        def save() -> None:
+            current = Path(target).read_bytes()
+            if hashlib.sha256(current).hexdigest() != base:
+                raise DetailError("conflict", "The pack changed on disk since it was opened; reload it first.", 409)
+            try:
+                atomic_write(target, content.encode())
+            except OSError as error:
+                raise DetailError("io_error", f"The pack could not be saved: {error}", 500) from None
+            self.fileops.reread_sync(LIBRARY, roots, self.library.layout(settings), [], [target])
+            connection = self.library.database.connect()
+            try:
+                packstore.bump(connection)
+                connection.commit()
+            finally:
+                connection.close()
+        async with self.fileops.lane(LIBRARY):
+            await asyncio.to_thread(save)
+        return {"resource": await self.library.read(lambda connection: resource(connection, find(connection, LIBRARY, target)))}
+
+    async def create_text(self, body: dict) -> dict:
+        """A new text pack in the wildcard folder, inactive; a name without a TXT, YAML or JSON extension becomes a TXT file."""
+        name, content = body.get("name"), body.get("content", "\n")  # the library lists no zero-byte file
+        if not isinstance(content, str) or len(content.encode()) > MAX_SOURCE:
+            raise invalid("content must be text of at most 16 MiB.")
+        name = validate_name(name)
+        if not name.lower().endswith(tuple(FORMATS)):
+            name += ".txt"
+        root = await self.import_root()
+        settings = await self.library.settings.get()
+        roots = self.library.roots(settings)[LIBRARY]
+        target = f"{root}/{name}"
+
+        def create() -> None:
+            if exists_fold(root, name):
+                raise DetailError("exists", f"{name} already exists in the wildcard folder.", 409)
+            try:
+                atomic_write(target, content.encode())
+            except OSError as error:
+                raise DetailError("io_error", f"{name} could not be created: {error}", 500) from None
+            connection = self.library.database.connect()
+            try:
+                connection.execute("DELETE FROM wc_activation WHERE path_key = ?", (activation_key(target),))
+                connection.commit()
+            finally:
+                connection.close()
+            self.fileops.reread_sync(LIBRARY, roots, self.library.layout(settings), [], [target])
+        async with self.fileops.lane(LIBRARY):
+            await asyncio.to_thread(create)
+        return {"resource": await self.library.read(lambda connection: resource(connection, find(connection, LIBRARY, target)))}
 
     # ------------------------------------------------------------------ C7
 
