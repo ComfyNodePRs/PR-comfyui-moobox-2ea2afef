@@ -1,6 +1,6 @@
 <script setup lang="ts">
 /**
- * App-wide toasts, bottom centre, drawn inverted (text colour on the page
+ * App-wide toasts, bottom right, drawn inverted (text colour on the page
  * colour) so they stand out in both themes without a colour of their own; the
  * kind shows as the icon. Hovering the stack or moving focus into it (Tab to
  * an Undo button) pauses every auto-dismiss timer until the pointer / focus
@@ -53,7 +53,7 @@ function onFocusOut(event: FocusEvent): void {
   <!-- pointer-events-auto: toast actions (Undo) stay clickable while a modal Reka layer disables the page. -->
   <div
     ref="host"
-    class="pointer-events-auto fixed bottom-[2.75rem] left-1/2 z-90 flex w-max max-w-[min(30rem,calc(100vw-var(--lm-space-8)))] -translate-x-1/2 flex-col items-center gap-2 phone:bottom-[4.5rem]"
+    class="pointer-events-auto fixed right-8 bottom-[2.75rem] z-90 flex w-max max-w-[min(30rem,calc(100vw-var(--lm-space-8)))] flex-col items-end gap-2 phone:bottom-[4.5rem]"
     data-toast-host
     role="status"
     aria-live="polite"
