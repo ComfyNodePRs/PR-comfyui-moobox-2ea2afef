@@ -183,7 +183,7 @@ SCHEMA: dict[str, tuple[Any, Any]] = {
     "base_model_path_mappings": ({}, _map),
     "unsorted_fallback_enabled": (False, _bool),
     "unsorted_fallback_folder": ("unsorted", _text),
-    "priority_tags": ({"lora": "", "checkpoint": "", "embedding": ""}, _texts("lora", "checkpoint", "embedding")),
+    "priority_tags": ({"lora": "character(characters|person), style, concept, clothing, pose(poses), background, tool, asset(assets), vehicle, building(buildings), object(objects), action, animal", "checkpoint": "", "embedding": ""}, _texts("lora", "checkpoint", "embedding")),
     "auto_organize_exclusions": ([], _list),
     "example_images_path": ("", _text),
     "auto_download_example_images": (False, _bool),
