@@ -11,52 +11,69 @@ function element(tag, className, text) {
   return el;
 }
 
-function imageUrl(file) {
+function imageUrl(file, thumbnail) {
   const params = new URLSearchParams({ filename: file.name, subfolder: file.subfolder, type: file.type });
+  if (thumbnail) params.set("preview", "webp;80");
   return api.apiURL(`/view?${params}`);
 }
 
 function previewWidget(node) {
   let files = [];
   let index = 0;
+  let enlarged = false;
   const root = element("div", "mb mb-images");
   const bar = element("div", "mb-images-bar");
   const counter = element("span", "mb-badge mb-images-counter");
-  const size = element("span", "mb-badge mb-images-size");
   const stage = element("div", "mb-images-stage");
   const img = element("img");
+  const size = element("span", "mb-badge mb-images-size");
+  const grid = element("div", "mb-images-grid");
   const empty = element("div", "mb-empty mb-images-empty", "Run the workflow to preview the connected images.");
-  const button = (icon, title, delta) => {
+  const button = (icon, title, onClick) => {
     const el = element("button", "mb-btn");
     el.type = "button";
     el.title = title;
     el.setAttribute("aria-label", title);
     el.append(glyph(icon));
-    el.addEventListener("click", () => { index = stepIndex(index, delta, files.length); show(); });
+    el.addEventListener("click", onClick);
     return el;
   };
-  const prev = button("prev", "Previous image", -1);
-  const next = button("next", "Next image", 1);
-  bar.append(prev, counter, next);
+  const step = (delta) => () => { index = stepIndex(index, delta, files.length); show(); };
+  const back = button("grid", "Show all images", () => { enlarged = false; show(); });
+  bar.append(back, button("prev", "Previous image", step(-1)), counter, button("next", "Next image", step(1)));
   stage.append(img, empty, size);
-  root.append(bar, stage);
+  root.append(bar, stage, grid);
 
   const show = () => {
+    const thumbnails = files.length > 1 && !enlarged;
     counter.textContent = counterText(index, files.length);
-    bar.style.display = files.length < 2 ? "none" : "";
+    bar.style.display = files.length > 1 && enlarged ? "" : "none";
+    stage.style.display = thumbnails ? "none" : "";
+    grid.style.display = thumbnails ? "" : "none";
     empty.style.display = files.length ? "none" : "";
-    img.style.display = files.length ? "" : "none";
-    if (files.length) img.src = imageUrl(files[index]);
-    else size.textContent = "";
-    size.style.display = files.length ? "" : "none";
+    img.style.display = size.style.display = files.length ? "" : "none";
+    if (files.length && !thumbnails) img.src = imageUrl(files[index]);
+    else if (!files.length) size.textContent = "";
+  };
+  const fillGrid = () => {
+    grid.replaceChildren(...files.map((file, i) => {
+      const cell = button("", `Image ${i + 1}`, () => { index = i; enlarged = true; show(); });
+      cell.className = "mb-images-thumb";
+      const thumb = element("img");
+      thumb.loading = "lazy";
+      thumb.src = imageUrl(file, true);
+      cell.replaceChildren(thumb);
+      return cell;
+    }));
   };
   img.addEventListener("load", () => { size.textContent = `${img.naturalWidth} × ${img.naturalHeight}`; stage.style.setProperty("--mb-ratio", img.naturalWidth / img.naturalHeight); });
   root.addEventListener("pointerdown", (event) => event.stopPropagation());
+  grid.addEventListener("wheel", (event) => { if (grid.scrollHeight > grid.clientHeight) event.stopPropagation(); });
   node.addDOMWidget("preview", "custom", root, { serialize: false, hideInPanel: true });
   // New nodes start large enough to show an image. No minimum: it would stretch smaller saved sizes on load.
   node.setSize([Math.max(node.size[0], 400), Math.max(node.size[1], 460)]);
   show();
-  return (images) => { files = images; index = 0; show(); };
+  return (images) => { files = images; index = 0; enlarged = images.length === 1; fillGrid(); show(); };
 }
 
 app.registerExtension({

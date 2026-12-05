@@ -103,13 +103,15 @@ overview and the table of inputs and outputs.
   landscape sizes, for example 832 x 1216) and get `width` and `height` as numbers, for an Empty Latent Image.
 
 - **Preview Image (MooBox)**: one `images` input, like the ComfyUI Preview Image node. Every image of a batch
-  (for example from a detailer) is shown in the node one at a time; the arrow buttons step through them and
-  the resolution of the image shown (width x height) sits in the bar. Previews go to the temp folder and are not
+  (for example from a detailer) first shows as a grid of thumbnails; click one to enlarge it, then use the
+  arrow buttons to step through the batch or the grid button to go back to all thumbnails. A single image
+  is shown directly, without buttons. The resolution (width x height) sits in a badge on the image. Previews go to the temp folder and are not
   stored in the workflow. Switch on **add to assets** (off by default) to also list them in the assets panel.
 
 - **Preview Images (MooBox)**: connect one or more images (a new input appears automatically);
-  every image of every input, batches included, is shown in the node one at a time in input order.
-  The arrow buttons step through them and wrap around at the ends; the counter shows the position.
+  every image of every input, batches included, first shows as a grid of thumbnails in input order.
+  Click one to enlarge it; the arrow buttons then step through them and wrap around at the ends, the counter
+  shows the position and the grid button returns to the thumbnails. A single image is shown directly.
   A new run starts at the first image again. Like Image Compare, the previews are not stored in the
   workflow and only show again after the next run.
   Switch on **add to assets** to also add the images to the assets panel; in the classic view
