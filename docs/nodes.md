@@ -102,6 +102,11 @@ overview and the table of inputs and outputs.
 - **Illustrious Resolution (MooBox)**: pick one of seven sizes (1024 x 1024 and three portrait and three
   landscape sizes, for example 832 x 1216) and get `width` and `height` as numbers, for an Empty Latent Image.
 
+- **Preview Image (MooBox)**: one `images` input, like the ComfyUI Preview Image node. Every image of a batch
+  (for example from a detailer) is shown in the node one at a time; the arrow buttons step through them and
+  the resolution of the image shown (width x height) sits in the bar. Previews go to the temp folder and are not
+  stored in the workflow. Switch on **add to assets** (off by default) to also list them in the assets panel.
+
 - **Preview Images (MooBox)**: connect one or more images (a new input appears automatically);
   every image of every input, batches included, is shown in the node one at a time in input order.
   The arrow buttons step through them and wrap around at the ends; the counter shows the position.

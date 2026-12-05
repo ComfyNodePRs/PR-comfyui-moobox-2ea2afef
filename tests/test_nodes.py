@@ -546,3 +546,14 @@ class PreviewImagesTests(unittest.TestCase):
         self.assertEqual(sorted(output), ["images", "previews"])
         self.assertEqual(len(output["previews"]), 2)
         self.assertEqual(output["images"], output["previews"])
+
+    def test_single_image_node_saves_the_whole_batch_and_honours_the_toggle(self):
+        schema = self.compare.MooBoxPreviewImage.define_schema()
+        self.assertEqual((schema.node_id, schema.category, schema.is_output_node, schema.outputs), ("MooBoxPreviewImage", "MooBox/Utility", True, []))
+        self.assertEqual([(item.id, type(item)) for item in schema.inputs], [("images", self.io.Image.Input), ("add_to_assets", self.io.Boolean.Input)])
+        self.assertIs(schema.inputs[1].default, False)
+        with tempfile.TemporaryDirectory(ignore_cleanup_errors=True) as temp, patch.object(self.paths, "temp_directory", temp):
+            plain = self.compare.MooBoxPreviewImage.execute(torch.rand(3, 8, 12, 3)).ui
+            assets = self.compare.MooBoxPreviewImage.execute(torch.rand(2, 8, 8, 3), add_to_assets=True).ui
+        self.assertEqual((sorted(plain), len(plain["previews"]), plain["previews"][0]["type"]), (["previews"], 3, "temp"))
+        self.assertEqual((sorted(assets), assets["images"]), (["images", "previews"], assets["previews"]))

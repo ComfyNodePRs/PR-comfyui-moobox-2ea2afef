@@ -51,3 +51,25 @@ class MooBoxPreviewImages(io.ComfyNode):
     def execute(cls, images: io.Autogrow.Type, add_to_assets: bool = False) -> io.NodeOutput:
         files = [file for name in connected(images) for file in ui.PreviewImage(images[name], cls=cls).values]
         return io.NodeOutput(ui={"previews": files, "images": files} if add_to_assets else {"previews": files})
+
+
+class MooBoxPreviewImage(io.ComfyNode):
+    @classmethod
+    def define_schema(cls):
+        return io.Schema(
+            node_id="MooBoxPreviewImage",
+            display_name="Preview Image (MooBox)",
+            category="MooBox/Utility",
+            description="Shows the image, or every image of a batch, with its resolution.",
+            is_output_node=True,
+            inputs=[
+                io.Image.Input("images"),
+                io.Boolean.Input("add_to_assets", display_name="add to assets", default=False, tooltip="Also list the previews in the assets panel."),
+            ],
+            outputs=[],
+        )
+
+    @classmethod
+    def execute(cls, images, add_to_assets: bool = False) -> io.NodeOutput:
+        files = ui.PreviewImage(images, cls=cls).values
+        return io.NodeOutput(ui={"previews": files, "images": files} if add_to_assets else {"previews": files})
