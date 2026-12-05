@@ -7,6 +7,11 @@ def connected(images: io.Autogrow.Type) -> list[str]:
     return sorted(images, key=lambda name: int(name.removeprefix("image")))
 
 
+def previews(files: list[dict]) -> list[dict]:
+    # Not "filename": the assets panel lists every output entry that has one, also without add to assets.
+    return [{"name": file["filename"], "subfolder": file["subfolder"], "type": file["type"]} for file in files]
+
+
 class MooBoxImageCompare(io.ComfyNode):
     @classmethod
     def define_schema(cls):
@@ -50,7 +55,7 @@ class MooBoxPreviewImages(io.ComfyNode):
     @classmethod
     def execute(cls, images: io.Autogrow.Type, add_to_assets: bool = False) -> io.NodeOutput:
         files = [file for name in connected(images) for file in ui.PreviewImage(images[name], cls=cls).values]
-        return io.NodeOutput(ui={"previews": files, "images": files} if add_to_assets else {"previews": files})
+        return io.NodeOutput(ui={"previews": previews(files), "images": files} if add_to_assets else {"previews": previews(files)})
 
 
 class MooBoxPreviewImage(io.ComfyNode):
@@ -72,4 +77,4 @@ class MooBoxPreviewImage(io.ComfyNode):
     @classmethod
     def execute(cls, images, add_to_assets: bool = False) -> io.NodeOutput:
         files = ui.PreviewImage(images, cls=cls).values
-        return io.NodeOutput(ui={"previews": files, "images": files} if add_to_assets else {"previews": files})
+        return io.NodeOutput(ui={"previews": previews(files), "images": files} if add_to_assets else {"previews": previews(files)})

@@ -12,7 +12,7 @@ function element(tag, className, text) {
 }
 
 function imageUrl(file) {
-  const params = new URLSearchParams({ filename: file.filename, subfolder: file.subfolder, type: file.type });
+  const params = new URLSearchParams({ filename: file.name, subfolder: file.subfolder, type: file.type });
   return api.apiURL(`/view?${params}`);
 }
 
@@ -22,7 +22,7 @@ function previewWidget(node) {
   const root = element("div", "mb mb-images");
   const bar = element("div", "mb-images-bar");
   const counter = element("span", "mb-badge mb-images-counter");
-  const size = element("span", "mb-images-size");
+  const size = element("span", "mb-badge mb-images-size");
   const stage = element("div", "mb-images-stage");
   const img = element("img");
   const empty = element("div", "mb-empty mb-images-empty", "Run the workflow to preview the connected images.");
@@ -37,19 +37,20 @@ function previewWidget(node) {
   };
   const prev = button("prev", "Previous image", -1);
   const next = button("next", "Next image", 1);
-  bar.append(prev, counter, next, size);
-  stage.append(img, empty);
+  bar.append(prev, counter, next);
+  stage.append(img, empty, size);
   root.append(bar, stage);
 
   const show = () => {
     counter.textContent = counterText(index, files.length);
-    prev.disabled = next.disabled = files.length < 2;
+    bar.style.display = files.length < 2 ? "none" : "";
     empty.style.display = files.length ? "none" : "";
     img.style.display = files.length ? "" : "none";
     if (files.length) img.src = imageUrl(files[index]);
     else size.textContent = "";
+    size.style.display = files.length ? "" : "none";
   };
-  img.addEventListener("load", () => { size.textContent = `${img.naturalWidth} × ${img.naturalHeight}`; });
+  img.addEventListener("load", () => { size.textContent = `${img.naturalWidth} × ${img.naturalHeight}`; stage.style.setProperty("--mb-ratio", img.naturalWidth / img.naturalHeight); });
   root.addEventListener("pointerdown", (event) => event.stopPropagation());
   node.addDOMWidget("preview", "custom", root, { serialize: false, hideInPanel: true });
   // New nodes start large enough to show an image. No minimum: it would stretch smaller saved sizes on load.

@@ -533,10 +533,10 @@ class PreviewImagesTests(unittest.TestCase):
         with tempfile.TemporaryDirectory(ignore_cleanup_errors=True) as temp, patch.object(self.paths, "temp_directory", temp):
             files = self.compare.MooBoxPreviewImages.execute({"image1": second, "image0": first}).ui["previews"]
             self.assertEqual([file["type"] for file in files], ["temp"] * 5)
-            self.assertEqual(len({file["filename"] for file in files}), 5)
+            self.assertEqual(len({file["name"] for file in files}), 5)
             sizes = []
             for file in files:
-                with Image.open(Path(temp, file["subfolder"], file["filename"])) as image:
+                with Image.open(Path(temp, file["subfolder"], file["name"])) as image:
                     sizes.append(image.size)
         self.assertEqual(sizes, [(8, 8)] * 2 + [(12, 16)] * 3)
 
@@ -545,7 +545,7 @@ class PreviewImagesTests(unittest.TestCase):
             output = self.compare.MooBoxPreviewImages.execute({"image0": torch.rand(2, 8, 8, 3)}, add_to_assets=True).ui
         self.assertEqual(sorted(output), ["images", "previews"])
         self.assertEqual(len(output["previews"]), 2)
-        self.assertEqual(output["images"], output["previews"])
+        self.assertEqual([file["filename"] for file in output["images"]], [file["name"] for file in output["previews"]])
 
     def test_single_image_node_saves_the_whole_batch_and_honours_the_toggle(self):
         schema = self.compare.MooBoxPreviewImage.define_schema()
@@ -556,4 +556,6 @@ class PreviewImagesTests(unittest.TestCase):
             plain = self.compare.MooBoxPreviewImage.execute(torch.rand(3, 8, 12, 3)).ui
             assets = self.compare.MooBoxPreviewImage.execute(torch.rand(2, 8, 8, 3), add_to_assets=True).ui
         self.assertEqual((sorted(plain), len(plain["previews"]), plain["previews"][0]["type"]), (["previews"], 3, "temp"))
-        self.assertEqual((sorted(assets), assets["images"]), (["images", "previews"], assets["previews"]))
+        self.assertEqual(sorted(assets), ["images", "previews"])
+        self.assertEqual([file["filename"] for file in assets["images"]], [file["name"] for file in assets["previews"]])
+        self.assertFalse(any("filename" in file for file in plain["previews"] + assets["previews"]))
