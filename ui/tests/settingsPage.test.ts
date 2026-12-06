@@ -203,3 +203,55 @@ describe('downloads tab: where files go', () => {
     expect(card().find('#field-download_filename_templates_embedding').exists()).toBe(true)
   })
 })
+
+describe('settings page: search and cards', () => {
+  it('a hidden field is found, names the field that shows it and opens that one', async () => {
+    await mountPage('/settings/general')
+    const search = wrapper!.get<HTMLInputElement>('#settings-filter')
+    expect(search.attributes('placeholder')).toBe(t('set.search'))
+    await search.setValue('proxy host')
+    const hit = wrapper!.get('#settings-search-results button')
+    expect(hit.get('mark').text()).toBe('Host')
+    expect(hit.get('[data-testid="search-hidden-by"]').text()).toContain(t('set.proxy_enabled'))
+    // The active tab is not filled while results cover every tab.
+    expect(wrapper!.get('#settings-tab-general').classes()).not.toContain('bg-accent')
+    await hit.trigger('click')
+    await flushPromises()
+    expect(document.activeElement?.id).toBe('field-proxy_enabled')
+  })
+
+  it('shows the card badges and leaves out the field chips under a restart badge', async () => {
+    await mountPage('/settings/library')
+    const extra = wrapper!.get('#card-extra-paths')
+    expect(extra.get('[data-testid="card-badge"]').text()).toBe(t('set.restartBadge'))
+    expect(extra.findAll('.lm-badge--warning')).toHaveLength(1)
+    expect(wrapper!.get('#card-sidecar [data-testid="card-badge"]').text()).toBe(t('setCard.badge.immediate'))
+    expect(wrapper!.find('#card-trash').exists()).toBe(false)
+  })
+
+  it('explains the current trash retention under the field', async () => {
+    await mountPage('/settings/maintenance')
+    expect(wrapper!.get('[data-testid="trash-now"]').text()).toBe(t('set.trash_retention_days.off'))
+    await input('trash_retention_days').setValue('7')
+    expect(wrapper!.get('[data-testid="trash-now"]').text()).toBe(t('set.trash_retention_days.on', { count: 7 }))
+  })
+
+  it('shows the API base only for Ollama, Custom or a kept value, with the preset as placeholder', async () => {
+    stored = { ...stored, llm_provider: 'openai', llm_api_base: '' }
+    await mountPage('/settings/integrations')
+    expect(wrapper!.find('#field-llm_api_base').exists()).toBe(false)
+    await wrapper!.get('#field-llm_provider').setValue('ollama')
+    expect(input('llm_api_base').attributes('placeholder')).toBe('http://localhost:11434/v1')
+  })
+
+  it('the recipes folder shows the folder an empty value means; a root shows its last segments and the full path', async () => {
+    stored = { ...stored, default_lora_root: 'D:/models/loras' }
+    await mountPage('/settings/library')
+    expect(input('recipes_path').attributes('placeholder')).toBe('D:/models/loras/recipes')
+    const root = wrapper!.get('#field-default_lora_root-row')
+    expect(root.findAll('option').map((o) => o.text())).toEqual([t('set.noRoot'), '…/models/loras'])
+    expect(root.get('[data-testid="root-full-path"]').text()).toBe('D:/models/loras')
+    // Every other row keeps its single control.
+    expect(wrapper!.get('#field-enable_workflows-row').findAll('input')).toHaveLength(1)
+  })
+})

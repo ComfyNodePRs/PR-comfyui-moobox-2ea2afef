@@ -128,6 +128,12 @@ const CHIPS: Partial<Record<NonNullable<FieldDef['effect']>, { label: Parameters
 }
 const chip = computed(() => (props.field.effect && !props.hideChip ? CHIPS[props.field.effect] : undefined))
 
+/** The last two segments of a root (the full path shows under the select). */
+function shortPath(path: string): string {
+  const parts = path.split(/[\\/]/).filter(Boolean)
+  return parts.length > 2 ? `…/${parts.slice(-2).join('/')}` : path
+}
+
 function setSecret(next: SecretDraft): void {
   emit('update', next)
 }
@@ -209,10 +215,13 @@ function toggleCheck(value: string, checked: boolean): void {
         </select>
 
         <!-- root -->
-        <select v-else-if="field.type === 'root'" :id="id" class="lm-select" :value="text" :aria-describedby="describedBy" @change="emit('update', ($event.target as HTMLSelectElement).value)">
-          <option value="">{{ t('set.noRoot') }}</option>
-          <option v-for="option in roots" :key="option" :value="option">{{ option }}</option>
-        </select>
+        <template v-else-if="field.type === 'root'">
+          <select :id="id" class="lm-select" :value="text" :aria-describedby="describedBy" @change="emit('update', ($event.target as HTMLSelectElement).value)">
+            <option value="">{{ t('set.noRoot') }}</option>
+            <option v-for="option in roots" :key="option" :value="option" :title="option">{{ shortPath(option) }}</option>
+          </select>
+          <p v-if="text" class="font-mono text-xs text-muted wrap-anywhere" data-testid="root-full-path">{{ text }}</p>
+        </template>
 
         <!-- number -->
         <input

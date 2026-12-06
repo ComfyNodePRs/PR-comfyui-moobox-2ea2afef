@@ -46,6 +46,10 @@ onMounted(() => void backups.load())
 
 <template>
   <div class="flex flex-col gap-3">
+    <details class="text-xs text-muted" data-testid="backups-inside">
+      <summary class="inline-flex min-h-control-sm cursor-pointer items-center text-fg">{{ t('set.section.backups.inside') }}</summary>
+      <p class="mt-1">{{ t('set.section.backups.insideList') }}</p>
+    </details>
     <div class="flex flex-wrap gap-2">
       <button type="button" class="lm-btn lm-btn--primary" :disabled="!!busy" @click="backups.exportNow()">
         <AppIcon name="download" :size="16" />{{ t('backups.export') }}

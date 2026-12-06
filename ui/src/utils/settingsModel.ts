@@ -73,6 +73,10 @@ export interface FieldDef {
   /** select fields: a segmented strip (few short options) or a list of radio buttons (long option texts). */
   display?: 'segmented' | 'radios'
   visibleWhen?: (draft: Draft) => boolean
+  /** The field whose value shows this one (set with visibleWhen); search names it for a hidden field. */
+  parent?: string
+  /** Extra words search matches (synonyms the label does not use). */
+  keywords?: string
   validate?: (value: DraftValue, draft: Draft) => ValidationError | null
 }
 
