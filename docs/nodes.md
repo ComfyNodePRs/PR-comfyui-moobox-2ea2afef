@@ -205,8 +205,8 @@ The tag list is loaded the first time you type in such a field, not on page load
   button is not shown; the list and its previews still work. Refresh (R) updates the list.
 - **Load Diffusion Model (MooBox)**: the same for ComfyUI's Load Diffusion Model (`unet_name`).
   `weight_dtype` is an advanced input.
-- **Load Combined (MooBox)**: Load Diffusion Model, Load CLIP (`clip_name`, `type`, advanced
-  `device`) and Load VAE (`vae_name`) in one node, with the preview list for the diffusion model.
+- **Load Combined (MooBox)**: Load Diffusion Model, Load CLIP (`clip_name`, advanced `type`,
+  advanced `device`) and Load VAE (`vae_name`) in one node, with the preview list for the diffusion model.
   When the chosen model is Anima, `shift` (default 1.73) and the advanced `sampling` appear and
   Model Sampling AuraFlow is applied with them; for other models both stay hidden and are ignored.
   The server reads the model header itself when the node runs, so API prompts and hidden values

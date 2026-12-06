@@ -168,7 +168,7 @@ suggestions that come with MooBox.
 | --- | --- | --- | --- |
 | **Load Checkpoint (MooBox)**<br>`MooBoxCheckpointLoader` | Loads a checkpoint like ComfyUI's Load Checkpoint, but the list shows a preview picture of each one and you can search it. With MooBox LM on, a button opens a picker with folders and recent picks. | `ckpt_name` | `MODEL`, `CLIP`, `VAE` |
 | **Load Diffusion Model (MooBox)**<br>`MooBoxDiffusionModelLoader` | Loads a diffusion model like ComfyUI's Load Diffusion Model, with the same searchable preview list and picker. | `unet_name`, + 1 advanced | `MODEL` |
-| **Load Combined (MooBox)**<br>`MooBoxCombinedLoader` | Loads a diffusion model, a text encoder and a VAE in one node. For an Anima model it also shows and applies the AuraFlow sampling shift. | `unet_name`, `clip_name`, `type`, `vae_name`, `shift` (optional), + 3 advanced | `MODEL`, `CLIP`, `VAE` |
+| **Load Combined (MooBox)**<br>`MooBoxCombinedLoader` | Loads a diffusion model, a text encoder and a VAE in one node. For an Anima model it also shows and applies the AuraFlow sampling shift. | `unet_name`, `clip_name`, `vae_name`, `shift` (optional), + 4 advanced | `MODEL`, `CLIP`, `VAE` |
 <!-- /generated:nodes -->
 
 ## Get started

@@ -91,7 +91,7 @@ class MooBoxCombinedLoader(io.ComfyNode):
                 io.Combo.Input("unet_name", options=folder_paths.get_filename_list("diffusion_models"), extra_dict={"widgetType": "MOOBOX_MODEL", "modelFolder": "diffusion_models"}),
                 io.Combo.Input("weight_dtype", options=nodes.UNETLoader.INPUT_TYPES()["required"]["weight_dtype"][0], advanced=True),
                 io.Combo.Input("clip_name", options=folder_paths.get_filename_list("text_encoders")),
-                io.Combo.Input("type", options=nodes.CLIPLoader.INPUT_TYPES()["required"]["type"][0]),
+                io.Combo.Input("type", options=nodes.CLIPLoader.INPUT_TYPES()["required"]["type"][0], advanced=True),
                 io.Combo.Input("vae_name", options=nodes.VAELoader.vae_list(nodes.VAELoader)),
                 io.Combo.Input("device", options=["default", "cpu"], optional=True, advanced=True),
                 io.Float.Input("shift", default=1.73, min=0.0, max=100.0, step=0.01, optional=True, tooltip="Model Sampling AuraFlow shift. Only shown and used for Anima models."),
