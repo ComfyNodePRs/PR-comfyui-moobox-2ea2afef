@@ -75,12 +75,12 @@ overview and the table of inputs and outputs.
   remembers its own values while you switch types; after a reload only the chosen type's values remain.
 
 - **Upscale Refine (MooBox)**: one upscale stage with the native nodes: Upscale Image (using
-  Model) with a model from Load Upscale Model, Upscale Image By (`scale_by` 0.5 turns a 4x model
+  Model) with the upscale model chosen in the `upscale_model` list, Upscale Image By (`scale_by` 0.5 turns a 4x model
   into 2x), then VAE Encode, Latent Multiply (`latent_multiplier`), KSampler and VAE Decode. Switch
   `refine` off to keep only the model upscale and scaling. With a union ControlNet on `control_net`
-  and `tile_strength` above 0, a tile lock (Set Union ControlNet Type `tile` and Apply ControlNet on
-  the scaled image) is applied to the conditioning first. Switch `enabled` off to pass the image
-  through unchanged. Inputs a setting does not use (upscale model, model, conditioning, VAE,
+  and `tile_strength` above 0 (`tile_*` and `latent_multiplier` are advanced inputs), a tile lock (Set Union ControlNet Type `tile` and Apply ControlNet on
+  the scaled image) is applied to the conditioning first. Switch `enabled` (the first setting) off to pass the image
+  through unchanged. Inputs a setting does not use (model, conditioning, VAE,
   ControlNet) are not evaluated.
 
 - **Two-Stage Sampler (MooBox)**: based on Auryg's Krea 2 Two-Stage Sampler. Two models share one

@@ -175,6 +175,18 @@ class MigrationTests(unittest.TestCase):
         again, count, _ = convert_workflow(converted)
         self.assertEqual((again, count), (converted, 0))
 
+    def test_upscale_refine_gets_the_model_name_and_enabled_first(self):
+        loader = {"id": 1, "type": "UpscaleModelLoader", "outputs": [{"links": [7]}], "widgets_values": ["4x.pth"]}
+        refine = {"id": 2, "type": "MooBoxUpscaleRefine", "inputs": [{"name": "upscale_model", "type": "UPSCALE_MODEL", "link": 7}], "widgets_values": [0.5, "lanczos", True, False]}
+        workflow = {"nodes": [loader, refine], "links": [[7, 1, 0, 2, 1, "UPSCALE_MODEL"]]}
+        converted, count, _ = convert_workflow(workflow)
+        self.assertEqual(count, 1)
+        self.assertEqual(converted["links"], [])
+        self.assertEqual(converted["nodes"][0]["outputs"], [{"links": None}])
+        self.assertEqual(converted["nodes"][1]["widgets_values"], [False, "4x.pth", 0.5, "lanczos", True])
+        self.assertEqual(converted["nodes"][1]["inputs"][0], {"name": "upscale_model", "type": "COMBO", "widget": {"name": "upscale_model"}, "link": None})
+        self.assertEqual(convert_workflow(converted)[1], 0)
+
     def test_linked_input_after_the_loader_requires_manual_conversion(self):
         node = {"id": 5, "type": "MooBoxLoraLoader", "inputs": [{"name": "loader", "link": None}, {"name": "family", "link": 3}], "widgets_values": ["[]", "ComfyUI", "Any"]}
         with self.assertRaisesRegex(ValueError, "linked input after its loader input"):

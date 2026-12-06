@@ -91,6 +91,31 @@ def convert_workflow(workflow: dict) -> tuple[dict, int, list[str]]:
                 named.pop("loader", None)
                 count += 1
                 continue
+            if kind == "MooBoxUpscaleRefine":
+                inputs = node.get("inputs", [])
+                slot = next((item for item in inputs if item.get("name") == "upscale_model" and "widget" not in item), None)
+                if slot is None:
+                    continue
+                link = slot.get("link")
+                model = ""
+                if link is not None:
+                    links = graph.get("links", [])
+                    entry = next((item for item in links if (item[0] if isinstance(item, list) else item.get("id")) == link), None)
+                    source = (entry[1] if isinstance(entry, list) else entry["origin_id"]) if entry else None
+                    loader = next((item for item in graph["nodes"] if item.get("id") == source and item.get("type") == "UpscaleModelLoader"), None)
+                    if loader is None:
+                        raise ValueError(f"{name} gets its upscale model from something other than a Load Upscale Model node; convert that node manually.")
+                    model = loader.get("widgets_values", [""])[0]
+                    for output in loader.get("outputs", []):
+                        output["links"] = [item for item in output.get("links") or [] if item != link] or None
+                    graph["links"] = [item for item in links if item is not entry]
+                slot.pop("link", None)
+                slot.update({"type": "COMBO", "widget": {"name": "upscale_model"}, "link": None})
+                values = node.get("widgets_values", [])
+                node["widgets_values"] = [values[-1], model, *values[:-1]] if values else values
+                node.pop("widgets_values_named", None)
+                count += 1
+                continue
             if kind not in ("Lora Loader (LoraManager)", "TriggerWord Toggle (LoraManager)"):
                 continue
             values = node.get("widgets_values", [])
