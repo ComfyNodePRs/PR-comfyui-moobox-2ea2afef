@@ -17,6 +17,9 @@ function splitCsv(line) {
   return fields;
 }
 
+// Type column value of artist tags in the a1111 format.
+const ARTIST_TYPE = "1";
+
 // Accepts "tag", "tag,count" and the a1111 "tag,type,count,aliases" format.
 export function parseTags(text) {
   const entries = [];
@@ -26,16 +29,17 @@ export function parseTags(text) {
     if (!tag) continue;
     const count = Number(fields.length === 2 ? fields[1] : fields[2]) || 0;
     const aliases = (fields[3] || "").split(",").map((alias) => alias.trim().toLowerCase()).filter((alias) => alias && alias !== "null");
-    entries.push({ tag, key: tag.toLowerCase(), count, aliases });
+    entries.push({ tag, key: tag.toLowerCase(), count, aliases, artist: fields.length > 2 && fields[1].trim() === ARTIST_TYPE });
   }
   return entries.sort((a, b) => b.count - a.count);
 }
 
-export function searchTags(entries, query, limit) {
+export function searchTags(entries, query, limit, artistOnly = false) {
   const q = query.trimStart().toLowerCase().replaceAll(" ", "_");
   if (!q) return [];
   const starts = [], contains = [];
-  for (const { tag, key, count, aliases } of entries) {
+  for (const { tag, key, count, aliases, artist } of entries) {
+    if (artistOnly && !artist) continue;
     if (key.startsWith(q)) {
       starts.push({ tag, count });
     } else {

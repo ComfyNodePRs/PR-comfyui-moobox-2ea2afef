@@ -172,6 +172,9 @@ inserts, Esc closes. Not active inside `<lora:...>`. Settings are under
 **Settings → MooBox → Tag autocomplete**: on/off, minimum characters, number of
 suggestions, spaces instead of underscores (default on; `score_` tags and `^_^` keep
 their underscore), escaping `( )` and a trailing comma after the tag.
+Start a tag with `@` (explicit artist activation, as in Anima models) and only artist
+tags are suggested; the `@` is kept in the inserted text. This needs a list with the
+a1111 type column (`tag,1,count,aliases`, type 1 = artist), such as the default danbooru list.
 The tag list is loaded the first time you type in such a field, not on page load.
 
 - **Tag Prompt (MooBox)**: type in the input field at the top, pick a suggestion

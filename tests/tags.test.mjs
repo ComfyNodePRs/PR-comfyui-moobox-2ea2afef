@@ -23,6 +23,14 @@ test('prefix and alias matches come before substring matches', () => {
   assert.deepEqual(searchTags(entries, '  ', 10), []);
 });
 
+test('artist-only search keeps the a1111 artist type and skips other tags', () => {
+  const list = parseTags('greg_rutkowski,1,500,\ngreg_hair,0,900,\nsolo,50\nghibli_style,3,70,');
+  assert.deepEqual(searchTags(list, 'gre', 10, true), [{ tag: 'greg_rutkowski', count: 500 }]);
+  assert.deepEqual(searchTags(list, 'gre', 10).map((hit) => hit.tag), ['greg_hair', 'greg_rutkowski']);
+  assert.deepEqual(searchTags(list, 'solo', 10, true), []);
+  assert.equal(currentToken('1girl, @gre').token, '@gre');
+});
+
 test('finds the token before the caret and skips lora syntax and weights', () => {
   assert.deepEqual(currentToken('1girl, long ha'), { token: 'long ha', start: 7 });
   assert.deepEqual(currentToken('(solo:1.2), bl'), { token: 'bl', start: 12 });
