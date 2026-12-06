@@ -70,7 +70,6 @@ export const settingsUxMessages = {
   'set.searchClear': 'Clear search',
   'set.searchPanel': 'Section',
   'set.searchShortcut': 'Search all settings',
-  'set.resetField': 'Reset',
   'set.resetTab': 'Reset tab to defaults…',
   'set.resetTabTitle': 'Reset "{tab}" to defaults?',
   'set.resetTabIntro': 'These settings change back to their defaults (nothing is saved until you click Save changes; panels such as Appearance keep their own values):',

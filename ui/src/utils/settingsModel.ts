@@ -63,6 +63,8 @@ export interface FieldDef {
   /** Extra confirm text when this field changes (destructive side effects). */
   confirm?: MessageKey
   placeholder?: string
+  /** The control takes the full row below the label (long URLs, long option texts). */
+  wide?: boolean
   visibleWhen?: (draft: Draft) => boolean
   validate?: (value: DraftValue, draft: Draft) => ValidationError | null
 }

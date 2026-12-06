@@ -8,6 +8,8 @@ import { flushPromises, mount, type VueWrapper } from '@vue/test-utils'
 import { createMemoryHistory, createRouter } from 'vue-router'
 import { watch } from 'vue'
 import SettingsPage from '@/pages/SettingsPage.vue'
+import SettingsField from '@/components/settings/SettingsField.vue'
+import { ALL_FIELDS } from '@/config/settingsSchema'
 import { setFetch } from '@/api/http'
 import { routes } from '@/router'
 import { useConfirm, useToasts } from '@/composables/useFeedback'
@@ -121,5 +123,28 @@ describe('settings page: saving', () => {
     await mountPage('/settings/library')
     expect(wrapper!.find('[data-testid="restart-notice"]').exists()).toBe(false)
     stop()
+  })
+})
+
+describe('settings row layout', () => {
+  const field = (key: string) => ALL_FIELDS.find((f) => f.key === key)!
+  const row = (key: string, value: unknown) => mount(SettingsField, { props: { field: field(key), value: value as string } }).get(`[data-key="${key}"]`)
+
+  it('long values take the full row, short controls stay on the right, a switch stays on its line', () => {
+    for (const key of ['recipes_path', 'download_path_templates.lora', 'download_filename_templates.lora', 'extra_folder_paths.loras', 'base_model_path_mappings', 'priority_tags.lora', 'llm_api_base']) {
+      expect(row(key, '').classes(), key).toContain('grid-cols-1')
+    }
+    expect(row('backup_retention_count', '5').classes()).toContain('grid-cols-[minmax(0,1fr)_minmax(0,22rem)]')
+    expect(row('backup_auto_enabled', true as never).classes()).toContain('grid-cols-[minmax(0,1fr)_auto]')
+  })
+
+  it('Reset is a labelled icon button in the label line, shown only for a changed default', async () => {
+    const wrapper = mount(SettingsField, { props: { field: field('backup_retention_count'), value: '5' } })
+    expect(wrapper.find('[data-testid="field-reset"]').exists()).toBe(false)
+    await wrapper.setProps({ value: '9' })
+    const reset = wrapper.get('[data-testid="field-reset"]')
+    expect(reset.attributes('aria-label')).toBe(t('set.resetDefaultOf', { label: t('set.backup_retention_count') }))
+    await reset.trigger('click')
+    expect(wrapper.emitted('reset')).toHaveLength(1)
   })
 })
