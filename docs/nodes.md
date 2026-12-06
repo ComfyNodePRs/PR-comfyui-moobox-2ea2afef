@@ -289,6 +289,14 @@ filters, recently added LoRAs, a preview pane) and a read-only Recipes tab that 
 LoRAs that are in the library. Enter or a click adds and closes, Shift+Enter keeps it open.
 Picking a LoRA that is already in the list switches it on instead of adding it twice. The recent
 list is kept in this browser's local storage.
+MooBox LM's **Show only SFW content** and **Blur mature previews** settings also apply here and in
+the model loaders. The editor reads them, with the levels from `/lm/loras/folder-index` (LoRAs) or
+`/lm/checkpoints/relative-paths` (first 500 checkpoints and diffusion models), once per page and again
+when a search, Quick Pick, model list or picker opens. Models from level R (4) up then leave the
+search, Quick Pick, the model list and the picker; a value already in a node stays visible and runs.
+Previews with a level from R up are blurred in the result list, cards, hover preview, details and
+picker. Without MooBox LM, its settings or a level, nothing is hidden or blurred. The Tag Prompt node
+and the tag autocomplete are not affected.
 
 Trigger words are stored in the workflow when added. They come from MooBox LM when it is
 reachable; without it, or when it cannot read the LoRA, from the sidecar and safetensors metadata.

@@ -429,6 +429,7 @@ class DetailService:
             "file_path": row["file_path"], "file_name": item["file_name"], "model_name": item["model_name"], "base_model": item["base_model"],
             "sha256": item["sha256"], "notes": item["notes"], "usage_tips": item["usage_tips"], "tags": item["tags"],
             "preview_url": f"/api/lm/previews?v={row['preview_mtime_ns'] // 1_000_000_000}&path={quote(row['preview_path'], safe='')}" if row["preview_path"] else "",
+            "preview_nsfw_level": item["preview_nsfw_level"],
             "civitai": civitai, "description": self.description_of(data)}}
 
     async def trigger_words(self, name) -> list[str]:
