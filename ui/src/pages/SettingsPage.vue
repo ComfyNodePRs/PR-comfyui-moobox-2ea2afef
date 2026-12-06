@@ -30,11 +30,12 @@ import MetadataArchivePanel from '@/components/settings/MetadataArchivePanel.vue
 import PriorityTagsHelp from '@/components/settings/PriorityTagsHelp.vue'
 import SettingsField from '@/components/settings/SettingsField.vue'
 import SidecarStoragePanel from '@/components/settings/SidecarStoragePanel.vue'
+import TemplatesPanel from '@/components/settings/TemplatesPanel.vue'
 import SettingsTabList from '@/components/settings/SettingsTabList.vue'
 import { createModelApi } from '@/api/endpoints'
 import { systemApi } from '@/api/maintenance'
 import { ALL_FIELDS, LLM_PRESETS, SETTINGS_SECTIONS } from '@/config/settingsSchema'
-import { DEFAULT_SETTINGS_TAB, SETTINGS_TAB_STORAGE_KEY, SETTINGS_TABS } from '@/config/settingsTabs'
+import { DEFAULT_SETTINGS_TAB, SETTINGS_TAB_STORAGE_KEY, SETTINGS_TABS, TEMPLATE_TYPES, type TemplateType } from '@/config/settingsTabs'
 import { SHORTCUTS } from '@/config/shortcuts'
 import { useConfirm, useToasts, copyText } from '@/composables/useFeedback'
 import { useLlmModels } from '@/composables/useLlmModels'
@@ -129,6 +130,28 @@ function errorOf(field: FieldDef) {
   return error && (showErrors.value || changedSet.value.has(field.key)) ? error : null
 }
 
+/** The model type shown in "Where files go"; a search hit or deep link to one of its fields switches it. */
+const templateType = ref<TemplateType>('lora')
+
+function showTemplateType(key: string): void {
+  const type = /^(?:download_path_templates|download_filename_templates|priority_tags)\.(\w+)$/.exec(key)?.[1]
+  if (type && (TEMPLATE_TYPES as readonly string[]).includes(type)) templateType.value = type as TemplateType
+}
+
+/** Props of one SettingsField row (shared by the plain card list and the templates panel). */
+function fieldProps(field: FieldDef) {
+  return {
+    field,
+    value: draft.value![field.key],
+    error: errorOf(field),
+    changed: changedSet.value.has(field.key),
+    highlighted: highlight.value === field.key,
+    rootOptions: rootOptionsFor(field),
+    configured: field.secretFlag ? !!server.value?.[field.secretFlag] : false,
+    suggestions: suggestionsFor(field),
+  }
+}
+
 function rootOptionsFor(field: FieldDef): string[] {
   return field.rootsSource ? (roots.value[field.rootsSource] ?? []) : []
 }
@@ -188,6 +211,7 @@ async function reveal(tabId: string, target: { fieldKey?: string | null; cardId?
       revealing = false
     }
   }
+  if (target.fieldKey) showTemplateType(target.fieldKey)
   await nextTick()
   const element = target.fieldKey ? document.getElementById(`${fieldDomId(target.fieldKey)}-row`) : target.cardId ? document.getElementById(cardDomId(target.cardId)) : null
   if (!element) return
@@ -440,21 +464,16 @@ const savedArchiveUrl = computed(() => String(server.value?.metadata_archive_url
                 </div>
               </header>
 
-              <div v-if="visibleFields(card).length" class="divide-y divide-border hairline-t border-border">
-                <SettingsField
-                  v-for="field in visibleFields(card)"
-                  :key="field.key"
-                  :field="field"
-                  :value="draft[field.key]"
-                  :error="errorOf(field)"
-                  :changed="changedSet.has(field.key)"
-                  :highlighted="highlight === field.key"
-                  :root-options="rootOptionsFor(field)"
-                  :configured="field.secretFlag ? !!server?.[field.secretFlag] : false"
-                  :suggestions="suggestionsFor(field)"
-                  @update="update(field, $event)"
-                  @reset="form.resetField(field)"
-                >
+              <TemplatesPanel v-if="card.layout === 'templates'" v-model:type="templateType" :fields="card.fields" :draft="draft" :changed="changedSet" @update="update">
+                <template #field="{ field }">
+                  <SettingsField v-bind="fieldProps(field)" @update="update(field, $event)" @reset="form.resetField(field)">
+                    <PriorityTagsHelp v-if="field.key.startsWith('priority_tags.')" />
+                  </SettingsField>
+                </template>
+              </TemplatesPanel>
+
+              <div v-else-if="visibleFields(card).length" class="divide-y divide-border hairline-t border-border">
+                <SettingsField v-for="field in visibleFields(card)" :key="field.key" v-bind="fieldProps(field)" @update="update(field, $event)" @reset="form.resetField(field)">
                   <template v-if="field.key === 'llm_model'">
                     <p v-if="llmModels.error.value" class="flex items-center gap-1 text-xs text-warning" role="status" data-testid="llm-models-error">
                       <AppIcon name="alert" :size="12" class="flex-none" />{{ llmModels.error.value }}
@@ -470,7 +489,6 @@ const savedArchiveUrl = computed(() => String(server.value?.metadata_archive_url
                     </button>
                     <p v-if="llmModels.blockedReason.value" class="text-xs text-muted" data-testid="llm-blocked">{{ llmModels.blockedReason.value }}</p>
                   </template>
-                  <PriorityTagsHelp v-if="field.key === 'priority_tags.lora'" />
                   <button v-if="field.key === 'trash_retention_days'" type="button" class="lm-btn lm-btn--sm self-start" @click="trashDialog.open.value = true">
                     {{ t('trash.open') }}
                   </button>

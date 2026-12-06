@@ -20,6 +20,7 @@ export interface ResolvedCard {
   fields: FieldDef[]
   panels: SettingsPanelId[]
   keywords: string
+  layout?: 'templates'
 }
 
 export interface ResolvedTab {
@@ -47,6 +48,7 @@ export function buildTabs(tabs: TabDef[], fields: FieldDef[]): ResolvedTab[] {
       tone: card.tone,
       panels: card.panels ?? [],
       keywords: card.keywords ?? '',
+      layout: card.layout,
       fields: card.fields.map((key) => {
         const field = byKey.get(key)
         if (!field) throw new Error(`settings tabs: unknown field "${key}"`)

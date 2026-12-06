@@ -14,7 +14,6 @@
 import { computed, nextTick, ref, watch } from 'vue'
 import AppIcon from '@/components/AppIcon.vue'
 import { directoriesApi, type PathCheck } from '@/api/directories'
-import { PATH_TEMPLATE_PRESETS } from '@/config/settingsSchema'
 import { useDirectoryPicker } from '@/composables/useDirectoryPicker'
 import { checkMessage } from '@/utils/directories'
 import { canResetField, fieldDomId, formatDraftValue } from '@/utils/settingsTabs'
@@ -118,7 +117,7 @@ const columns = computed(() => {
 })
 const multiline = computed(() => ['list', 'map', 'textarea'].includes(props.field.type))
 /** Controls that are a group (no single input to point a <label for> at). */
-const grouped = computed(() => props.field.type === 'checkboxes' || props.field.type === 'secret')
+const grouped = computed(() => props.field.type === 'checkboxes' || props.field.type === 'secret' || (props.field.type === 'select' && !!props.field.display))
 
 const CHIPS: Partial<Record<NonNullable<FieldDef['effect']>, { label: Parameters<typeof t>[0]; tone: string }>> = {
   restart: { label: 'set.restartBadge', tone: 'lm-badge--warning' },
@@ -186,6 +185,21 @@ function toggleCheck(value: string, checked: boolean): void {
             :aria-describedby="describedBy"
             @change="emit('update', ($event.target as HTMLInputElement).checked)"
           />
+        </div>
+
+        <!-- select as a segmented strip or a list of radio buttons -->
+        <div v-else-if="field.type === 'select' && field.display" role="radiogroup" :aria-labelledby="labelId" :aria-describedby="describedBy" :class="field.display === 'segmented' ? 'lm-seg' : 'flex flex-col gap-2'">
+          <label v-for="option in options" :key="option.value" :class="field.display === 'radios' ? 'lm-check items-start text-sm' : ''">
+            <input
+              type="radio"
+              :name="id"
+              :value="option.value"
+              :checked="option.value === text"
+              :class="field.display === 'segmented' ? 'peer sr-only' : 'mt-[3px] size-[16px] flex-none accent-accent'"
+              @change="emit('update', option.value)"
+            />
+            <span :class="field.display === 'segmented' ? 'lm-seg__opt min-h-control phone:min-h-touch' : ''">{{ option.label }}</span>
+          </label>
         </div>
 
         <!-- select -->
@@ -290,7 +304,7 @@ function toggleCheck(value: string, checked: boolean): void {
               type="text"
               spellcheck="false"
               :placeholder="placeholder ?? field.placeholder"
-              :list="field.type === 'pathTemplate' || suggestions?.length ? `${id}-list` : undefined"
+              :list="suggestions?.length ? `${id}-list` : undefined"
               :value="text"
               :aria-invalid="!!error"
               :aria-describedby="describedBy"
@@ -304,13 +318,9 @@ function toggleCheck(value: string, checked: boolean): void {
           <p v-if="pathCheck" class="flex items-center gap-1 text-xs" :class="pathCheck.error_code ? 'text-warning' : 'text-muted'" role="status" data-testid="path-check">
             <AppIcon :name="pathCheck.error_code ? 'alert' : 'check'" :size="12" class="flex-none" />{{ t(checkMessage(pathCheck, !!field.file)) }}
           </p>
-          <datalist v-if="field.type === 'pathTemplate'" :id="`${id}-list`">
-            <option v-for="preset in PATH_TEMPLATE_PRESETS.filter(Boolean)" :key="preset" :value="preset"></option>
-          </datalist>
-          <datalist v-else-if="suggestions?.length" :id="`${id}-list`">
+          <datalist v-if="suggestions?.length" :id="`${id}-list`">
             <option v-for="item in suggestions" :key="item" :value="item"></option>
           </datalist>
-          <p v-if="field.type === 'pathTemplate' && !text.trim()" class="text-xs text-muted">{{ t('set.templateFlat') }}</p>
         </template>
 
         <p v-if="error" :id="errorId" class="flex items-center gap-1 text-xs text-danger" role="alert">

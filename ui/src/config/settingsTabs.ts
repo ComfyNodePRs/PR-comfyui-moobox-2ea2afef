@@ -24,6 +24,8 @@ export interface CardDef {
   tone?: 'danger'
   /** Extra English search words for panels (they have no field labels to match). */
   keywords?: string
+  /** 'templates': the fields are shown per model type by TemplatesPanel instead of one row each. */
+  layout?: 'templates'
 }
 
 export interface TabDef {
@@ -35,6 +37,10 @@ export interface TabDef {
 }
 
 const OTHER = ['vae', 'upscaler', 'text_encoder', 'clip_vision', 'controlnet'].map((sub) => `default_other_roots.${sub}`)
+
+/** The model types of the "Where files go" card, in picker order (workflows only have a folder template). */
+export const TEMPLATE_TYPES = ['lora', 'checkpoint', 'embedding', 'workflow'] as const
+export type TemplateType = (typeof TEMPLATE_TYPES)[number]
 
 export const SETTINGS_TABS: TabDef[] = [
   {
@@ -87,6 +93,7 @@ export const SETTINGS_TABS: TabDef[] = [
       },
       { id: 'sidecar', title: 'sidecar.card', description: 'sidecar.card.desc', fields: [], panels: ['sidecarStorage'], keywords: 'sidecar metadata json preview storage central alongside migrate move folder' },
       { id: 'recipes', title: 'setCard.recipes', description: 'setCard.recipes.desc', tone: 'danger', fields: ['recipes_path'] },
+      { id: 'auto-organize', title: 'setCard.autoOrganize', description: 'setCard.autoOrganize.desc', fields: ['auto_organize_exclusions'] },
       { id: 'trash', title: 'setCard.trash', description: 'setCard.trash.desc', fields: ['trash_retention_days'], keywords: 'trash bin recycle undo delete restore' },
     ],
   },
@@ -96,29 +103,19 @@ export const SETTINGS_TABS: TabDef[] = [
     description: 'setTab.downloads.desc',
     icon: 'download',
     cards: [
+      { id: 'queue', title: 'setCard.queue', fields: ['download_queue_max_concurrent', 'download_backend', 'aria2c_path'], keywords: 'aria2 aria2c engine backend parallel' },
+      { id: 'skip-route', title: 'setCard.skipRoute', fields: ['skip_previously_downloaded_model_versions', 'download_skip_base_models', 'unknown_base_model_routing'] },
       {
-        id: 'queue',
-        title: 'setCard.queue',
-        fields: ['download_queue_max_concurrent', 'skip_previously_downloaded_model_versions', 'download_backend', 'aria2c_path', 'download_skip_base_models', 'unknown_base_model_routing'],
+        id: 'where-files-go',
+        title: 'setCard.whereFilesGo',
+        description: 'setCard.whereFilesGo.desc',
+        layout: 'templates',
+        fields: [
+          ...TEMPLATE_TYPES.flatMap((type) => [`download_path_templates.${type}`, ...(type === 'workflow' ? [] : [`download_filename_templates.${type}`, `priority_tags.${type}`])]),
+        ],
+        keywords: 'template folder file name placeholder priority tags',
       },
-      {
-        id: 'folder-templates',
-        title: 'setCard.folderTemplates',
-        description: 'setCard.folderTemplates.desc',
-        fields: ['download_path_templates.lora', 'download_path_templates.checkpoint', 'download_path_templates.embedding', 'download_path_templates.workflow'],
-      },
-      {
-        id: 'filename-templates',
-        title: 'setCard.filenameTemplates',
-        description: 'setCard.filenameTemplates.desc',
-        fields: ['download_filename_templates.lora', 'download_filename_templates.checkpoint', 'download_filename_templates.embedding'],
-      },
-      {
-        id: 'sorting',
-        title: 'setCard.sorting',
-        description: 'setCard.sorting.desc',
-        fields: ['base_model_path_mappings', 'unsorted_fallback_enabled', 'unsorted_fallback_folder', 'priority_tags.lora', 'priority_tags.checkpoint', 'priority_tags.embedding', 'auto_organize_exclusions'],
-      },
+      { id: 'naming', title: 'setCard.naming', description: 'setCard.naming.desc', fields: ['base_model_path_mappings', 'unsorted_fallback_enabled', 'unsorted_fallback_folder'] },
     ],
   },
   {

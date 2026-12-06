@@ -77,6 +77,15 @@ describe('tab model', () => {
     expect(() => buildTabs([{ id: 'x', title: 'setTab.general', description: 'setTab.general.desc', icon: 'settings', cards: [{ id: 'c', title: 'setCard.content', fields: ['civitai_host'] }] }], ALL_FIELDS)).toThrow(/not placed/)
   })
 
+  it('downloads: queue, skip and route, one templates card per type, shared naming rules', () => {
+    const downloads = tab('downloads')
+    expect(downloads.cards.map((c) => c.id)).toEqual(['queue', 'skip-route', 'where-files-go', 'naming'])
+    const templates = downloads.cards.find((c) => c.id === 'where-files-go')!
+    expect(templates.layout).toBe('templates')
+    expect(templates.fields.map((f) => f.key)).toContain('priority_tags.embedding')
+    expect(tabOfField(tabs, 'auto_organize_exclusions')).toBe('library')
+  })
+
   it('groups the danger settings in danger cards', () => {
     const danger = tabs.flatMap((x) => x.cards).filter((c) => c.tone === 'danger').flatMap((c) => c.fields.map((f) => f.key))
     for (const f of ALL_FIELDS.filter((f) => f.effect === 'moves-files' || f.effect === 'relocates-settings')) expect(danger).toContain(f.key)

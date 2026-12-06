@@ -65,6 +65,8 @@ export interface FieldDef {
   placeholder?: string
   /** The control takes the full row below the label (long URLs, long option texts). */
   wide?: boolean
+  /** select fields: a segmented strip (few short options) or a list of radio buttons (long option texts). */
+  display?: 'segmented' | 'radios'
   visibleWhen?: (draft: Draft) => boolean
   validate?: (value: DraftValue, draft: Draft) => ValidationError | null
 }

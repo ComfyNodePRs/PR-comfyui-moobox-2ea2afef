@@ -148,3 +148,58 @@ describe('settings row layout', () => {
     expect(wrapper.emitted('reset')).toHaveLength(1)
   })
 })
+
+describe('downloads tab: where files go', () => {
+  const card = () => wrapper!.get('#card-where-files-go')
+
+  it('shows the fields of one model type at a time and switches with the type picker', async () => {
+    await mountPage('/settings/downloads')
+    expect(card().find('#field-download_path_templates_lora').exists()).toBe(true)
+    expect(card().find('#field-download_path_templates_checkpoint').exists()).toBe(false)
+    expect(card().findAll('[data-testid="template-types"] input').map((i) => (i.element as HTMLInputElement).value)).toEqual(['lora', 'checkpoint', 'embedding'])
+    await card().get('[data-testid="template-types"] input[value="checkpoint"]').setValue(true)
+    expect(card().find('#field-download_filename_templates_checkpoint').exists()).toBe(true)
+    expect(card().find('#field-priority_tags_checkpoint').exists()).toBe(true)
+    expect(card().find('#field-download_path_templates_lora').exists()).toBe(false)
+  })
+
+  it('inserts a placeholder at the cursor and marks the type as changed', async () => {
+    await mountPage('/settings/downloads')
+    const path = wrapper!.get<HTMLInputElement>('#field-download_path_templates_lora')
+    await path.setValue('{base_model}/')
+    path.element.setSelectionRange(13, 13)
+    await path.trigger('focusin')
+    await card().get('[data-placeholder="author"]').trigger('click')
+    await flushPromises()
+    expect(path.element.value).toBe('{base_model}/{author}')
+    expect(card().find('[data-testid="template-type-changed"]').exists()).toBe(true)
+    // A file-name-only placeholder goes to the file name template.
+    await card().get('[data-placeholder="hash_short"]').trigger('click')
+    expect(wrapper!.get<HTMLInputElement>('#field-download_filename_templates_lora').element.value).toBe('{hash_short}')
+  })
+
+  it('copies the values of one type to the other model types', async () => {
+    await mountPage('/settings/downloads')
+    await wrapper!.get('#field-download_path_templates_lora').setValue('{author}')
+    await card().get('[data-testid="template-copy"]').trigger('click')
+    await card().get('[data-testid="template-types"] input[value="embedding"]').setValue(true)
+    expect(wrapper!.get<HTMLInputElement>('#field-download_path_templates_embedding').element.value).toBe('{author}')
+  })
+
+  it('offers the workflow type only while workflows are managed', async () => {
+    stored = { ...stored, enable_workflows: true }
+    await mountPage('/settings/downloads')
+    await card().get('[data-testid="template-types"] input[value="workflow"]').setValue(true)
+    expect(card().find('#field-download_path_templates_workflow').exists()).toBe(true)
+    expect(card().find('[data-testid="template-copy"]').exists()).toBe(false)
+  })
+
+  it('a search hit on a template field of another type opens that type', async () => {
+    await mountPage('/settings/downloads')
+    const search = wrapper!.get<HTMLInputElement>('#settings-filter')
+    await search.setValue('file name template embeddings')
+    await search.trigger('keydown', { key: 'Enter' })
+    await flushPromises()
+    expect(card().find('#field-download_filename_templates_embedding').exists()).toBe(true)
+  })
+})
