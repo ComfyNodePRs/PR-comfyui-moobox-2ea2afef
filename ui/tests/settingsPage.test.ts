@@ -84,6 +84,15 @@ describe('settings page: saving', () => {
     expect(posts).toEqual([{ backup_retention_count: 7 }])
   })
 
+  it('offers "Reset tab to defaults" only when something differs from its default', async () => {
+    await mountPage('/settings/maintenance')
+    const resetButton = () => wrapper!.findAll('button').find((b) => b.text() === t('set.resetTab'))
+    expect(resetButton()).toBeUndefined()
+    expect(wrapper!.text()).toContain(t('set.resetTabNone'))
+    await input('backup_retention_count').setValue('8')
+    expect(resetButton()).toBeDefined()
+  })
+
   it('Discard offers Undo, which puts the edits back', async () => {
     await mountPage('/settings/maintenance')
     await input('backup_retention_count').setValue('9')

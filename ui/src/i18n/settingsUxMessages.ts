@@ -73,8 +73,8 @@ export const settingsUxMessages = {
   'set.resetField': 'Reset',
   'set.resetTab': 'Reset tab to defaults…',
   'set.resetTabTitle': 'Reset "{tab}" to defaults?',
-  'set.resetTabIntro': 'These settings change back to their defaults (nothing is saved until you click Save changes):',
-  'set.resetTabNone': 'Everything in this tab already has its default value.',
+  'set.resetTabIntro': 'These settings change back to their defaults (nothing is saved until you click Save changes; panels such as Appearance keep their own values):',
+  'set.resetTabNone': 'Every setting saved with Save changes in this tab already has its default value.',
   'set.resetTabConfirm': 'Reset {count} settings',
   'set.resetTabDone': '{count} settings reset. Save to apply them.',
   'set.unsavedOne': '1 unsaved change',
@@ -95,4 +95,5 @@ export const settingsUxMessages = {
   'set.diag.doctorHint': 'Runs the health checks (API key, caches, duplicate file names, folders, downloads) and offers fixes.',
   'set.diag.statsHint': 'Collection, usage and storage statistics.',
   'set.settingsFilePath': 'Current location',
+  'set.settingsFileUnknown': 'Unknown: the manager did not report it. Open the settings folder to see it.',
 } as const

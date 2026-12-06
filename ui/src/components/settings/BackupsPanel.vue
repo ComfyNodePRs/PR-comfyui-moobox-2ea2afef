@@ -47,10 +47,11 @@ onMounted(() => void backups.load())
 <template>
   <div class="flex flex-col gap-3">
     <div class="flex flex-wrap gap-2">
-      <button type="button" class="lm-btn lm-btn--primary" :disabled="!!busy" :title="t('backups.exportHint')" @click="backups.exportNow()">
+      <button type="button" class="lm-btn lm-btn--primary" :disabled="!!busy" @click="backups.exportNow()">
         <AppIcon name="download" :size="16" />{{ t('backups.export') }}
       </button>
-      <button type="button" class="lm-btn lm-btn--danger" :disabled="!!busy" @click="openRestore">
+      <!-- Rare and destructive: outlined with red text; the typed confirm carries the danger. -->
+      <button type="button" class="lm-btn text-danger" :disabled="!!busy" @click="openRestore">
         <AppIcon name="upload" :size="16" />{{ t('backups.restore') }}
       </button>
       <button type="button" class="lm-btn lm-btn--ghost" :disabled="!!busy" @click="backups.openFolder()">

@@ -43,12 +43,12 @@ onMounted(() => void archive.load())
         type="button"
         class="lm-btn lm-btn--sm"
         :disabled="!!busy || !status?.downloadConfigured"
-        :title="status && !status.downloadConfigured ? t('archive.noAddress') : undefined"
         @click="download"
       >
         {{ t('archive.download') }}
       </button>
       <button type="button" class="lm-btn lm-btn--sm lm-btn--danger" :disabled="!!busy || !status?.size" @click="remove">{{ t('archive.remove') }}</button>
     </div>
+    <p v-if="status && !status.downloadConfigured" class="lm-hint" data-testid="archive-no-address">{{ t('archive.noAddress') }}</p>
   </div>
 </template>

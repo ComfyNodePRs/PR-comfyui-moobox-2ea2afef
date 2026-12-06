@@ -131,7 +131,7 @@ function toggleCheck(value: string, checked: boolean): void {
 <template>
   <div
     :id="id + '-row'"
-    class="relative grid scroll-mt-8 tablet:scroll-mt-[calc(var(--lm-control-height)+var(--lm-space-8)*2)] grid-cols-[minmax(0,2fr)_minmax(0,3fr)] items-start gap-x-6 gap-y-2 px-3 py-3 transition-colors duration-(--lm-motion-normal) tablet:grid-cols-1"
+    class="relative grid scroll-mt-8 tablet:scroll-mt-[calc(var(--lm-control-height)+var(--lm-space-8)*2)] grid-cols-[minmax(0,2fr)_minmax(0,3fr)] items-start gap-x-6 gap-y-2 px-4 py-3 transition-colors duration-(--lm-motion-normal) tablet:grid-cols-1"
     :class="highlighted ? 'bg-accent-soft' : ''"
     :data-key="field.key"
   >
@@ -216,8 +216,9 @@ function toggleCheck(value: string, checked: boolean): void {
         <!-- secret: never shown; Configured / Not configured, Change… / Remove -->
         <div v-else-if="field.type === 'secret'" role="group" :aria-labelledby="labelId" class="flex flex-col gap-2">
           <div class="flex min-h-control flex-wrap items-center gap-2">
-            <span class="lm-badge" :class="configured ? 'lm-badge--success' : ''">
-              <AppIcon v-if="configured" name="check" :size="12" />{{ configured ? t('set.secret.configured') : t('set.secret.notConfigured') }}
+            <!-- Status as plain text with an icon, so it does not look like the button next to it. -->
+            <span class="inline-flex items-center gap-1 text-xs" :class="configured ? 'text-success' : 'text-muted'">
+              <AppIcon :name="configured ? 'check' : 'close'" :size="12" />{{ configured ? t('set.secret.configured') : t('set.secret.notConfigured') }}
             </span>
             <template v-if="secret.mode === 'keep'">
               <button type="button" class="lm-btn lm-btn--sm" @click="setSecret({ mode: 'set', value: '' })">{{ configured ? t('set.secret.change') : t('set.secret.setUp') }}</button>

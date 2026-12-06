@@ -428,11 +428,11 @@ const savedArchiveUrl = computed(() => String(server.value?.metadata_archive_url
               v-for="card in activeTab.cards"
               :id="cardDomId(card.id)"
               :key="card.id"
-              class="scroll-mt-8 tablet:scroll-mt-[calc(var(--lm-control-height)+var(--lm-space-8)*2)] rounded-md transition-colors duration-(--lm-motion-normal)"
-              :class="[card.tone === 'danger' ? 'rounded-l-none border-l-[3px] border-l-danger' : '', highlight === `card:${card.id}` ? 'bg-accent-soft' : '']"
+              class="scroll-mt-8 tablet:scroll-mt-[calc(var(--lm-control-height)+var(--lm-space-8)*2)] overflow-hidden rounded-md hairline border-border-strong transition-colors duration-(--lm-motion-normal)"
+              :class="[card.tone === 'danger' ? 'border-l-[3px] border-l-danger' : '', highlight === `card:${card.id}` ? 'bg-accent-soft' : 'bg-surface']"
               :aria-labelledby="`${cardDomId(card.id)}-title`"
             >
-              <header class="flex items-start gap-3 px-3 pt-1 pb-2">
+              <header class="flex items-start gap-3 px-4 py-3">
                 <AppIcon v-if="card.tone === 'danger'" name="alert" :size="18" class="mt-[2px] flex-none text-danger" />
                 <div class="min-w-0">
                   <h3 :id="`${cardDomId(card.id)}-title`" class="text-md outline-none" tabindex="-1">{{ t(card.title) }}</h3>
@@ -440,7 +440,7 @@ const savedArchiveUrl = computed(() => String(server.value?.metadata_archive_url
                 </div>
               </header>
 
-              <div v-if="visibleFields(card).length" class="divide-y divide-border hairline-b border-border">
+              <div v-if="visibleFields(card).length" class="divide-y divide-border hairline-t border-border">
                 <SettingsField
                   v-for="field in visibleFields(card)"
                   :key="field.key"
@@ -464,11 +464,11 @@ const savedArchiveUrl = computed(() => String(server.value?.metadata_archive_url
                       class="lm-btn lm-btn--sm self-start"
                       data-testid="llm-load-models"
                       :disabled="llmModels.loading.value || !!llmModels.blockedReason.value"
-                      :title="llmModels.blockedReason.value || undefined"
                       @click="llmModels.load"
                     >
                       {{ t('set.loadModels') }}
                     </button>
+                    <p v-if="llmModels.blockedReason.value" class="text-xs text-muted" data-testid="llm-blocked">{{ llmModels.blockedReason.value }}</p>
                   </template>
                   <PriorityTagsHelp v-if="field.key === 'priority_tags.lora'" />
                   <button v-if="field.key === 'trash_retention_days'" type="button" class="lm-btn lm-btn--sm self-start" @click="trashDialog.open.value = true">
@@ -477,7 +477,7 @@ const savedArchiveUrl = computed(() => String(server.value?.metadata_archive_url
                 </SettingsField>
               </div>
 
-              <div v-for="panel in card.panels" :key="panel" class="flex flex-col gap-3 hairline-b border-border px-3 py-3">
+              <div v-for="panel in card.panels" :key="panel" class="flex flex-col gap-3 hairline-t border-border px-4 py-3">
                 <template v-if="panel === 'appearance'">
                   <ThemeOptions class="max-w-[22rem]" />
                   <p class="lm-hint">{{ t('settings.userThemesHint', { dir: userThemesDir || '<settings dir>/ui-themes' }) }}</p>
@@ -486,7 +486,7 @@ const savedArchiveUrl = computed(() => String(server.value?.metadata_archive_url
                   <div class="flex flex-wrap items-center gap-3">
                     <div class="min-w-0 flex-1">
                       <p class="text-xs text-muted">{{ t('set.settingsFilePath') }}</p>
-                      <p class="font-mono text-xs wrap-anywhere">{{ server?.settings_file ? String(server.settings_file) : '-' }}</p>
+                      <p class="font-mono text-xs wrap-anywhere">{{ server?.settings_file ? String(server.settings_file) : t('set.settingsFileUnknown') }}</p>
                     </div>
                     <button type="button" class="lm-btn lm-btn--sm" @click="openSettingsFolder"><AppIcon name="folder" :size="14" />{{ t('set.openSettingsFolder') }}</button>
                   </div>
@@ -514,7 +514,7 @@ const savedArchiveUrl = computed(() => String(server.value?.metadata_archive_url
             <!-- Tab footer: reset this tab -->
             <div v-if="tabHasDefaults" class="flex flex-wrap items-center justify-end gap-3 pt-1">
               <p v-if="!resetPlan.length" class="text-xs text-muted">{{ t('set.resetTabNone') }}</p>
-              <button type="button" class="lm-btn lm-btn--ghost lm-btn--sm text-muted" :disabled="!resetPlan.length" @click="resetTab">
+              <button v-if="resetPlan.length" type="button" class="lm-btn lm-btn--sm" @click="resetTab">
                 <AppIcon name="refresh" :size="14" />{{ t('set.resetTab') }}
               </button>
             </div>

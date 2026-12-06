@@ -798,7 +798,8 @@ describe('metadata archive', () => {
     expect(text).toContain('The file is not an SQLite database.')
     const download = wrapper.findAll('button').find((button) => button.text().startsWith('Download'))!
     expect(download.attributes('disabled')).toBeDefined()
-    expect(download.attributes('title')).toContain('Set the archive address')
+    // The reason is a visible hint, not a mouse-only title.
+    expect(wrapper.get('[data-testid="archive-no-address"]').text()).toContain('Set the archive address')
     wrapper.unmount()
   })
 
