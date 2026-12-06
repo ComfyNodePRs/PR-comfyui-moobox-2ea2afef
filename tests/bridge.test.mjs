@@ -509,3 +509,9 @@ test('usageBody keeps lists de-duplicated in first-seen order and cut at 256', (
   assert.equal(body.loras[0], 'l0.safetensors');
   assert.equal(new Set(body.loras).size, 256);
 });
+
+test('usageBody reads the active LoRAs of both MooBox LoRA nodes', () => {
+  const loras = JSON.stringify([{ name: 'on.safetensors' }, { name: 'off.safetensors', active: false }]);
+  const body = bridgestate.usageBody('run', { 1: { class_type: 'MooBoxLoraLoader', inputs: { loras } }, 2: { class_type: 'MooBoxLoraTriggers', inputs: { loras: JSON.stringify([{ name: 'words.safetensors', words: ['a'] }]) } }, 3: { class_type: 'MooBoxLoraTriggers', inputs: { loras: 'not json' } } });
+  assert.deepEqual(body.loras, ['on.safetensors', 'words.safetensors']);
+});

@@ -129,7 +129,7 @@ export function usageBody(promptId, prompt) {
   };
   for (const node of Object.values(prompt)) {
     const inputs = node?.inputs ?? {};
-    if (node?.class_type === "MooBoxLoraLoader") {
+    if (node?.class_type === "MooBoxLoraLoader" || node?.class_type === "MooBoxLoraTriggers") {
       try {
         for (const entry of JSON.parse(inputs.loras)) if (entry?.active !== false) add("loras", entry?.name);
       } catch { /* a linked or malformed list names nothing */ }

@@ -1,12 +1,14 @@
 import { app } from "../../scripts/app.js";
 import { api } from "../../scripts/api.js";
+import { release } from "./autocomplete.js";
 import { managerAvailable, managerFound, registerLoraHandler } from "./bridge.js";
 import { glyph } from "./icons.js";
-import { activeWords, addLora, allWords, blockGroups, filterCount, filterLabel, folderRows, infoTabs, libraryRows, loraDetails, loraIndex, loraLabel, markdownBlocks, mergeLoraCode, parentFolder, pickerRows, pickLora, recipeEntries, recipeMeta, recipeRows, reconcileWords, rememberRecent, sameLora, splitWords } from "./state.js";
+import { activeWords, addLora, addWords, allWords, blockGroups, filterCount, filterLabel, folderRows, infoTabs, libraryRows, loraDetails, loraIndex, loraLabel, loraSelection, markdownBlocks, mergeLoraCode, parentFolder, pickerRows, pickLora, recipeEntries, recipeMeta, recipeRows, reconcileWords, rememberRecent, removeWords, sameLora, splitWords, triggerOutput } from "./state.js";
 import "./styles.js";
 
 const LOADER = "MooBoxLoraLoader";
 const TRIGGERS = "MooBoxTriggerWords";
+const COMBINED = "MooBoxLoraTriggers";
 // One popover at a time, appended to the body; it closes on Escape, an outside click, its button or node removal.
 let popover;
 
@@ -91,6 +93,26 @@ function change(node, widget, value) {
   if (focus) [...widget.element.querySelectorAll("[data-focus]")].find((input) => input.dataset.focus === focus)?.focus({ preventScroll: true });
   node.graph?.afterChange?.();
   node.graph?.setDirtyCanvas(true, true);
+}
+
+// One pill per word; `scope` tells the pills of several LoRAs in one node apart.
+function wordPills(group, mutate, scope = "") {
+  return group.items.map((item, itemIndex) => {
+    const on = group.active && item.active;
+    const pill = element("span", "mb-pill");
+    pill.dataset.active = String(on);
+    // Enabling a word in a disabled group switches the group on and keeps its other words off.
+    const label = button(item.text, `Toggle word ${item.text}${scope}`, () => mutate((value) => {
+      if (on) { value.items[itemIndex].active = false; return; }
+      if (!value.active) value.items.forEach((other) => { other.active = false; });
+      value.active = true;
+      value.items[itemIndex].active = true;
+    }));
+    label.setAttribute("aria-pressed", String(on));
+    label.classList.add("mb-pill-label");
+    pill.append(label, number(item.strength ?? 1, `Word weight ${item.text}${scope}`, (strength) => mutate((value) => { value.items[itemIndex].strength = strength; })));
+    return pill;
+  });
 }
 
 function setTriggerSource(node, source) {
@@ -370,7 +392,8 @@ function showPreview(anchor, name) {
 }
 
 function hidePreview() {
-  if (previewBox) previewBox.style.display = "none";
+  previewBox?.remove();
+  previewBox = undefined;
 }
 
 // A reachable manager is the source of trigger words; without it, or when it cannot read the LoRA, the sidecar and header words.
@@ -768,7 +791,8 @@ function openQuickPick(node, widget, anchor) {
   setTab("LoRAs");
 }
 
-function loaderWidget(node, name) {
+// `triggers` makes it the LoRA Loader + Triggers widget: every card also holds the trigger words of its LoRA.
+function loaderWidget(node, name, triggers = false) {
   const root = element("div", "mb mb-loras");
   const searchArea = element("div", "mb-search-area");
   const search = element("input", "mb-input mb-search");
@@ -795,8 +819,12 @@ function loaderWidget(node, name) {
   const listPanel = element("div", "mb-panel mb-list-panel");
   listPanel.append(listHeading, list);
   root.append(searchPanel, listPanel);
+  const output = element("div", "mb-panel mb-output");
+  const copied = element("span", "mb-muted");
+  copied.setAttribute("role", "status");
+  if (triggers) root.append(output);
   let timer, controller, disposed = false, selecting = false;
-  let widget, synced;
+  let widget, synced, adding, wordInput, rendering = false;
   let selected = 0;
   let dragFrom = -1;
   const expanded = new Set();
@@ -857,9 +885,86 @@ function loaderWidget(node, name) {
     change(node, widget, current);
   };
 
+  const wordCloud = (entry, index, defaultActive) => {
+    const scope = ` of ${entry.name}`;
+    const save = (next) => {
+      const current = JSON.parse(widget.value);
+      current[index] = next(current[index]);
+      change(node, widget, current);
+    };
+    const cloud = element("div", "mb-pills mb-lora-words");
+    const groups = loraSelection(entry, defaultActive).groups.filter((group) => group.present);
+    groups.forEach((group, position) => {
+      const mutate = (action) => save((saved) => {
+        const selection = loraSelection(saved, defaultActive);
+        action(selection.groups[position]);
+        return { ...saved, selection };
+      });
+      const pills = wordPills(group, mutate, scope);
+      // A group of several words gets its own switch and weight; a single word is its own group.
+      let holder = pills[0];
+      if (pills.length > 1) {
+        holder = element("div", "mb-word-group");
+        holder.setAttribute("role", "group");
+        holder.setAttribute("aria-label", `Group ${group.text}${scope}`);
+        holder.dataset.active = String(group.active);
+        holder.append(toggle(group.active, `Enable group ${group.text}${scope}`, (active) => mutate((value) => { value.active = active; })), ...pills,
+          field("Group", number(group.strength, `Group weight ${group.text}${scope}`, (strength) => mutate((value) => { value.strength = strength; }))));
+      }
+      if (group.custom) {
+        const remove = button("", `Remove word ${group.text}${scope}`, () => save((saved) => removeWords(saved, group.text)), "ghost");
+        remove.classList.add("mb-word-remove");
+        remove.append(glyph("close"));
+        holder.append(remove);
+      }
+      cloud.append(holder);
+    });
+    if (!groups.length) cloud.append(element("span", "mb-muted", "No trigger words"));
+    const slot = element("span", "mb-word-slot");
+    const add = button("", `Add a trigger word to ${entry.name}`, () => {
+      adding = entry.name;
+      wordInput = input;
+      slot.replaceChildren(input);
+      input.focus();
+    });
+    add.classList.add("mb-word-add");
+    add.append(glyph("plus"), element("span", "", "word"));
+    const input = element("input", "mb-input mb-word-input");
+    input.type = "text";
+    input.placeholder = "Type a word, Enter adds it";
+    input.autocomplete = "off";
+    input.spellcheck = false;
+    input.setAttribute("aria-label", `New trigger word for ${entry.name}`);
+    input.dataset.focus = `New trigger word for ${entry.name}`;
+    // The tag autocomplete sends the typed or chosen word as mb-tag.
+    input.dataset.mbTagPicker = "1";
+    const close = () => {
+      adding = wordInput = undefined;
+      release(input);
+      slot.replaceChildren(add);
+    };
+    input.addEventListener("mb-tag", (event) => save((saved) => addWords(saved, event.detail, defaultActive)));
+    input.addEventListener("keydown", (event) => {
+      if (event.key !== "Escape") return;
+      event.stopPropagation();
+      close();
+      add.focus();
+    });
+    // A re-render removes the field while it has focus, which blurs it; only leaving it empty by hand closes it.
+    input.addEventListener("blur", () => { if (!rendering && !input.value.trim()) close(); });
+    if (adding === entry.name) wordInput = input;
+    slot.append(adding === entry.name ? input : add);
+    cloud.append(slot);
+    return cloud;
+  };
+
   const render = (entries) => {
     const scroll = list.scrollTop;
+    const defaultActive = node.widgets?.find((item) => item.name === "default_active")?.value ?? true;
+    hidePreview();
+    rendering = true;
     list.replaceChildren();
+    rendering = false;
     const enabled =entries.filter((entry) => entry.active !== false).length;
     listHeading.replaceChildren(element("span", "mb-label", "Added LoRAs"), element("span", "mb-badge", `${enabled}/${entries.length} on`));
     if (entries.length) listHeading.append(button(enabled === entries.length ? "Disable all" : "Enable all", "Toggle all LoRAs", () => {
@@ -867,7 +972,9 @@ function loaderWidget(node, name) {
     }, "ghost"));
     if (!entries.length) {
       const empty = element("div", "mb-empty");
-      empty.append(element("strong", "", "Build your LoRA stack"), element("span", "", "Search above and choose a result to add your first LoRA."));
+      empty.append(element("strong", "", "Build your LoRA stack"), element("span", "", triggers
+        ? "Search above and choose a result to add your first LoRA. Its trigger words show up on its card."
+        : "Search above and choose a result to add your first LoRA."));
       list.append(empty);
     }
     entries.forEach((entry, index) => {
@@ -924,12 +1031,21 @@ function loaderWidget(node, name) {
       down.disabled = index === entries.length - 1;
       order.append(up, down);
 
-      const label = element("span", "mb-name", loraLabel(entry.name).title);
+      const { title, folder } = loraLabel(entry.name);
+      const label = element("span", "mb-name", title);
       label.title = entry.name;
-      label.addEventListener("pointerenter", () => showPreview(label, entry.name));
-      label.addEventListener("pointerleave", hidePreview);
       const identity = element("div", "mb-identity");
       identity.append(label);
+      const hover = triggers ? element("img", "mb-thumb mb-lora-thumb") : label;
+      hover.addEventListener("pointerenter", () => showPreview(hover, entry.name));
+      hover.addEventListener("pointerleave", hidePreview);
+      if (triggers) {
+        hover.alt = "";
+        hover.loading = "lazy";
+        hover.addEventListener("error", () => { hover.style.visibility = "hidden"; });
+        hover.src = previewUrl(entry.name);
+        if (folder) identity.append(element("span", "mb-muted mb-lora-folder", folder));
+      }
 
       const settings = button("", `${open ? "Hide" : "Show"} link and CLIP settings for ${entry.name}`, () => {
         if (expanded.has(entry.name)) expanded.delete(entry.name); else expanded.add(entry.name);
@@ -944,7 +1060,7 @@ function loaderWidget(node, name) {
       remove.append(glyph("trash"));
 
       const row = element("div", "mb-card-head");
-      row.append(handle, order, toggle(entry.active !== false, `Enable ${entry.name}`, (active) => update({ active })), identity,
+      row.append(handle, order, toggle(entry.active !== false, `Enable ${entry.name}`, (active) => update({ active })), ...(triggers ? [hover] : []), identity,
         number(entry.strength, `Model strength ${entry.name}`, (strength) => update({ strength, ...(linked ? { clipStrength: strength } : {}) })),
         settings);
       if (managerFound()) {
@@ -967,9 +1083,21 @@ function loaderWidget(node, name) {
         extra.append(element("span", "mb-addon", "CLIP"), number(entry.clipStrength, `CLIP strength ${entry.name}`, (clipStrength) => update({ clipStrength, ...(linked ? { strength: clipStrength } : {}) })), link);
         card.append(extra);
       }
+      if (triggers) card.append(wordCloud(entry, index, defaultActive));
       list.append(card);
     });
     list.scrollTop = scroll;
+    if (triggers) {
+      output.hidden = !entries.length;
+      const { text, loras, words } = triggerOutput(entries, defaultActive);
+      const copy = copyButton("trigger words", text, copied);
+      copy.disabled = !text;
+      const head = element("div", "mb-section-head");
+      head.append(element("span", "mb-label", "Output"), element("span", "mb-muted", `${loras} ${loras === 1 ? "LoRA" : "LoRAs"} on · ${words} ${words === 1 ? "word" : "words"} active`), copied, copy);
+      copied.textContent = "";
+      output.replaceChildren(head, element("div", text ? "mb-output-text" : "mb-output-text mb-muted", text || "No trigger words are switched on."));
+      return;
+    }
     const words = activeWords(entries, node.mode);
     if (words !== synced) syncConnected(node, words);
     synced = words;
@@ -1044,9 +1172,11 @@ function loaderWidget(node, name) {
   const removed = widget.onRemove;
   widget.onRemove = function () {
     disposed = true; clearTimeout(timer); controller?.abort(); hidePreview(); widget.closePopover();
+    if (wordInput) release(wordInput);
     return removed?.apply(this, arguments);
   };
   widget.refreshSearch = () => { clearTimeout(timer); runSearch(); };
+  widget.refreshWords = () => render(JSON.parse(widget.value));
   // Sent LoRAs are added at once under MooBox's name; this swaps in ComfyUI's file name and reads their trigger words.
   widget.completeSent = async (sentNames) => {
     for (const sent of sentNames) {
@@ -1096,22 +1226,6 @@ function triggerWidget(node, name) {
       empty.append(element("strong", "", "Ready for trigger words"), element("span", "", "Connect your loader’s trigger_words output, or enter words below."));
       list.append(empty);
     }
-    const wordPills = (index, group) => group.items.map((item, itemIndex) => {
-      const on = group.active && item.active;
-      const pill = element("span", "mb-pill");
-      pill.dataset.active = String(on);
-      // Enabling a word in a disabled group switches the group on and keeps its other words off.
-      const label = button(item.text, `Toggle word ${item.text}`, () => mutate(index, (value) => {
-        if (on) { value.items[itemIndex].active = false; return; }
-        if (!value.active) value.items.forEach((other) => { other.active = false; });
-        value.active = true;
-        value.items[itemIndex].active = true;
-      }));
-      label.setAttribute("aria-pressed", String(on));
-      label.classList.add("mb-pill-label");
-      pill.append(label, number(item.strength ?? 1, `Word weight ${item.text}`, (strength) => mutate(index, (value) => { value.items[itemIndex].strength = strength; })));
-      return pill;
-    });
     // Groups the source no longer produces stay editable in a dashed section until the user forgets them.
     const parked = element("div", "mb-absent");
     if (absent) {
@@ -1126,7 +1240,7 @@ function triggerWidget(node, name) {
       const groups = [...state.groups.entries()].filter(([, group]) => (group.present !== false) === present);
       if (pills && groups.length) {
         const cloud = element("div", "mb-pills");
-        for (const [index, group] of groups) cloud.append(...wordPills(index, group));
+        for (const [index, group] of groups) cloud.append(...wordPills(group, (action) => mutate(index, action)));
         target.append(cloud);
       }
       for (const [index, group] of pills ? [] : groups) {
@@ -1141,7 +1255,7 @@ function triggerWidget(node, name) {
         row.append(toggle(group.active, `Enable group ${group.text}`, (active) => update((item) => { item.active = active; })), identity,
           field("Weight", number(group.strength, `Group strength ${group.text}`, (strength) => update((item) => { item.strength = strength; }))));
         const words = element("div", "mb-pills");
-        words.append(...wordPills(index, group));
+        words.append(...wordPills(group, update));
         box.append(row, words);
         target.append(box);
       }
@@ -1177,7 +1291,7 @@ function triggerWidget(node, name) {
 }
 
 // MooBox LM's Send to ComfyUI: append switches a listed LoRA on with the sent strengths, replace keeps only the sent ones.
-registerLoraHandler(LOADER, {
+for (const comfyClass of [LOADER, COMBINED]) registerLoraHandler(comfyClass, {
   applyLoraCode(node, code, mode) {
     const widget = node.widgets.find((item) => item.name === "loras");
     const before = JSON.parse(widget.value);
@@ -1190,17 +1304,27 @@ registerLoraHandler(LOADER, {
 app.registerExtension({
   name: "MooBox.LoRAToolkit",
   getCustomWidgets() {
-    return { MOOBOX_LORAS: loaderWidget, MOOBOX_TRIGGERS: triggerWidget };
+    return {
+      MOOBOX_LORAS: (node, name) => loaderWidget(node, name),
+      MOOBOX_LORATRIGGERS: (node, name) => loaderWidget(node, name, true),
+      MOOBOX_TRIGGERS: triggerWidget,
+    };
   },
   beforeRegisterNodeDef(type, data) {
-    if (data.name !== LOADER && data.name !== TRIGGERS) return;
+    if (data.name !== LOADER && data.name !== TRIGGERS && data.name !== COMBINED) return;
     const previous = type.prototype.onExecuted;
     type.prototype.onExecuted = function (message) {
       previous?.apply(this, arguments);
       if (data.name === LOADER && message.trigger_words) syncConnected(this, message.trigger_words[0]);
       if (data.name === TRIGGERS && message.source) setTriggerSource(this, message.source[0]);
+      // An entry saved without words gets the ones the run read from its file, so they show up as pills.
+      if (data.name === COMBINED && message.file_words?.length) {
+        const widget = this.widgets.find((item) => item.name === "loras");
+        const read = new Map(message.file_words);
+        widget.value = JSON.stringify(JSON.parse(widget.value).map((entry) => (entry.words?.length || !read.has(entry.name) ? entry : { ...entry, words: read.get(entry.name) })));
+      }
     };
-    if (data.name === LOADER) {
+    if (data.name !== TRIGGERS) {
       const created = type.prototype.onNodeCreated;
       type.prototype.onNodeCreated = function () {
         created?.apply(this, arguments);
@@ -1210,12 +1334,19 @@ app.registerExtension({
           const changed = family.callback;
           family.callback = (...args) => { changed?.(...args); loras.refreshSearch(); };
         }
+        const defaultActive = this.widgets?.find((item) => item.name === "default_active");
+        if (defaultActive && loras) {
+          const changed = defaultActive.callback;
+          defaultActive.callback = (...args) => { changed?.(...args); loras.refreshWords(); };
+        }
       };
       const removed = type.prototype.onRemoved;
       type.prototype.onRemoved = function () {
         removed?.apply(this, arguments);
         this.widgets?.find((item) => item.name === "loras")?.closePopover();
       };
+    }
+    if (data.name === LOADER) {
       const connected = type.prototype.onConnectionsChange;
       type.prototype.onConnectionsChange = function () {
         connected?.apply(this, arguments);

@@ -293,3 +293,45 @@ export function activeWords(entries, mode = 0) {
   if (mode !== 0 && mode !== 3) return "";
   return entries.filter((entry) => entry.active !== false).flatMap((entry) => entry.words || []).join(",, ");
 }
+
+// LoRA Loader + Triggers keeps the choices per LoRA next to its words; groups without a saved choice start as default_active says.
+export function loraSelection(entry, defaultActive = true) {
+  const words = (entry.words || []).map((word) => word.trim()).filter(Boolean);
+  return { groups: reconcileWords(entry.selection || {}, [...new Set(words)].join(",, "), defaultActive).groups };
+}
+
+// Words typed in the node become groups of their own that start switched on and can be removed again.
+export function addWords(entry, text, defaultActive = true) {
+  const saved = new Set((entry.words || []).map(groupKey));
+  const added = splitWords(text, true).filter((word) => !saved.has(groupKey(word)));
+  if (!added.length) return entry;
+  const next = { ...entry, words: [...(entry.words || []), ...added] };
+  const selection = loraSelection(next, defaultActive);
+  const keys = new Set(added.map(groupKey));
+  for (const group of selection.groups) if (keys.has(groupKey(group.text))) Object.assign(group, { active: true, custom: true });
+  return { ...next, selection };
+}
+
+export function removeWords(entry, text) {
+  const kept = (item) => groupKey(item) !== groupKey(text);
+  return { ...entry, words: (entry.words || []).filter(kept), selection: { groups: (entry.selection?.groups || []).filter((group) => kept(group.text)) } };
+}
+
+// Written like Python's "%g" so the node shows the text it will output.
+const weighted = (text, strength = 1) => (Number(strength) === 1 ? text : `(${text}:${Number(Number(strength).toPrecision(6))})`);
+
+// The text and counts LoRA Loader + Triggers outputs for its entries, as filter_words in logic.py builds them.
+export function triggerOutput(entries, defaultActive = true) {
+  const active = entries.filter((entry) => entry.active !== false);
+  const parts = [];
+  let words = 0;
+  for (const entry of active) {
+    const groups = loraSelection(entry, defaultActive).groups.filter((group) => group.present && group.active).map((group) => {
+      const items = group.items.filter((item) => item.active !== false);
+      words += items.length;
+      return items.length ? weighted(items.map((item) => weighted(item.text, item.strength)).join(", "), group.strength) : "";
+    });
+    parts.push(groups.filter(Boolean).join(", "));
+  }
+  return { text: parts.filter(Boolean).join(", "), loras: active.length, words };
+}

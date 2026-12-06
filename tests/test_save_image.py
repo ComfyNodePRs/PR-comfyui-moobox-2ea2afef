@@ -128,6 +128,17 @@ class GraphTests(unittest.TestCase):
         })
         self.assertEqual(extract(prompt)["loras"], [("d.safetensors", 0.9), ("c", 0.3), ("b", 1.0), ("a.safetensors", 0.7), ("detail/eyes.safetensors", 0.5)])
 
+    def test_lora_loader_with_triggers_gives_its_loras_and_chosen_words(self):
+        selection = {"groups": [{"text": "b", "active": False, "strength": 1, "items": []}]}
+        loras = json.dumps([{"name": "a.safetensors", "strength": 0.7, "words": ["a", "b"], "selection": selection}, {"name": "off.safetensors", "active": False, "words": ["z"]}, {"name": "c.safetensors", "words": ["c"]}])
+        encode = {"clip": ["4", 0], "text": "1girl", "trigger_words": ["2", 2], "negative_mode": "text", "negative_text": "lowres"}
+        prompt = graph(**{"2": {"class_type": "MooBoxLoraTriggers", "inputs": {"model": ["1", 0], "loras": loras}}, "5": {"class_type": "MooBoxPromptEncode", "inputs": encode}})
+        result = extract(prompt)
+        self.assertEqual(result["prompt"], "1girl, a, c")
+        self.assertEqual(result["loras"][:2], [("a.safetensors", 0.7), ("c.safetensors", 1)])
+        prompt["2"]["inputs"]["default_active"] = False
+        self.assertEqual(extract(prompt)["prompt"], "1girl")
+
     def test_unet_loader_and_lora_manager_prompt(self):
         prompt = graph(**{"1": {"class_type": "UNETLoader", "inputs": {"unet_name": "flux.safetensors", "weight_dtype": "default"}},
                           "5": {"class_type": "Prompt (LoraManager)", "inputs": {"clip": ["4", 0], "text": "a cat", "trigger_words1": "trig"}}})

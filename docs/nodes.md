@@ -17,6 +17,20 @@ overview and the table of inputs and outputs.
   **Forget N absent** removes those saved selections.
   When the connected loader is bypassed or muted, no trigger words are output.
   The source input is collapsible; active counts stay visible.
+- **LoRA Loader + Triggers (MooBox)**: the loader and the trigger words in one node. It has the loader's
+  search, Quick Pick, details, reordering, strengths and **family** filter, and takes **Send to ComfyUI**
+  like the loader. Each card also shows the trigger words of its LoRA as pills: click a word to switch it
+  on or off and set its weight next to it. A group of several words (one trained-words entry with commas)
+  has its own switch and **Group** weight. **+ word** opens a field with tag autocomplete; Enter adds the
+  word to that LoRA and × removes a word you added (words from the metadata stay). Words of a LoRA that is
+  switched off are dimmed and left out. **Output** at the bottom shows the text the node sends, with a
+  copy button and the number of LoRAs and words that are on.
+  `default_active` sets whether word groups you have not touched start on (the default) or off; choices
+  you made are kept. `trigger_words` is the chosen text, ready for a prompt node: the words of each LoRA
+  in stack order, joined with commas, weights written as `(word:1.2)`. The choices are stored per LoRA in
+  the `loras` value (`selection`, next to `words`), so removing a LoRA forgets them. An entry saved
+  without words gets the words read from its file after the first run. It never writes to a connected
+  Trigger Words node. Save Image Advanced and the usage count of MooBox LM read this node like the loader.
 - **Image Compare (MooBox)**: connect two or more images (a new input appears
   automatically). Use the A and B dropdowns to choose which two to compare
   (⇄ swaps them; the first two connected are the default) and pick a mode:

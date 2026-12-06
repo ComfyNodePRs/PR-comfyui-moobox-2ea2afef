@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { activeLoraNames, activeWords, addLora, allWords, blockGroups, filterCount, filterLabel, folderRows, infoTabs, libraryRows, loraDetails, loraLabel, markdownBlocks, mergeLoraCode, parentFolder, pickerRows, pickLora, plainText, recipeEntries, recipeMeta, recipeRows, reconcileWords, rememberRecent, sameLora, splitWords, triggerGroups } from '../web/state.js';
+import { activeLoraNames, activeWords, addLora, addWords, allWords, blockGroups, filterCount, filterLabel, folderRows, infoTabs, libraryRows, loraDetails, loraLabel, loraSelection, markdownBlocks, mergeLoraCode, parentFolder, pickerRows, pickLora, plainText, recipeEntries, recipeMeta, recipeRows, reconcileWords, rememberRecent, removeWords, sameLora, splitWords, triggerGroups, triggerOutput } from '../web/state.js';
 
 test('labels split a LoRA name into its title and folder', () => {
   assert.deepEqual(loraLabel('chars\\style/ink.safetensors'), { title: 'ink', folder: 'chars / style' });
@@ -276,4 +276,44 @@ test('only active entries and active node modes produce live trigger previews', 
   assert.equal(activeWords(entries), 'alpha');
   assert.equal(activeWords(entries, 4), '');
   assert.equal(activeWords(entries, 2), '');
+});
+
+test('a LoRA selection lists its words as groups, keeps saved choices and starts new groups as the default says', () => {
+  const entry = { name: 'a', words: [' alpha, beta ', 'gamma', 'gamma', ''], selection: { groups: [{ text: 'gamma', active: false, strength: 1, items: [{ text: 'gamma', active: true }] }] } };
+  const on = loraSelection(entry);
+  assert.deepEqual(on.groups.map((group) => [group.text, group.active, group.present, group.items.map((item) => item.text)]), [['alpha, beta', true, true, ['alpha', 'beta']], ['gamma', false, true, ['gamma']]]);
+  assert.deepEqual(Object.keys(on), ['groups']);
+  assert.deepEqual(loraSelection(entry, false).groups.map((group) => group.active), [false, false]);
+  assert.equal(entry.selection.groups.length, 1);
+  assert.deepEqual(loraSelection({ name: 'bare' }), { groups: [] });
+  assert.deepEqual(loraSelection({ name: 'gone', words: [], selection: { groups: [{ text: 'old', active: true, items: [] }] } }).groups.map((group) => [group.text, group.present]), [['old', false]]);
+});
+
+test('typed words become removable groups that start on, and repeats add nothing', () => {
+  const entry = { name: 'a', words: ['alpha'] };
+  const added = addWords(entry, 'beta, gamma,, delta', false);
+  assert.deepEqual(added.words, ['alpha', 'beta, gamma', 'delta']);
+  assert.deepEqual(added.selection.groups.map((group) => [group.text, group.active, group.custom]), [['alpha', false, undefined], ['beta, gamma', true, true], ['delta', true, true]]);
+  assert.deepEqual(entry, { name: 'a', words: ['alpha'] });
+  assert.equal(addWords(added, ' alpha ,, delta,'), added);
+  assert.equal(addWords(added, '  '), added);
+  assert.deepEqual(addWords({ name: 'bare' }, 'one').words, ['one']);
+  const removed = removeWords(added, 'beta, gamma');
+  assert.deepEqual(removed.words, ['alpha', 'delta']);
+  assert.deepEqual(removed.selection.groups.map((group) => group.text), ['alpha', 'delta']);
+  assert.deepEqual(removeWords({ name: 'bare' }, 'x'), { name: 'bare', words: [], selection: { groups: [] } });
+});
+
+test('the trigger output matches what the node outputs: off LoRAs, groups and words dropped, weights applied', () => {
+  const selection = { groups: [
+    { text: 'a, b', active: true, strength: 1.2, items: [{ text: 'a', active: true, strength: 0.7 }, { text: 'b', active: true }] },
+    { text: 'c', active: false, strength: 1, items: [{ text: 'c', active: true }] },
+    { text: 'e', active: true, strength: 1, items: [{ text: 'e', active: false }] },
+  ] };
+  const entries = [{ name: 'one', words: ['a, b', 'c', 'd', 'e'], selection }, { name: 'off', active: false, words: ['z'] }, { name: 'two', words: ['c'] }, { name: 'bare' }];
+  assert.deepEqual(triggerOutput(entries), { text: '((a:0.7), b:1.2), d, c', loras: 3, words: 4 });
+  assert.deepEqual(triggerOutput(entries, false), { text: '((a:0.7), b:1.2)', loras: 3, words: 2 });
+  assert.deepEqual(triggerOutput([]), { text: '', loras: 0, words: 0 });
+  const weight = (strength) => triggerOutput([{ name: 'w', words: ['a'], selection: { groups: [{ text: 'a', active: true, strength: 1, items: [{ text: 'a', active: true, strength }] }] } }]).text;
+  assert.deepEqual([weight(1), weight('1'), weight(0.123456789), weight(2)], ['a', 'a', '(a:0.123457)', '(a:2)']);
 });

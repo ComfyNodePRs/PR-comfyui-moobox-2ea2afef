@@ -157,6 +157,92 @@ class LoaderTests(unittest.TestCase):
         self.assertEqual(result.result, ("",))
 
 
+class LoraTriggersTests(unittest.TestCase):
+    def setUp(self):
+        native.LoraLoader.reset_mock()
+        native.LoraLoader.return_value.load_lora = Mock(return_value=("patched_model", "patched_clip"))
+        directory = tempfile.TemporaryDirectory(ignore_cleanup_errors=True)
+        self.addCleanup(directory.cleanup)
+        self.folder = Path(directory.name)
+
+    def run_triggers(self, entries, **settings):
+        with patch.object(paths, "get_filename_list", return_value=["alpha.safetensors", "beta.safetensors"]), patch.object(paths, "get_full_path_or_raise", side_effect=lambda kind, name: str(self.folder / name)):
+            return pack.MooBoxLoraTriggers.execute("model", json.dumps(entries), **settings)
+
+    def test_loads_like_the_loader_and_outputs_the_words_of_each_lora(self):
+        entries = [{"name": "alpha", "strength": 0.8, "clipStrength": 0.5, "words": ["a, b", "c"]}, {"name": "beta", "words": ["c"]}]
+        output = self.run_triggers(entries, clip="clip", family="SDXL")
+        self.assertEqual(native.LoraLoader.return_value.load_lora.call_args_list, [(("model", "clip", "alpha.safetensors", 0.8, 0.5),), (("patched_model", "patched_clip", "beta.safetensors", 1.0, 1.0),)])
+        self.assertEqual(output.result, ("patched_model", "patched_clip", "a, b, c, c", "<lora:alpha:0.8:0.5> <lora:beta:1>"))
+        self.assertEqual(output.ui, {"file_words": []})
+
+    def test_inactive_loras_groups_and_words_are_left_out(self):
+        selection = {"groups": [
+            {"text": "a, b", "active": True, "strength": 1, "items": [{"text": "a", "active": False}, {"text": "b", "active": True}]},
+            {"text": "c", "active": False, "strength": 1, "items": [{"text": "c", "active": True}]},
+        ]}
+        entries = [{"name": "alpha", "words": ["a, b", "c", "d"], "selection": selection}, {"name": "beta", "active": False, "words": ["z"]}]
+        output = self.run_triggers(entries)
+        self.assertEqual(output.result[2:], ("b, d", "<lora:alpha:1>"))
+        native.LoraLoader.return_value.load_lora.assert_called_once()
+
+    def test_word_and_group_weights(self):
+        selection = {"groups": [{"text": "a, b", "active": True, "strength": 1.2, "items": [{"text": "a", "active": True, "strength": 0.7}, {"text": "b", "active": True}]}]}
+        self.assertEqual(self.run_triggers([{"name": "alpha", "words": ["a, b"], "selection": selection}]).result[2], "((a:0.7), b:1.2)")
+
+    def test_output_matches_the_preview_the_editor_shows(self):
+        # The same case as "the trigger output matches what the node outputs" in tests/state.test.mjs.
+        selection = {"groups": [
+            {"text": "a, b", "active": True, "strength": 1.2, "items": [{"text": "a", "active": True, "strength": 0.7}, {"text": "b", "active": True}]},
+            {"text": "c", "active": False, "strength": 1, "items": [{"text": "c", "active": True}]},
+            {"text": "e", "active": True, "strength": 1, "items": [{"text": "e", "active": False}]},
+        ]}
+        entries = [{"name": "alpha", "words": ["a, b", "c", "d", "e"], "selection": selection}, {"name": "gone", "active": False, "words": ["z"]}, {"name": "beta", "words": ["c"]}]
+        self.assertEqual(self.run_triggers(entries).result[2], "((a:0.7), b:1.2), d, c")
+        self.assertEqual(self.run_triggers(entries, default_active=False).result[2], "((a:0.7), b:1.2)")
+        weighted = {"groups": [{"text": "a", "active": True, "strength": 1, "items": [{"text": "a", "active": True, "strength": 0.123456789}]}]}
+        self.assertEqual(self.run_triggers([{"name": "alpha", "words": ["a"], "selection": weighted}]).result[2], "(a:0.123457)")
+
+    def test_default_active_decides_groups_without_a_saved_choice(self):
+        selection = {"groups": [{"text": "a", "active": True, "strength": 1, "items": [{"text": "a", "active": True}]}]}
+        entries = [{"name": "alpha", "words": ["a", "b"], "selection": selection}, {"name": "beta", "words": ["c"]}]
+        self.assertEqual(self.run_triggers(entries).result[2], "a, b, c")
+        self.assertEqual(self.run_triggers(entries, default_active=True).result[2], "a, b, c")
+        self.assertEqual(self.run_triggers(entries, default_active=False).result[2], "a")
+        self.assertEqual(self.run_triggers([{"name": "beta", "words": ["c"]}], default_active=False).result[2:], ("", "<lora:beta:1>"))
+
+    def test_words_read_from_the_file_are_reported_to_the_editor(self):
+        (self.folder / "alpha.metadata.json").write_text(json.dumps({"civitai": {"trainedWords": ["side", "two"]}}))
+        selection = {"groups": [{"text": "two", "active": False, "strength": 1, "items": []}]}
+        output = self.run_triggers([{"name": "alpha", "words": [], "selection": selection}, {"name": "beta"}])
+        self.assertEqual(output.result[2], "side")
+        self.assertEqual(output.ui, {"file_words": [["alpha", ["side", "two"]]]})
+
+    def test_empty_list_missing_files_and_traversal(self):
+        self.assertEqual(pack.MooBoxLoraTriggers.execute("model", "[]").result, ("model", None, "", ""))
+        self.assertIs(pack.MooBoxLoraTriggers.validate_inputs("[]", family="Any", default_active=True), True)
+        message = pack.MooBoxLoraTriggers.validate_inputs(json.dumps([{"name": "alpha"}, {"name": "missing"}, {"name": "gone", "active": False}]))
+        self.assertIn("'missing'", message)
+        self.assertNotIn("gone", message)
+        for name in ("missing", "../outside.safetensors"):
+            with self.assertRaises(ValueError):
+                self.run_triggers([{"name": name}])
+        native.LoraLoader.return_value.load_lora.assert_not_called()
+
+    def test_schema_matches_the_loader_plus_default_active(self):
+        captured = {}
+        named = types.SimpleNamespace(Input=lambda name, **kw: (name, kw), Output=lambda *a, **kw: a[0] if a else None)
+        fake = types.SimpleNamespace(Schema=lambda **kwargs: captured.update(kwargs) or kwargs, Model=named, Clip=named, String=named, Combo=named, Boolean=named)
+        with patch.object(pack, "io", fake):
+            pack.MooBoxLoraTriggers.define_schema()
+        self.assertEqual((captured["node_id"], captured["category"]), ("MooBoxLoraTriggers", "MooBox/LoRA"))
+        self.assertEqual([name for name, _ in captured["inputs"]], ["model", "loras", "clip", "family", "default_active"])
+        settings = dict(captured["inputs"])
+        self.assertEqual(settings["loras"]["extra_dict"], {"widgetType": "MOOBOX_LORATRIGGERS"})
+        self.assertEqual((settings["default_active"]["default"], settings["default_active"]["optional"], settings["family"]["socketless"]), (True, True, True))
+        self.assertEqual(captured["outputs"], ["MODEL", "CLIP", "trigger_words", "loaded_loras"])
+
+
 if __name__ == "__main__":
     unittest.main()
 

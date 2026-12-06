@@ -132,6 +132,7 @@ suggestions that come with MooBox.
 | --- | --- | --- | --- |
 | **LoRA Loader (MooBox)**<br>`MooBoxLoraLoader` | Loads as many LoRAs as you like. Search by name, switch each one on or off and set its strength. It also passes on the trigger words of the LoRAs you use. | `model`, `loras`, `clip` (optional), `family` (optional) | `MODEL`, `CLIP`, `trigger_words`, `loaded_loras` |
 | **Trigger Words (MooBox)**<br>`MooBoxTriggerWords` | Shows the trigger words of your LoRAs; click to turn words on or off and make them stronger or weaker. | `selection`, `default_active`, `trigger_words` (optional) | `filtered_trigger_words` |
+| **LoRA Loader + Triggers (MooBox)**<br>`MooBoxLoraTriggers` | The LoRA loader and the trigger words in one node. Every LoRA shows its own trigger words on its card; click them on or off, give them a weight or type your own. No wire between two nodes needed. | `model`, `loras`, `clip` (optional), `family` (optional), `default_active` (optional) | `MODEL`, `CLIP`, `trigger_words`, `loaded_loras` |
 | **Image Compare (MooBox)**<br>`MooBoxImageCompare` | Puts two pictures side by side, under a slider, blended, as a difference, or blinking. | `image1`, `image2`, … | none |
 
 **MooBox/Prompt**
@@ -218,6 +219,9 @@ This connects a LoRA to your checkpoint and adds its trigger words to your promp
 4. Connect Prompt Encode's `positive` and `negative`, and the loader's `MODEL`, to your KSampler.
 
 Now click trigger words on or off in the Trigger Words node, and they go into your prompt.
+
+Shorter: use **LoRA Loader + Triggers (MooBox)** instead of the two nodes. It shows the trigger words on each LoRA's card and
+its `trigger_words` output goes straight into Prompt Encode.
 
 ### Send a LoRA from the quick view
 

@@ -37,6 +37,7 @@ const labelled = (root, name) => find(root, (el) => el.attributes['aria-label'] 
 async function harness(fetchApi, manager = false) {
   let extension;
   const loraHandlers = new Map();
+  const released = [];
   let found = manager === true;
   const probe = Promise.resolve(manager).then((answer) => { found = answer; return answer; });
   const listeners = new Set();
@@ -68,6 +69,7 @@ async function harness(fetchApi, manager = false) {
       managerFound: () => found,
       registerLoraHandler: (comfyClass, handler) => loraHandlers.set(comfyClass, handler),
     },
+    './autocomplete.js': { release: (el) => released.push(el) },
     './icons.js': { glyph: () => new Element() },
     './state.js': state,
     './styles.js': {},
@@ -86,7 +88,7 @@ async function harness(fetchApi, manager = false) {
       return widget;
     },
   };
-  return { node, document, navigator, localStorage, extension, loraHandlers };
+  return { node, document, navigator, localStorage, extension, loraHandlers, released };
 }
 
 test('loader factory restores state synchronously and removes selected rows permanently', async () => {
@@ -876,7 +878,7 @@ test('a sent LoRA code is added at once and then completes its file name and tri
     if (path.includes('/words?name=style%5Cink.safetensors')) return { ok: true, json: async () => ({ words: ['inked'] }) };
     throw new Error(`unexpected ${path}`);
   });
-  assert.deepEqual([...loraHandlers.keys()], ['MooBoxLoraLoader']);
+  assert.deepEqual([...loraHandlers.keys()], ['MooBoxLoraLoader', 'MooBoxLoraTriggers']);
   const handler = loraHandlers.get('MooBoxLoraLoader');
   node.graph.afterChange = () => changes++;
   const { widget } = extension.getCustomWidgets().MOOBOX_LORAS(node, 'loras');
@@ -930,5 +932,262 @@ test('loader and trigger widgets use mb- classes whose colours all come from tok
   const read = (path) => readFile(new URL(path, import.meta.url), 'utf8');
   assert.doesNotMatch(await read('../web/widgets.js'), /kt-/);
   assert.match(await read('../web/moobox.css'), /css\/loras\.css/);
-  assert.doesNotMatch(await read('../web/css/loras.css'), /#[0-9a-f]{3,8}\b|rgba?\(|hsla?\(|\b(white|black)\b(?!-)/i);
+  assert.match(await read('../web/moobox.css'), /css\/loratriggers\.css/);
+  for (const sheet of ['loras', 'loratriggers']) assert.doesNotMatch(await read(`../web/css/${sheet}.css`), /#[0-9a-f]{3,8}\b|rgba?\(|hsla?\(|\b(white|black)\b(?!-)/i);
+});
+
+const STACK = [
+  { name: 'styles/ink.safetensors', strength: 0.8, clipStrength: 0.8, linked: true, active: true, words: ['ink wash, mono', 'sumi-e'] },
+  { name: 'neon.safetensors', strength: 1, clipStrength: 1, linked: true, active: true, words: ['neon'] },
+];
+const combined = async (fetchApi, manager) => {
+  const result = await harness(fetchApi, manager);
+  const type = { prototype: {} };
+  result.extension.beforeRegisterNodeDef(type, { name: 'MooBoxLoraTriggers' });
+  const { widget } = result.extension.getCustomWidgets().MOOBOX_LORATRIGGERS(result.node, 'loras', ['STRING', {}], {});
+  const defaultActive = { name: 'default_active', value: true };
+  result.node.widgets.push(defaultActive);
+  type.prototype.onNodeCreated.call(result.node);
+  const output = () => find(widget.element, (el) => el.className?.startsWith('mb-output-text')).textContent;
+  const counter = () => find(find(widget.element, (el) => el.className === 'mb-panel mb-output'), (el) => el.className === 'mb-muted').textContent;
+  return { ...result, type, widget, defaultActive, output, counter };
+};
+const custom = (name, detail) => Object.assign(new Event(name), { detail });
+
+test('the loader factories ignore the input data ComfyUI passes and only the combined one shows trigger words', async () => {
+  const { node, extension } = await harness();
+  const { widget } = extension.getCustomWidgets().MOOBOX_LORAS(node, 'loras', ['STRING', {}], {});
+  widget.value = JSON.stringify(STACK);
+  assert.equal(labelled(widget.element, 'Toggle word neon of neon.safetensors'), undefined);
+  assert.equal(find(widget.element, (el) => el.className === 'mb-panel mb-output'), undefined);
+  assert.equal(find(widget.element, (el) => el.className === 'mb-thumb mb-lora-thumb'), undefined);
+  widget.onRemove();
+});
+
+test('LoRA Loader + Triggers shows the words of each LoRA as pills and outputs the ones that are on', async () => {
+  const { widget, output, counter } = await combined();
+  widget.value = JSON.stringify(STACK);
+  assert.equal(output(), 'ink wash, mono, sumi-e, neon');
+  assert.equal(counter(), '2 LoRAs on · 4 words active');
+  assert.equal(find(widget.element, (el) => el.className === 'mb-thumb mb-lora-thumb').src, '/moobox-lora/preview?name=styles%2Fink.safetensors');
+  assert.ok(find(widget.element, (el) => el.className === 'mb-muted mb-lora-folder' && el.textContent === 'styles'));
+  labelled(widget.element, 'Toggle word mono of styles/ink.safetensors').click();
+  const weight = labelled(widget.element, 'Word weight sumi-e of styles/ink.safetensors');
+  weight.value = '1.3';
+  weight.dispatchEvent(new Event('change'));
+  const saved = JSON.parse(widget.value);
+  assert.deepEqual(saved[0].selection.groups.map((group) => [group.text, group.active, group.items.map((item) => [item.active, item.strength])]),
+    [['ink wash, mono', true, [[true, undefined], [false, undefined]]], ['sumi-e', true, [[true, 1.3]]]]);
+  assert.equal(saved[1].selection, undefined);
+  assert.deepEqual(saved[0].words, STACK[0].words);
+  assert.equal(output(), 'ink wash, (sumi-e:1.3), neon');
+  assert.equal(counter(), '2 LoRAs on · 3 words active');
+  const enable = labelled(widget.element, 'Enable styles/ink.safetensors');
+  enable.checked = false;
+  enable.dispatchEvent(new Event('change'));
+  assert.equal(output(), 'neon');
+  assert.equal(counter(), '1 LoRA on · 1 word active');
+  assert.equal(find(widget.element, (el) => el.className === 'mb-card mb-lora').dataset.active, 'false');
+  assert.equal(JSON.parse(widget.value)[0].selection.groups[1].items[0].strength, 1.3);
+  widget.onRemove();
+});
+
+test('a group of several words has its own switch and weight, a single word does not', async () => {
+  const { widget, output } = await combined();
+  widget.value = JSON.stringify(STACK);
+  assert.equal(labelled(widget.element, 'Enable group sumi-e of styles/ink.safetensors'), undefined);
+  const group = find(widget.element, (el) => el.attributes['aria-label'] === 'Group ink wash, mono of styles/ink.safetensors');
+  assert.equal(group.attributes.role, 'group');
+  const weight = labelled(group, 'Group weight ink wash, mono of styles/ink.safetensors');
+  weight.value = '0.5';
+  weight.dispatchEvent(new Event('change'));
+  assert.equal(output(), '(ink wash, mono:0.5), sumi-e, neon');
+  const enable = labelled(widget.element, 'Enable group ink wash, mono of styles/ink.safetensors');
+  enable.checked = false;
+  enable.dispatchEvent(new Event('change'));
+  assert.equal(output(), 'sumi-e, neon');
+  labelled(widget.element, 'Toggle word mono of styles/ink.safetensors').click();
+  assert.equal(output(), '(mono:0.5), sumi-e, neon');
+  widget.onRemove();
+});
+
+test('the copy button copies the output and is disabled without active words', async () => {
+  const { navigator, widget, defaultActive, output } = await combined();
+  widget.value = JSON.stringify(STACK);
+  labelled(widget.element, 'Copy trigger words').click();
+  await tick();
+  assert.deepEqual(navigator.copied, ['ink wash, mono, sumi-e, neon']);
+  assert.ok(find(widget.element, (el) => el.attributes.role === 'status' && el.textContent === 'Copied trigger words'));
+  defaultActive.value = false;
+  defaultActive.callback(false);
+  assert.equal(output(), 'No trigger words are switched on.');
+  assert.equal(labelled(widget.element, 'Copy trigger words').disabled, true);
+  widget.onRemove();
+});
+
+test('default_active only decides groups without a saved choice and its change re-renders the pills', async () => {
+  const { widget, defaultActive, output } = await combined();
+  widget.value = JSON.stringify(STACK);
+  labelled(widget.element, 'Toggle word neon of neon.safetensors').click();
+  labelled(widget.element, 'Toggle word neon of neon.safetensors').click();
+  assert.equal(output(), 'ink wash, mono, sumi-e, neon');
+  defaultActive.value = false;
+  defaultActive.callback(false);
+  assert.equal(output(), 'neon');
+  assert.equal(labelled(widget.element, 'Toggle word sumi-e of styles/ink.safetensors').attributes['aria-pressed'], 'false');
+  labelled(widget.element, 'Toggle word sumi-e of styles/ink.safetensors').click();
+  assert.equal(output(), 'sumi-e, neon');
+  assert.deepEqual(JSON.parse(widget.value)[0].selection.groups.map((group) => group.active), [false, true]);
+  widget.onRemove();
+});
+
+test('typed words are added with the field kept open, can be removed again and Escape closes the field', async () => {
+  const { document, widget, released, output } = await combined();
+  widget.value = JSON.stringify(STACK);
+  const field = () => labelled(widget.element, 'New trigger word for neon.safetensors');
+  assert.equal(field(), undefined);
+  labelled(widget.element, 'Add a trigger word to neon.safetensors').click();
+  assert.equal(document.activeElement, field());
+  assert.equal(field().dataset.mbTagPicker, '1');
+  field().dispatchEvent(custom('mb-tag', 'blue eyes'));
+  assert.equal(document.activeElement, field());
+  field().dispatchEvent(custom('mb-tag', 'neon'));
+  field().dispatchEvent(custom('mb-tag', 'rain, night'));
+  const saved = JSON.parse(widget.value)[1];
+  assert.deepEqual(saved.words, ['neon', 'blue eyes', 'rain, night']);
+  assert.deepEqual(saved.selection.groups.map((group) => [group.text, group.active, group.custom]), [['neon', true, undefined], ['blue eyes', true, true], ['rain, night', true, true]]);
+  assert.equal(output(), 'ink wash, mono, sumi-e, neon, blue eyes, rain, night');
+  assert.equal(labelled(widget.element, 'Remove word neon of neon.safetensors'), undefined);
+  assert.equal(labelled(widget.element, 'Add a trigger word to styles/ink.safetensors').dataset.mbTagPicker, undefined);
+  const open = field();
+  key(open, 'Escape');
+  assert.equal(field(), undefined);
+  assert.deepEqual(released, [open]);
+  assert.equal(document.activeElement, labelled(widget.element, 'Add a trigger word to neon.safetensors'));
+  labelled(widget.element, 'Remove word rain, night of neon.safetensors').click();
+  labelled(widget.element, 'Remove word blue eyes of neon.safetensors').click();
+  assert.deepEqual(JSON.parse(widget.value)[1].words, ['neon']);
+  assert.deepEqual(JSON.parse(widget.value)[1].selection.groups.map((group) => group.text), ['neon']);
+  assert.equal(field(), undefined);
+  widget.onRemove();
+});
+
+test('leaving the empty word field closes it, a filled one stays', async () => {
+  const { widget } = await combined();
+  widget.value = JSON.stringify(STACK);
+  const field = () => labelled(widget.element, 'New trigger word for neon.safetensors');
+  labelled(widget.element, 'Add a trigger word to neon.safetensors').click();
+  field().value = 'half typed';
+  field().dispatchEvent(new Event('blur'));
+  assert.ok(field());
+  field().value = ' ';
+  field().dispatchEvent(new Event('blur'));
+  assert.equal(field(), undefined);
+  assert.ok(labelled(widget.element, 'Add a trigger word to neon.safetensors'));
+  widget.onRemove();
+});
+
+test('a LoRA without words says so and still takes typed words', async () => {
+  const { widget, output } = await combined();
+  widget.value = JSON.stringify([{ name: 'plain.safetensors', strength: 1, clipStrength: 1, active: true, words: [] }]);
+  assert.ok(find(widget.element, (el) => el.textContent === 'No trigger words'));
+  assert.equal(output(), 'No trigger words are switched on.');
+  labelled(widget.element, 'Add a trigger word to plain.safetensors').click();
+  labelled(widget.element, 'New trigger word for plain.safetensors').dispatchEvent(custom('mb-tag', 'mine'));
+  assert.equal(find(widget.element, (el) => el.textContent === 'No trigger words'), undefined);
+  assert.equal(output(), 'mine');
+  assert.equal(find(widget.element, (el) => el.className === 'mb-panel mb-output').hidden, false);
+  widget.value = '[]';
+  assert.ok(find(widget.element, (el) => el.textContent === 'Search above and choose a result to add your first LoRA. Its trigger words show up on its card.'));
+  assert.equal(find(widget.element, (el) => el.className === 'mb-panel mb-output').hidden, true);
+  widget.onRemove();
+});
+
+test('LoRA Loader + Triggers never writes to connected Trigger Words nodes', async () => {
+  const { node, type, widget } = await combined();
+  let writes = 0;
+  const target = { comfyClass: 'MooBoxTriggerWords', widgets: [{ name: 'selection', get value() { return '{"source":"","groups":[]}'; }, set value(_) { writes++; } }] };
+  node.outputs = [{}, {}, { links: [1] }];
+  Object.assign(node.graph, { links: { 1: { target_id: 7 } }, getNodeById: () => target });
+  widget.value = JSON.stringify(STACK);
+  labelled(widget.element, 'Toggle word neon of neon.safetensors').click();
+  type.prototype.onExecuted.call(node, { file_words: [] });
+  assert.equal(writes, 0);
+  assert.equal(type.prototype.onConnectionsChange, undefined);
+  widget.onRemove();
+});
+
+test('a run fills in the words read from the file only for entries without words', async () => {
+  const { node, type, widget, output } = await combined();
+  node.graph.afterChange = () => assert.fail('a run is not an undo step');
+  widget.value = JSON.stringify([{ name: 'bare', strength: 1, active: true, words: [] }, { name: 'kept', strength: 1, active: true, words: ['mine'] }]);
+  type.prototype.onExecuted.call(node, {});
+  type.prototype.onExecuted.call(node, { file_words: [] });
+  type.prototype.onExecuted.call(node, { file_words: [['gone', ['x']], ['kept', ['other']]] });
+  assert.deepEqual(JSON.parse(widget.value).map((entry) => entry.words), [[], ['mine']]);
+  type.prototype.onExecuted.call(node, { file_words: [['bare', ['from file', 'two']]] });
+  assert.deepEqual(JSON.parse(widget.value).map((entry) => entry.words), [['from file', 'two'], ['mine']]);
+  assert.equal(output(), 'from file, two, mine');
+  assert.ok(labelled(widget.element, 'Toggle word two of bare'));
+  widget.onRemove();
+});
+
+test('a sent LoRA code reaches LoRA Loader + Triggers and keeps the choices of LoRAs that stay', async () => {
+  const { node, widget, loraHandlers, output } = await combined(async (path) => {
+    if (path.includes('/search?q=ink')) return ok({ names: ['style\\ink.safetensors'], total: 1 });
+    if (path.includes('/words?name=style%5Cink.safetensors')) return ok({ words: ['inked'] });
+    throw new Error(`unexpected ${path}`);
+  });
+  widget.value = JSON.stringify([STACK[1]]);
+  labelled(widget.element, 'Toggle word neon of neon.safetensors').click();
+  loraHandlers.get('MooBoxLoraTriggers').applyLoraCode(node, '<lora:neon:0.5><lora:style/ink:0.6>', 'append');
+  await settle();
+  const saved = JSON.parse(widget.value);
+  assert.deepEqual(saved.map((entry) => [entry.name, entry.strength, entry.words]), [['neon.safetensors', 0.5, ['neon']], ['style\\ink.safetensors', 0.6, ['inked']]]);
+  assert.equal(saved[0].selection.groups[0].items[0].active, false);
+  assert.equal(output(), 'inked');
+  widget.onRemove();
+});
+
+test('removing LoRA Loader + Triggers leaves nothing behind: word field, popover, Quick Pick, preview, requests and timers', async () => {
+  const paths = [];
+  const signals = [];
+  const { node, document, type, widget, released } = await combined((path, options = {}) => {
+    paths.push(path);
+    signals.push(options.signal);
+    return new Promise(() => {});
+  }, MANAGER);
+  widget.value = JSON.stringify(STACK);
+  const thumb = find(widget.element, (el) => el.className === 'mb-thumb mb-lora-thumb');
+  const removeNode = () => { type.prototype.onRemoved.call(node); widget.onRemove(); };
+
+  thumb.dispatchEvent(new Event('pointerenter'));
+  assert.deepEqual(document.body.children.map((el) => el.className), ['mb-popup mb-preview']);
+  thumb.dispatchEvent(new Event('pointerleave'));
+  assert.equal(document.body.children.length, 0);
+
+  thumb.dispatchEvent(new Event('pointerenter'));
+  labelled(widget.element, 'Show details for neon.safetensors').click();
+  labelled(widget.element, 'Add a trigger word to neon.safetensors').click();
+  const field = labelled(widget.element, 'New trigger word for neon.safetensors');
+  const search = find(widget.element, (el) => el.type === 'search');
+  search.value = 'ink';
+  search.dispatchEvent(new Event('input'));
+  assert.equal(document.body.children.length, 2);
+  assert.equal(document.listeners.size, 1);
+  removeNode();
+  assert.equal(document.body.children.length, 0);
+  assert.equal(document.listeners.size, 0);
+  assert.deepEqual(released, [field]);
+  assert.ok(signals.length > 0 && signals.every((signal) => signal.aborted));
+  const requests = paths.length;
+  await new Promise((resolve) => setTimeout(resolve, 220));
+  assert.equal(paths.length, requests);
+
+  labelled(widget.element, 'Quick Pick from MooBox').click();
+  assert.equal(document.body.children.length, 1);
+  removeNode();
+  assert.equal(document.body.children.length, 0);
+  assert.equal(document.listeners.size, 0);
+  assert.ok(signals.every((signal) => signal.aborted));
 });

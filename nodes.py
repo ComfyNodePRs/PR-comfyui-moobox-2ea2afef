@@ -56,6 +56,40 @@ def file_words(path: str) -> list[str]:
         return []
 
 
+def missing_loras(loras: str) -> str | bool:
+    files = folder_paths.get_filename_list("loras")
+    problems = []
+    for entry in read_state(loras):
+        if entry.get("active", True):
+            try:
+                resolve_lora_name(entry["name"], files)
+            except ValueError as error:
+                problems.append(str(error))
+    return "; ".join(problems) or True
+
+
+def load_loras(model, clip, loras: str):
+    """Apply the active entries with the native loader; returns the model, the clip, the loaded tags and each applied entry with its trigger words."""
+    native = nodes.LoraLoader()
+    loaded = []
+    words = []
+    files = folder_paths.get_filename_list("loras")
+    for entry in read_state(loras):
+        if not entry.get("active", True):
+            continue
+        name = resolve_lora_name(entry["name"], files)
+        strength = float(entry.get("strength", 1))
+        clip_strength = float(entry.get("clipStrength", strength))
+        model, clip = native.load_lora(model, clip, name, strength, clip_strength)
+        loaded.append(lora_tag(name, strength, clip_strength))
+        words.append((entry, entry.get("words") or file_words(folder_paths.get_full_path_or_raise("loras", name))))
+    return model, clip, " ".join(loaded), words
+
+
+FAMILY_TOOLTIP = "Only show LoRAs of this model family in the search, read from the file header. SDXL also covers Illustrious, NoobAI, Pony and SD 1.5. Unknown lists files that match no family. Search filter only; added LoRAs are kept."
+FAMILIES = ["Any", "SDXL", "Anima", "Krea 2", "MOSS", "Unknown"]
+
+
 class MooBoxLoraLoader(io.ComfyNode):
     @classmethod
     def define_schema(cls):
@@ -67,42 +101,51 @@ class MooBoxLoraLoader(io.ComfyNode):
                 io.Model.Input("model"),
                 io.String.Input("loras", default="[]", extra_dict={"widgetType": "MOOBOX_LORAS"}),
                 io.Clip.Input("clip", optional=True),
-                io.Combo.Input("family", options=["Any", "SDXL", "Anima", "Krea 2", "MOSS", "Unknown"], default="Any", optional=True, socketless=True,
-                               tooltip="Only show LoRAs of this model family in the search, read from the file header. SDXL also covers Illustrious, NoobAI, Pony and SD 1.5. Unknown lists files that match no family. Search filter only; added LoRAs are kept."),
+                io.Combo.Input("family", options=FAMILIES, default="Any", optional=True, socketless=True, tooltip=FAMILY_TOOLTIP),
             ],
             outputs=[io.Model.Output("MODEL"), io.Clip.Output("CLIP"), io.String.Output("trigger_words"), io.String.Output("loaded_loras")],
         )
 
     @classmethod
     def validate_inputs(cls, loras, **kwargs):
-        files = folder_paths.get_filename_list("loras")
-        problems = []
-        for entry in read_state(loras):
-            if entry.get("active", True):
-                try:
-                    resolve_lora_name(entry["name"], files)
-                except ValueError as error:
-                    problems.append(str(error))
-        return "; ".join(problems) or True
+        return missing_loras(loras)
 
     @classmethod
     def execute(cls, model, loras, clip=None, family="Any"):
-        entries = read_state(loras)
-        native = nodes.LoraLoader()
-        loaded = []
-        words = []
-        files = folder_paths.get_filename_list("loras")
-        for entry in entries:
-            if not entry.get("active", True):
-                continue
-            name = resolve_lora_name(entry["name"], files)
-            strength = float(entry.get("strength", 1))
-            clip_strength = float(entry.get("clipStrength", strength))
-            model, clip = native.load_lora(model, clip, name, strength, clip_strength)
-            loaded.append(lora_tag(name, strength, clip_strength))
-            words.append(entry.get("words") or file_words(folder_paths.get_full_path_or_raise("loras", name)))
-        message = merge_words(words)
-        return io.NodeOutput(model, clip, message, " ".join(loaded), ui={"trigger_words": [message]})
+        model, clip, loaded, words = load_loras(model, clip, loras)
+        message = merge_words([found for _, found in words])
+        return io.NodeOutput(model, clip, message, loaded, ui={"trigger_words": [message]})
+
+
+class MooBoxLoraTriggers(io.ComfyNode):
+    @classmethod
+    def define_schema(cls):
+        return io.Schema(
+            node_id="MooBoxLoraTriggers",
+            display_name="LoRA Loader + Triggers (MooBox)",
+            category="MooBox/LoRA",
+            description="Loads a stack of LoRAs and outputs the trigger words you switched on for each of them.",
+            inputs=[
+                io.Model.Input("model"),
+                io.String.Input("loras", default="[]", extra_dict={"widgetType": "MOOBOX_LORATRIGGERS"}),
+                io.Clip.Input("clip", optional=True),
+                io.Combo.Input("family", options=FAMILIES, default="Any", optional=True, socketless=True, tooltip=FAMILY_TOOLTIP),
+                io.Boolean.Input("default_active", default=True, optional=True, tooltip="Initial state of new word groups. Existing selections are kept."),
+            ],
+            outputs=[io.Model.Output("MODEL"), io.Clip.Output("CLIP"), io.String.Output("trigger_words"), io.String.Output("loaded_loras")],
+        )
+
+    @classmethod
+    def validate_inputs(cls, loras, **kwargs):
+        return missing_loras(loras)
+
+    @classmethod
+    def execute(cls, model, loras, clip=None, family="Any", default_active=True):
+        model, clip, loaded, words = load_loras(model, clip, loras)
+        parts = [filter_words(merge_words([found]), entry.get("selection", {"groups": []}), default_active) for entry, found in words]
+        # The editor stores words read from the file on entries that came without any, so their pills show up.
+        read = [[entry["name"], found] for entry, found in words if found and not entry.get("words")]
+        return io.NodeOutput(model, clip, ", ".join(part for part in parts if part), loaded, ui={"file_words": read})
 
 
 class MooBoxTriggerWords(io.ComfyNode):

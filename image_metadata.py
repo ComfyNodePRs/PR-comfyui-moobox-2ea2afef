@@ -6,7 +6,7 @@ import re
 from collections import Counter, deque
 from datetime import datetime
 
-from .logic import filter_words, format_tags, join_prompt, order_illustrious, read_state
+from .logic import filter_words, format_tags, join_prompt, merge_words, order_illustrious, read_state
 
 # Reads the API prompt graph to describe how an image was made, and plans file names for MooBox Save Image.
 # Nothing here imports ComfyUI, so it runs in the tests as is.
@@ -70,6 +70,15 @@ def loader_words(graph, inputs, index):
     return ",, ".join(word for entry in entries for word in entry.get("words", []))
 
 
+def lora_trigger_words(graph, inputs, index):
+    if index != 2:
+        return None
+    default_active = bool(graph.value(inputs.get("default_active", True)))
+    entries = [entry for entry in lora_entries(graph.value(inputs.get("loras", "[]"))) if entry.get("active", True)]
+    parts = [filter_words(merge_words([entry.get("words", [])]), entry.get("selection", {"groups": []}), default_active) for entry in entries]
+    return ", ".join(part for part in parts if part)
+
+
 def seeds(graph, inputs, index):
     values = read_state(graph.value(inputs.get("seeds", "[]")))
     return values[index] if index < len(values) and values[index] != -1 else None
@@ -97,6 +106,7 @@ VALUE_NODES = {
     "MooBoxIllustriousTags": illustrious_tags,
     "MooBoxTriggerWords": trigger_words,
     "MooBoxLoraLoader": loader_words,
+    "MooBoxLoraTriggers": lora_trigger_words,
     "Prompt (LoraManager)": lambda graph, inputs, index: lm_prompt(graph, inputs) if index == 1 else None,
     "MooBoxPromptEncode": prompt_encode,
 }
@@ -114,7 +124,7 @@ def manager_loras(graph, inputs):
 
 
 # Nodes that apply several LoRAs: (graph, inputs) -> [(name, strength)].
-LORA_NODES = {"MooBoxLoraLoader": moobox_loras, "Lora Loader (LoraManager)": manager_loras, "Lora Stacker (LoraManager)": manager_loras}
+LORA_NODES = {"MooBoxLoraLoader": moobox_loras, "MooBoxLoraTriggers": moobox_loras, "Lora Loader (LoraManager)": manager_loras, "Lora Stacker (LoraManager)": manager_loras}
 
 
 class Graph:
