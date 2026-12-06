@@ -40,7 +40,7 @@ Run the full set before a merge. For the web app, run `bun run vitest run` and `
 
 `tests/test_public_clean.py` scans the tracked text files for local user paths and for names that must not appear outside the credits; it is part of `--smoke` and runs for every `--changed` set.
 
-The node, page and environment variable tables in the README are generated: after adding, removing or renaming one, run `python scripts/update_readme.py` and write the description of a new row by hand. `python scripts/update_readme.py --check` fails when the README is out of date.
+The node and environment variable tables in the README are generated: after adding, removing or renaming one, run `python scripts/update_readme.py` and write the description of a new row by hand. `python scripts/update_readme.py --check` fails when the README is out of date.
 
 Async tests wait for a condition with `wait_support.until` or an injected fake clock, never with a fixed sleep followed by an assertion; only the `*_load` modules measure wall-clock time.
 
