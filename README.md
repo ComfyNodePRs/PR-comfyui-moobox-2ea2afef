@@ -198,11 +198,13 @@ suggestions that come with MooBox.
    folder. Then press **Start scan**. After that, MooBox LM looks for new files each time ComfyUI starts. Press **Refresh** (or
    `R`) to look again right away.
 5. Open **Settings** and fill in what you need:
-   - Under **Civitai & metadata**, paste your Civitai API key, a personal code you create on the Civitai website. MooBox LM uses
+   - Under **General > Accounts**, paste your Civitai API key, a personal code you create on the Civitai website. MooBox LM uses
      it to look up and download models. If you download from Hugging Face, paste your Hugging Face token there too.
    - Under **Library & folders**, you can add **extra folders** with models that ComfyUI does not know about. Only MooBox LM shows
-     these; ComfyUI and its loader nodes do not. Restart ComfyUI after adding one. Here you also switch on Other models, Workflows
-     and Wildcards, and choose their folders.
+     these; ComfyUI and its loader nodes do not. Restart ComfyUI after adding one; the page reminds you until you have. Here you
+     also switch on Other models, Workflows and Wildcards, and choose their folders.
+   - Press **Save changes** or Ctrl+S to keep your edits. Pressing Enter in a field never saves. Cards marked **Applies
+     immediately**, such as the theme, work without saving.
 
 Upgrading from a previous installation? If MooBox LM finds its settings on the first start, it copies them and the usage
 counts once. The old files are left as they are.
@@ -303,7 +305,7 @@ command that converts a whole folder at once.
 aria2c is a free download program. MooBox LM can use it for your downloads.
 
 1. Install aria2c yourself. MooBox never downloads or installs it.
-2. In **Settings > Downloads > Download queue**, set **Download backend** to `aria2`.
+2. In **Settings > Downloads > Queue**, set **Download engine** to `aria2`.
 3. If your computer cannot find aria2c by itself, fill in **aria2c executable**: the full path to the program, for example
    `C:\Tools\aria2\aria2c.exe`.
 
@@ -323,18 +325,21 @@ To go back, choose **Next to the models** and move the files again.
 
 | Tab | What you set there |
 | --- | --- |
-| General | Blur pictures for adults, or hide them; where the settings are stored. |
+| General | Blur pictures for adults, or hide them; your Civitai key and Hugging Face token; where the settings are stored. |
 | Interface | Theme and how compact the pages are; how copied LoRA text looks; nodes that should never receive a sent model. |
-| Library & folders | Default folders, Other models, Workflows and wildcards, extra folders, where model information is kept, the recipes folder, the trash. |
-| Downloads | How many downloads at once, aria2c, which base models to skip, folder and file names for new downloads. |
+| Library & folders | Default folders, Other models, Workflows and wildcards, extra folders, where model information is kept, the recipes folder, auto-organize. |
+| Downloads | How many downloads at once and aria2c, which downloads to skip, and per model type the folder and file name of new downloads, with a live example from your own library. |
 | Example images | Where example images go and whether they download by themselves. |
-| Civitai & metadata | Your Civitai key and Hugging Face token, which sites to ask for model information, update checks. |
+| Civitai & metadata | Which sites to ask for model information, update checks, the metadata archive. |
 | Integrations | Your AI service; a proxy. |
-| Backups & maintenance | Automatic backups, download and restore a backup, diagnostics. |
+| Backups & maintenance | Automatic backups, download and restore a backup, how long deleted items stay, diagnostics. |
 | About | Version, your setup, credits and licences. |
 
+The search box finds a setting in any tab, also one that only shows after you switch on another setting; it then opens that
+other setting. Lists such as priority tags and skipped base models suggest the tags and base models of your library as you type.
+
 The Civitai & metadata tab also lets you download a large **metadata archive**, an offline copy of Civitai's model information.
-MooBox LM does not use it for look-ups yet: that part is still being checked.
+MooBox LM does not use it for look-ups yet: that part is still being checked, so the card is marked **Experimental**.
 
 ## What you need
 
