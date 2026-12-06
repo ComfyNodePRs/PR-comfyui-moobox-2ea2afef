@@ -14,7 +14,8 @@
  *   Discard, Save) that only appears with unsaved edits, per-field "Reset"
  *   when a value differs from its default and "Reset tab to defaults…" with
  *   a confirm that lists what changes. Nothing is stored before Save.
- * - Unsaved-changes guard on route leave and tab close.
+ * - Unsaved-changes guard on route leave and tab close. Ctrl+S saves; Enter in a field never does.
+ * - Discard offers Undo; a saved setting that needs a restart keeps a notice until the server restarted.
  */
 import { computed, nextTick, onMounted, ref, shallowRef, watch } from 'vue'
 import { onBeforeRouteLeave, useRoute, useRouter } from 'vue-router'
@@ -34,6 +35,7 @@ import { createModelApi } from '@/api/endpoints'
 import { systemApi } from '@/api/maintenance'
 import { ALL_FIELDS, LLM_PRESETS, SETTINGS_SECTIONS } from '@/config/settingsSchema'
 import { DEFAULT_SETTINGS_TAB, SETTINGS_TAB_STORAGE_KEY, SETTINGS_TABS } from '@/config/settingsTabs'
+import { SHORTCUTS } from '@/config/shortcuts'
 import { useConfirm, useToasts, copyText } from '@/composables/useFeedback'
 import { useLlmModels } from '@/composables/useLlmModels'
 import { confirmLeave, useSettingsForm } from '@/composables/useSettingsForm'
@@ -233,8 +235,23 @@ async function resetTab(): Promise<void> {
   toasts.push(t('set.resetTabDone', { count: plan.length }))
 }
 
+/** Restart-effect settings saved while this server process ran; cleared once the server reports another start. */
+const pendingRestart = useLocalStorage<{ started: number; keys: string[] }>('lm-ui.settings.pendingRestart', { started: 0, keys: [] }, { onError: () => undefined })
+const serverStarted = computed(() => Number(server.value?.server_started ?? 0))
+const restartLabels = computed(() =>
+  pendingRestart.value.keys.length && pendingRestart.value.started === serverStarted.value ? pendingRestart.value.keys.map((key) => ALL_FIELDS.find((f) => f.key === key)).filter(Boolean).map((f) => t(f!.label)) : [],
+)
+watch(serverStarted, (started) => {
+  if (started && pendingRestart.value.keys.length && pendingRestart.value.started !== started) pendingRestart.value = { started: 0, keys: [] }
+})
+
 async function save(): Promise<void> {
-  await form.save()
+  const restartKeys = changed.value.filter((key) => ALL_FIELDS.find((f) => f.key === key)?.effect === 'restart')
+  const started = serverStarted.value
+  if ((await form.save()) && restartKeys.length && started) {
+    const keys = pendingRestart.value.started === started ? pendingRestart.value.keys : []
+    pendingRestart.value = { started, keys: [...new Set([...keys, ...restartKeys])] }
+  }
   if (saveError.value) await nextTick(() => document.getElementById('settings-save-error')?.focus())
   else if (showErrors.value && Object.keys(errors.value).length) {
     // Validation failed: open the tab of the first invalid field.
@@ -243,6 +260,20 @@ async function save(): Promise<void> {
     if (tab) await reveal(tab.id, { fieldKey: key })
   }
 }
+
+/** Discards every unsaved edit; the toast offers Undo (puts the edits back as unsaved changes). */
+function discard(): void {
+  const before = draft.value
+  const count = changed.value.length
+  form.discard()
+  if (before && count) toasts.push(t('set.discarded', { count }), 'info', 10000, { label: t('actions.undo'), run: () => (draft.value = before) })
+}
+
+useEventListener(window, 'keydown', (event: KeyboardEvent) => {
+  if (!(event.ctrlKey || event.metaKey) || event.altKey || event.shiftKey || event.key.toLowerCase() !== 's') return
+  event.preventDefault()
+  if (dirty.value && !saving.value) void save()
+})
 
 const unsavedLabel = computed(() => (changed.value.length === 1 ? t('set.unsavedOne') : t('set.unsavedCount', { count: changed.value.length })))
 const showBar = computed(() => dirty.value || saving.value || !!saveError.value)
@@ -334,6 +365,13 @@ const savedArchiveUrl = computed(() => String(server.value?.metadata_archive_url
             <button type="button" class="lm-btn lm-btn--sm" @click="load()"><AppIcon name="refresh" :size="14" />{{ t('common.retry') }}</button>
           </div>
 
+          <!-- Saved settings that wait for a restart (until the server reports a new start) -->
+          <div v-if="restartLabels.length" class="flex flex-wrap items-center gap-3 rounded-md hairline border-warning bg-warning-soft px-4 py-3 text-sm" role="status" data-testid="restart-notice">
+            <AppIcon name="alert" :size="18" class="flex-none text-warning" />
+            <p class="min-w-0 flex-1 text-fg">{{ t('set.restartPending', { settings: restartLabels.join(', ') }) }}</p>
+            <button type="button" class="lm-btn lm-btn--ghost lm-btn--sm" @click="pendingRestart = { started: 0, keys: [] }">{{ t('set.restartDismiss') }}</button>
+          </div>
+
           <!-- Search results across all tabs -->
           <section v-if="searching" id="settings-search-results" class="flex flex-col gap-4" aria-live="polite" :aria-label="t('set.searchResults', { count: search.total, query: query.trim() })">
             <p v-if="search.total" class="text-sm text-muted">{{ t('set.searchResults', { count: search.total, query: query.trim() }) }}</p>
@@ -373,14 +411,13 @@ const savedArchiveUrl = computed(() => String(server.value?.metadata_archive_url
           </div>
 
           <!-- The active tab -->
-          <form
+          <!-- Not a <form>: a browser submits a form with one text field on Enter, which saved without asking. Ctrl+S saves. -->
+          <div
             v-else-if="draft"
             :id="`settings-panel-${activeTab.id}`"
             role="tabpanel"
             :aria-labelledby="`settings-tab-${activeTab.id}`"
             class="flex flex-col gap-6"
-            novalidate
-            @submit.prevent="save"
           >
             <div>
               <h2 class="text-xl">{{ t(activeTab.title) }}</h2>
@@ -481,19 +518,19 @@ const savedArchiveUrl = computed(() => String(server.value?.metadata_archive_url
                 <AppIcon name="refresh" :size="14" />{{ t('set.resetTab') }}
               </button>
             </div>
-          </form>
+          </div>
         </div>
       </div>
 
     <!-- Sticky save bar: only with unsaved changes; in the flow at the end, so it never hides the last field -->
     <template v-if="showBar && draft" #footer>
-    <div class="sticky bottom-0 z-20 mt-auto animate-fade-in px-6 pb-4 phone:px-4 phone:pb-3">
-      <div class="mx-auto flex max-w-page flex-wrap items-center gap-3 rounded-md hairline border-accent bg-elevated px-4 py-3 shadow-lg" role="region" :aria-label="t('settings.unsaved')">
-        <span class="size-[8px] flex-none rounded-pill bg-accent" aria-hidden="true"></span>
-        <span class="mr-auto text-sm font-medium" aria-live="polite">{{ saving ? t('set.saving') : dirty ? unsavedLabel : t('settings.noChanges') }}</span>
+    <div class="sticky bottom-0 z-20 mt-auto animate-fade-in px-6 pb-4 phone:px-2 phone:pb-2">
+      <div class="mx-auto flex max-w-page flex-wrap items-center gap-3 rounded-md hairline border-accent bg-elevated px-4 py-3 shadow-lg phone:gap-2 phone:px-3 phone:py-2" role="region" :aria-label="t('settings.unsaved')">
+        <span class="size-[8px] flex-none rounded-pill bg-accent phone:hidden" aria-hidden="true"></span>
+        <span class="mr-auto text-sm font-medium phone:text-xs" aria-live="polite">{{ saving ? t('set.saving') : dirty ? unsavedLabel : t('settings.noChanges') }}</span>
         <p v-if="saveError" id="settings-save-error" class="basis-full text-xs text-danger" role="alert" tabindex="-1">{{ saveError }}</p>
-        <button type="button" class="lm-btn" :disabled="!dirty || saving" @click="form.discard()">{{ t('settings.reset') }}</button>
-        <button type="button" class="lm-btn lm-btn--primary" :disabled="!dirty || saving" :aria-busy="saving" @click="save">
+        <button type="button" class="lm-btn" :disabled="!dirty || saving" @click="discard">{{ t('settings.reset') }}</button>
+        <button type="button" class="lm-btn lm-btn--primary" :disabled="!dirty || saving" :aria-busy="saving" :aria-keyshortcuts="SHORTCUTS.saveSettings.aria" :title="SHORTCUTS.saveSettings.keys[0]" @click="save">
           <span v-if="saving" class="size-[14px] animate-spinner rounded-pill border-2 border-on-accent border-t-transparent" aria-hidden="true"></span>{{ t('settings.saveAll') }}
         </button>
       </div>
