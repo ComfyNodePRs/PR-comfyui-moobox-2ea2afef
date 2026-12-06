@@ -10,14 +10,14 @@ const TRIGGERS = "MooBoxTriggerWords";
 // One popover at a time, appended to the body; it closes on Escape, an outside click, its button or node removal.
 let popover;
 
-function element(tag, className, text) {
+export function element(tag, className, text) {
   const el = document.createElement(tag);
   if (className) el.className = className;
   if (text !== undefined) el.textContent = text;
   return el;
 }
 
-function button(text, title, action, variant) {
+export function button(text, title, action, variant) {
   const el = element("button", "mb-btn", text);
   if (variant) el.dataset.variant = variant;
   el.type = "button";
@@ -110,14 +110,14 @@ function syncConnected(node, source) {
   }
 }
 
-async function json(path, options) {
+export async function json(path, options) {
   const response = await api.fetchApi(path, options);
   if (!response.ok) throw new Error(`Request failed (${response.status})`);
   return response.json();
 }
 
-function closePopover() {
-  if (!popover) return;
+export function closePopover(owner) {
+  if (!popover || (owner && popover.owner !== owner)) return;
   const { box, anchor, onClose } = popover;
   popover = undefined;
   document.removeEventListener("pointerdown", dismissPopover, true);
@@ -130,7 +130,7 @@ function dismissPopover(event) {
   if (!popover.box.contains(event.target) && !popover.anchor.contains(event.target)) closePopover();
 }
 
-function openPopover(anchor, box, owner, onClose) {
+export function openPopover(anchor, box, owner, onClose) {
   closePopover();
   box.tabIndex = -1;
   // Keys typed in the popover stay out of ComfyUI's shortcuts.
@@ -149,6 +149,29 @@ function openPopover(anchor, box, owner, onClose) {
   popover = { box, anchor, owner, onClose };
 }
 
+// Undo rebuilds every node under its old id and Nodes 2.0 keeps the old node's widget element on screen, so the
+// rebuilt widget swaps its element in. The removed element waits here only until the rebuild in the same task.
+const replaced = new Map();
+
+export function addWidget(node, name, root, options) {
+  const widget = node.addDOMWidget(name, "custom", root, options);
+  const slot = () => `${node.graph?.id}:${node.id}:${name}`;
+  const removed = node.onRemoved;
+  node.onRemoved = function () {
+    removed?.apply(this, arguments);
+    if (!root.isConnected) return;
+    const key = slot();
+    replaced.set(key, root);
+    queueMicrotask(() => replaced.delete(key));
+  };
+  const added = node.onAdded;
+  node.onAdded = function () {
+    added?.apply(this, arguments);
+    replaced.get(slot())?.replaceWith(root);
+  };
+  return widget;
+}
+
 function makeWidget(node, name, root, initial, render) {
   let state = initial;
   root.dataset.captureWheel = "true";
@@ -158,7 +181,7 @@ function makeWidget(node, name, root, initial, render) {
   });
   root.addEventListener("pointerdown", (event) => event.stopPropagation());
   root.addEventListener("wheel", (event) => event.stopPropagation());
-  const widget = node.addDOMWidget(name, "custom", root, {
+  const widget = addWidget(node, name, root, {
     getValue: () => JSON.stringify(state),
     setValue: (value) => {
       state = typeof value === "string" ? JSON.parse(value) : value;
@@ -1015,10 +1038,14 @@ function loaderWidget(node, name) {
     }
   });
   widget.closePopover = () => {
-    if (popover?.owner === widget) closePopover();
+    closePopover(widget);
     if (quickPick?.owner === widget) quickPick.close();
   };
-  widget.onRemove = () => { disposed = true; clearTimeout(timer); controller?.abort(); hidePreview(); widget.closePopover(); };
+  const removed = widget.onRemove;
+  widget.onRemove = function () {
+    disposed = true; clearTimeout(timer); controller?.abort(); hidePreview(); widget.closePopover();
+    return removed?.apply(this, arguments);
+  };
   widget.refreshSearch = () => { clearTimeout(timer); runSearch(); };
   // Sent LoRAs are added at once under MooBox's name; this swaps in ComfyUI's file name and reads their trigger words.
   widget.completeSent = async (sentNames) => {
