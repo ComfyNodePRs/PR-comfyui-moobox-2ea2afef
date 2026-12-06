@@ -7,6 +7,10 @@ new ones, download them, and send one into your ComfyUI workflow with one click.
 
 MooBox LM is on by default. You can switch it off, and the nodes keep working without it.
 
+![MooBox LM showing a library of LoRAs with the base model quick filter and the quick view panel, dark mode in the upper left and light mode in the lower right](docs/screenshots/lm-ui.png)
+
+<sub>Demonstration library. The models and pictures are credited in [docs/screenshot-credits.md](docs/screenshot-credits.md).</sub>
+
 <!-- generated:version -->
 Version 0.1.0
 <!-- /generated:version -->
@@ -17,6 +21,8 @@ Version 0.1.0
 
 - See your **LoRAs**, **Checkpoints** and **Embeddings** as cards with their preview pictures. You can also switch on **Other
   models** (VAE, upscalers, text encoders, CLIP vision and ControlNet), with one tab per kind.
+- A row of **base model** chips (SDXL 1.0, Pony, Anima and so on, with how many models each has) sits above the grid. Click a chip
+  to filter by it; the rest are under **More**. Switch the row off in **View**.
 - MooBox LM finds the model folders ComfyUI already uses. You can add more folders in Settings.
 - Show cards or a list, browse by folder, filter by base model or tag, and sort by name, date, size or how often you use them.
   Press `/` to search all your models at once.
@@ -65,7 +71,7 @@ Version 0.1.0
 ### Use wildcards and saved workflows
 
 - Wildcards put variety into your prompts. Write `__hair_color__` in a prompt and each run picks one of the hair colours from
-  your list. Keep your lists in one folder, import new ones, and switch them on or off in MooBox LM. The **Wildcards (MooBox)**
+  your list. Keep your lists in one folder, import new ones, edit or create a list in the editor, and switch them on or off in MooBox LM. The **Wildcards (MooBox)**
   node fills them in.
 - Keep your ComfyUI workflows in a **Workflows** library. Open one in ComfyUI with one click, change it, and save the change back
   to the file.
@@ -110,7 +116,7 @@ for example `http://127.0.0.1:8188/lm-ui/`. It starts on your LoRAs.
 | Embeddings | `/lm-ui/embeddings` | always | Your embeddings (textual inversions). |
 | Other models | `/lm-ui/other` | after you switch it on in Settings | VAE, upscalers, text encoders, CLIP vision and ControlNet models, one tab per kind. |
 | Workflows | `/lm-ui/workflows` | after you switch it on in Settings | Your saved ComfyUI workflows: open them in ComfyUI and save changes back. |
-| Wildcards | `/lm-ui/wildcards` | after you switch it on in Settings | Your wildcard lists: import them and switch them on or off. |
+| Wildcards | `/lm-ui/wildcards` | after you switch it on in Settings | Your wildcard lists: import, edit or create them and switch them on or off. |
 | Recipes | `/lm-ui/recipes` | always | Pictures with the LoRAs and settings that made them. |
 | Search | `/lm-ui/search` | always | Search results from all your models and recipes. |
 | Downloads | `/lm-ui/downloads` | always | Your downloads, now and earlier: pause, resume or cancel them. |
