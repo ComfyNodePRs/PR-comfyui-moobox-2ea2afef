@@ -109,7 +109,7 @@ overview and the table of inputs and outputs.
   model input, for example Krea 2 Model Sampling.
 
 - **Krea 2 Model Sampling (MooBox)**: sets the sampling shift of a Krea 2 model. `raw_dynamic` follows
-  `width` and `height` (shift 0.5 at 256 image tokens up to 1.15 at 6400), `turbo_fixed` pins it to
+  `width` and `height` (a straight line from shift 0.5 at 256 image tokens to 1.15 at 6400 tokens; it is not capped, so a bigger or smaller picture goes beyond that range), `turbo_fixed` pins it to
   1.15 and `manual` uses `manual_shift`; only the fields of the chosen mode are shown. Put it in front of the model inputs of the Two-Stage Sampler,
   with the sampling size for the raw model and `turbo_fixed` for the turbo model.
 
@@ -253,6 +253,10 @@ The progress line shows the running local build, otherwise a running external jo
 never remaining time. Only node ids, titles, class types, status and progress are shared
 with other clients; inputs, outputs and errors are not, and client ids only as a hash.
 
+MooBox also adds a **system stats meter** to the top bar (CPU, memory and, when ComfyUI runs on a GPU, VRAM). Turn it off under
+**Settings → MooBox → System stats → Widget**; **Interval** sets how often it updates (`Off`, `1 s`, `2 s` by default, `5 s` or
+`10 s`). It only fetches while the page is visible.
+
 ## Tag list
 
 The list is stored locally in `user/moobox/tags.csv`. Fill it through the
@@ -281,7 +285,7 @@ The canvas talks to MooBox LM only through its local routes and `moobox_lm.*` ev
 model loaders a model name, multiline prompts a text) when the editor loads, the workflow changes,
 the window gets the focus or ComfyUI reconnects, never on a timer. **Send to ComfyUI** can then
 target the MooBox loader (append or replace; a LoRA already in the list is switched on with the
-sent strength), and connected TriggerWord Toggle nodes follow the active LoRAs. Right-click a node
+sent strength). Right-click a node
 and use **Mark as → Send Prompt Target** to let it receive prompt text, or **Not a Send Target** to
 hide it; the mark is saved in the node's properties. A workflow opened from the Workflows library
 remembers its file in the workflow's `extra.moobox_lm`, so **Update from ComfyUI** can write the

@@ -132,6 +132,9 @@ You find all nodes under **MooBox** when you add a node in ComfyUI. The table li
 outputs on the right). [docs/nodes.md](docs/nodes.md) explains every node in more detail, plus the Jobs panel and the tag
 suggestions that come with MooBox.
 
+MooBox also adds eight schedulers to the scheduler list of ComfyUI's samplers (when they are not there yet): `bong_tangent`, `beta57`,
+`beta_1_1`, `ays`, `ays+`, `ays_30`, `ays_30+` and `gits`. They show up in every sampler node, MooBox's own included.
+
 <!-- generated:nodes -->
 **MooBox/LoRA**
 
@@ -140,7 +143,7 @@ suggestions that come with MooBox.
 | **LoRA Loader (MooBox)**<br>`MooBoxLoraLoader` | Loads as many LoRAs as you like. Search by name, switch each one on or off and set its strength. It also passes on the trigger words of the LoRAs you use. | `model`, `loras`, `clip` (optional), `family` (optional) | `MODEL`, `CLIP`, `trigger_words`, `loaded_loras` |
 | **Trigger Words (MooBox)**<br>`MooBoxTriggerWords` | Shows the trigger words of your LoRAs; click to turn words on or off and make them stronger or weaker. | `selection`, `default_active`, `trigger_words` (optional) | `filtered_trigger_words` |
 | **LoRA Loader + Triggers (MooBox)**<br>`MooBoxLoraTriggers` | The LoRA loader and the trigger words in one node. Every LoRA shows its own trigger words on its card; click them on or off, give them a weight or type your own. No wire between two nodes needed. | `model`, `loras`, `clip` (optional), `family` (optional), `default_active` (optional) | `MODEL`, `CLIP`, `trigger_words`, `loaded_loras` |
-| **Image Compare (MooBox)**<br>`MooBoxImageCompare` | Puts two pictures side by side, under a slider, blended, as a difference, or blinking. | `image1`, `image2`, … | none |
+| **Image Compare (MooBox)**<br>`MooBoxImageCompare` | Puts two pictures side by side, under a slider, blended, as a difference, or blinking. | `image0`, `image1`, … | none |
 
 **MooBox/Prompt**
 
@@ -164,7 +167,7 @@ suggestions that come with MooBox.
 | **Upscale Refine (MooBox)**<br>`MooBoxUpscaleRefine` | Makes a picture bigger with an upscale model and can then add detail with a sampler. | `image`, `enabled`, `upscale_model`, `scale_by`, `upscale_method`, `refine`, `model`, `positive`, `negative`, `vae`, `seed`, `steps`, `cfg`, `sampler_name`, `scheduler`, `denoise`, `control_net` (optional), + 4 advanced | `IMAGE` |
 | **Krea 2 Model Sampling (MooBox)**<br>`MooBoxKrea2ModelSampling` | The right sampling setting for a Krea 2 model: by picture size, fixed, or your own value. | `model`, `sampling_mode` | `MODEL` |
 | **Two-Stage Sampler (MooBox)**<br>`MooBoxTwoStageSampler` | Starts a picture with one model and finishes it with another, for example a slow model and then a fast one. | `stage1_model`, `stage2_model`, `positive`, `negative`, `latent_image`, `seed`, `handoff_percent`, `stage1_steps`, `stage1_cfg`, `stage1_sampler_name`, `stage1_scheduler`, `stage2_steps`, `stage2_cfg`, `stage2_sampler_name`, `stage2_scheduler`, `upscale_by`, `upscale_method`, `stage2_positive` (optional), `stage2_negative` (optional) | `LATENT` |
-| **Preview Images (MooBox)**<br>`MooBoxPreviewImages` | Shows all your pictures in the node; click the arrows to go through them. | `image1`, `image2`, …, `add to assets` | none |
+| **Preview Images (MooBox)**<br>`MooBoxPreviewImages` | Shows all your pictures in the node; click the arrows to go through them. | `image0`, `image1`, …, `add to assets` | none |
 | **Preview Image (MooBox)**<br>`MooBoxPreviewImage` | Shows a picture or a whole batch in the node with its resolution; click the arrows to go through a batch. | `images`, `add to assets` | none |
 | **Illustrious Resolution (MooBox)**<br>`MooBoxIllustriousResolution` | Pick one of seven picture sizes that suit Illustrious models; gives width and height. | `resolution` | `width`, `height` |
 | **Save Image Advanced (MooBox)**<br>`MooBoxSaveImage` | Saves PNG, JPEG or WebP with the prompt, LoRAs and settings inside, so Civitai and MooBox LM can read them. You can preview first and save later. | `images`, `filename_prefix`, `file_format`, `save`, `embed_workflow`, `recipe_metadata`, `add_loras_to_prompt`, `positive` (optional), `negative` (optional), `loras` (optional), `checkpoint` (optional), + 13 advanced | `images`, `parameters` |
@@ -353,7 +356,7 @@ MooBox LM does not use it for look-ups yet: that part is still being checked, so
 - Both node looks in ComfyUI work: the new one (Nodes 2.0) and the classic one.
 - Nothing else to install. aria2c and an AI service are optional.
 - Your privacy: the nodes do not go online. The only exception is the tag list for the tag suggestions, and only when you click
-  its Download button. MooBox LM only goes online when you ask for something, such as a look-up or a download, or when you
+  its **Download from URL** button. MooBox LM only goes online when you ask for something, such as a look-up or a download, or when you
   switch on a setting that does so. It sends no usage data anywhere.
 
 ## When something goes wrong

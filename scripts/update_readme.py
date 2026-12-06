@@ -120,7 +120,7 @@ def sockets(node: ast.expr | None, source: Module) -> list[tuple[str, bool, bool
             found.append((f"`{name.format(first)}` … `{name.format(last)}`", optional, advanced))
         else:
             name, optional, advanced = socket(element, source)
-            found.append((f"`{name.format(1)}`, `{name.format(2)}`, …" if "{}" in name else f"`{name}`", optional, advanced))
+            found.append((f"`{name.format(0)}`, `{name.format(1)}`, …" if "{}" in name else f"`{name}`", optional, advanced))
     return found
 
 
