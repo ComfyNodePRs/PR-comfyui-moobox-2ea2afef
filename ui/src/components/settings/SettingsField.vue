@@ -113,7 +113,7 @@ const roots = computed(() => {
 const WIDE_TYPES: FieldDef['type'][] = ['path', 'pathTemplate', 'filenameTemplate', 'list', 'map', 'textarea']
 const columns = computed(() => {
   if (props.field.type === 'toggle') return 'grid-cols-[minmax(0,1fr)_auto]'
-  if (WIDE_TYPES.includes(props.field.type) || props.field.wide) return 'grid-cols-1'
+  if (WIDE_TYPES.includes(props.field.type) || props.field.wide || props.field.display === 'radios') return 'grid-cols-1'
   return 'grid-cols-[minmax(0,1fr)_minmax(0,22rem)] tablet:grid-cols-1'
 })
 const multiline = computed(() => ['list', 'map', 'textarea'].includes(props.field.type))
