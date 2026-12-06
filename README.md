@@ -11,9 +11,8 @@ MooBox LM is on by default. You can switch it off, and the nodes keep working wi
 
 <sub>Demonstration library. The models and pictures are credited in [docs/screenshot-credits.md](docs/screenshot-credits.md).</sub>
 
-<!-- generated:version -->
-Version 0.1.0
-<!-- /generated:version -->
+Browsing Civitai? The **MooBox LM Companion** browser extension shows which models you already have and starts downloads in MooBox LM
+for you. See [Use the browser extension](#use-the-browser-extension).
 
 ## What you can do
 

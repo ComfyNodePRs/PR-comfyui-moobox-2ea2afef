@@ -179,7 +179,7 @@ def pages_part(block: str) -> tuple[str, list[str]]:
     return table(["Page", "Address", "Shown", "What it is for"], rows), missing
 
 
-# ---------------------------------------------------------------- environment variables and version
+# ---------------------------------------------------------------- environment variables
 
 
 def environment() -> dict[str, str]:
@@ -209,12 +209,7 @@ def environment_part(block: str) -> tuple[str, list[str]]:
     return table(["Variable", "What it does", "Read in"], rows), missing
 
 
-def version_part(block: str) -> tuple[str, list[str]]:
-    version = module(PACK / "manager" / "core" / "version.py").constants["VERSION"]
-    return f"Version {version}\n", []
-
-
-PARTS = {"version": version_part, "pages": pages_part, "nodes": nodes_part, "environment": environment_part}
+PARTS = {"pages": pages_part, "nodes": nodes_part, "environment": environment_part}
 
 
 def render(text: str) -> tuple[str, list[str], list[str]]:
