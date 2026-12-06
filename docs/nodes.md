@@ -175,6 +175,9 @@ their underscore), escaping `( )` and a trailing comma after the tag.
 Start a tag with `@` (explicit artist activation, as in Anima models) and only artist
 tags are suggested; the `@` is kept in the inserted text. This needs a list with the
 a1111 type column (`tag,1,count,aliases`, type 1 = artist), such as the default danbooru list.
+When you leave such a field, extra spaces are tidied (one space after a comma, none before
+it or at line edges; tags, order and line breaks are untouched); switch this off with the
+setting *Tidy extra spaces*. The Tag Prompt field already formats itself.
 The tag list is loaded the first time you type in such a field, not on page load.
 
 - **Tag Prompt (MooBox)**: type in the input field at the top, pick a suggestion

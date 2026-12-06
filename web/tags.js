@@ -91,6 +91,11 @@ export function completion(after, tag, { spaces, escape, comma }) {
   return comma && !/^[ \t]*,/.test(after) ? `${text}, ` : text;
 }
 
+// Whitespace cleanup for plain prompt fields: one space after a comma, none before it or at line edges. Tags, order and line breaks stay.
+export function tidyWhitespace(text) {
+  return text.replace(/[ \t]*,[ \t]*/g, ", ").replace(/[ \t]+/g, " ").replace(/^ | $/gm, "");
+}
+
 export function formatTags(text) {
   const seen = new Set();
   const tags = [];

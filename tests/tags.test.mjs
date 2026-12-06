@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { readFile } from 'node:fs/promises';
 import { test } from 'node:test';
-import { browseTags, bumpUsage, completion, currentToken, formatTags, parseTags, promptTags, searchTags, toggleTag } from '../web/tags.js';
+import { browseTags, bumpUsage, completion, currentToken, formatTags, parseTags, promptTags, searchTags, tidyWhitespace, toggleTag } from '../web/tags.js';
 
 test('formatTags matches the Python format_tags on the shared cases', async () => {
   for (const [text, expected] of JSON.parse(await readFile(new URL('./format_cases.json', import.meta.url), 'utf8'))) assert.equal(formatTags(text), expected);
@@ -37,6 +37,13 @@ test('finds the token before the caret and skips lora syntax and weights', () =>
   assert.equal(currentToken('1girl, '), null);
   assert.equal(currentToken('<lora:abc'), null);
   assert.equal(currentToken('(solo:1.'), null);
+});
+
+test('tidies spaces around commas and at line edges without touching tags or line breaks', () => {
+  assert.equal(tidyWhitespace('a ,  b,c   d  ,'), 'a, b, c d,');
+  assert.equal(tidyWhitespace('  a,\t b  \n   (c ,  d:1.2) , e  '), 'a, b\n(c, d:1.2), e');
+  assert.equal(tidyWhitespace('<lora:x:0.8>,  @greg   rutkowski'), '<lora:x:0.8>, @greg rutkowski');
+  assert.equal(tidyWhitespace('a, b'), 'a, b');
 });
 
 test('formats the accepted tag', () => {
