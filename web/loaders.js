@@ -28,10 +28,41 @@ function thumbnail(src) {
   const thumb = element("img", "mb-thumb");
   thumb.alt = "";
   thumb.loading = "lazy";
-  thumb.addEventListener("error", () => { thumb.style.visibility = "hidden"; });
+  thumb.addEventListener("error", () => { thumb.dataset.empty = "true"; });
+  thumb.addEventListener("load", () => { delete thumb.dataset.empty; });
   if (src) thumb.src = src;
-  else thumb.style.visibility = "hidden";
+  else thumb.dataset.empty = "true";
   return thumb;
+}
+
+// Hovering a row shows its picture enlarged beside it; a model without a picture shows none.
+let largePreview;
+
+function hideLargePreview() {
+  largePreview?.remove();
+  largePreview = undefined;
+}
+
+function hoverPreview(row, thumb) {
+  row.addEventListener("pointerenter", () => {
+    hideLargePreview();
+    if (thumb.dataset.empty || !thumb.complete || !thumb.currentSrc) return;
+    const shown = element("img", "mb-popup mb-model-preview");
+    largePreview = shown;
+    shown.alt = "";
+    shown.style.visibility = "hidden";
+    // The size is known once the picture has loaded; until then it stays invisible.
+    shown.addEventListener("load", () => {
+      const rect = row.getBoundingClientRect();
+      const left = rect.right + 12 + shown.offsetWidth <= window.innerWidth ? rect.right + 12 : Math.max(8, rect.left - 12 - shown.offsetWidth);
+      shown.style.left = `${left}px`;
+      shown.style.top = `${Math.max(8, Math.min(rect.top, window.innerHeight - shown.offsetHeight - 8))}px`;
+      shown.style.visibility = "";
+    });
+    shown.src = thumb.currentSrc;
+    document.body.append(shown);
+  });
+  row.addEventListener("pointerleave", hideLargePreview);
 }
 
 function readRecent(key) {
@@ -115,6 +146,7 @@ function openPicker(node, widget, anchor, folder, choose) {
     if (closed) return;
     closed = true;
     picker = undefined;
+    hideLargePreview();
     request.abort();
     backdrop.remove();
     anchor.setAttribute("aria-expanded", "false");
@@ -191,7 +223,9 @@ function openPicker(node, widget, anchor, folder, choose) {
     } else {
       choice.setAttribute("aria-label", `Use ${row.path}`);
       choice.title = row.path;
-      choice.append(thumbnail(row.preview), element("span", "mb-quick-name", row.title), element("span", "mb-quick-path", row.path));
+      const thumb = thumbnail(row.preview);
+      hoverPreview(choice, thumb);
+      choice.append(thumb, element("span", "mb-quick-name", row.title), element("span", "mb-quick-path", row.path));
       if (row.path === widget.value) choice.append(element("span", "mb-badge mb-quick-badge", "Current"));
     }
     choice.addEventListener("pointermove", () => highlight(index));
@@ -277,6 +311,7 @@ function modelWidget(node, name, [, spec]) {
   const where = element("span", "mb-result-folder");
   const chevron = glyph("down");
   chevron.classList.add("mb-model-chevron");
+  hoverPreview(pick, thumb);
   pick.append(thumb, label, where, chevron);
   root.append(pick);
 
@@ -288,9 +323,8 @@ function modelWidget(node, name, [, spec]) {
     root.dataset.missing = String(Boolean(value) && !names.includes(value));
     pick.title = value;
     pick.setAttribute("aria-label", `${kind.one}: ${value || "none"}`);
-    thumb.style.visibility = "";
     if (value) thumb.src = previewUrl(folder, value);
-    else thumb.style.visibility = "hidden";
+    else { thumb.removeAttribute("src"); thumb.dataset.empty = "true"; }
   };
 
   const choose = (next) => {
@@ -325,7 +359,9 @@ function modelWidget(node, name, [, spec]) {
         choice.setAttribute("role", "option");
         choice.setAttribute("aria-selected", String(index === highlighted));
         choice.classList.toggle("mb-selected", index === highlighted);
-        choice.append(thumbnail(previewUrl(folder, item)), element("span", "mb-result-name", title), element("span", "mb-result-folder", sub || folder));
+        const thumb = thumbnail(previewUrl(folder, item));
+        hoverPreview(choice, thumb);
+        choice.append(thumb, element("span", "mb-result-name", title), element("span", "mb-result-folder", sub || folder));
         if (item === value) choice.append(element("span", "mb-badge mb-result-add", "Current"));
         return choice;
       });
@@ -384,6 +420,7 @@ function modelWidget(node, name, [, spec]) {
   else managerAvailable().then((found) => { if (found && !disposed) addBrowse(); });
 
   widget.closeMenus = () => {
+    hideLargePreview();
     closePopover(widget);
     if (picker?.owner === widget) picker.close();
   };

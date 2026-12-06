@@ -10,3 +10,5 @@
 .mb-quick-model { grid-template-columns: 40px minmax(0, 1fr) auto; }
 .mb-quick-model > .mb-quick-name, .mb-quick-model > .mb-quick-path { grid-column: 2; }
 .mb-quick-model > .mb-quick-badge { grid-column: 3; }
+.mb-thumb[data-empty] { border: 1px dashed var(--mb-line); box-sizing: border-box; }
+.mb-model-preview { position: fixed; z-index: 10000; max-width: 360px; max-height: 420px; object-fit: contain; background: var(--mb-field); border: 1px solid var(--mb-line); border-radius: var(--mb-r-m); box-shadow: var(--mb-shadow); pointer-events: none; }
