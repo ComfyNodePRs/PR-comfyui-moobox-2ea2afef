@@ -65,6 +65,11 @@ export interface FieldDef {
   placeholder?: string
   /** The control takes the full row below the label (long URLs, long option texts). */
   wide?: boolean
+  /**
+   * Editor for a list, map or text field instead of the plain text box: chips with tag suggestions
+   * (priority tags), chips with the library's base models, one row per folder, a base model table.
+   */
+  editor?: 'priorityTags' | 'baseModels' | 'paths' | 'baseModelMap'
   /** select fields: a segmented strip (few short options) or a list of radio buttons (long option texts). */
   display?: 'segmented' | 'radios'
   visibleWhen?: (draft: Draft) => boolean

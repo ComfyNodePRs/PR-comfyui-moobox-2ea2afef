@@ -13,6 +13,7 @@
  */
 import { computed, nextTick, ref, watch } from 'vue'
 import AppIcon from '@/components/AppIcon.vue'
+import ListFieldEditor from '@/components/settings/ListFieldEditor.vue'
 import { directoriesApi, type PathCheck } from '@/api/directories'
 import { useDirectoryPicker } from '@/composables/useDirectoryPicker'
 import { checkMessage } from '@/utils/directories'
@@ -229,6 +230,9 @@ function toggleCheck(value: string, checked: boolean): void {
           @input="emit('update', ($event.target as HTMLInputElement).value)"
         />
 
+        <!-- chips, folder rows, base model table -->
+        <ListFieldEditor v-else-if="field.editor" :field="field" :text="text" :input-id="id" :label="t(field.label)" :described-by="describedBy" :invalid="!!error" @update="emit('update', $event)" />
+
         <!-- multi-line -->
         <textarea
           v-else-if="multiline"
@@ -236,6 +240,7 @@ function toggleCheck(value: string, checked: boolean): void {
           class="lm-textarea min-h-[6rem] font-mono text-xs"
           :rows="field.type === 'textarea' ? 3 : 4"
           spellcheck="false"
+          :placeholder="placeholder ?? field.placeholder"
           :value="text"
           :aria-invalid="!!error"
           :aria-describedby="describedBy"

@@ -111,8 +111,8 @@ describe('settings page: saving', () => {
   it('a saved restart setting shows a notice until the server started again', async () => {
     const stop = watch(useConfirm().confirmState, (state) => state?.resolve(true))
     await mountPage('/settings/library')
-    const field = wrapper!.get<HTMLTextAreaElement>('#field-extra_folder_paths_loras')
-    await field.setValue('D:/more-loras')
+    await wrapper!.get('#field-extra_folder_paths_loras').trigger('click')
+    await wrapper!.get('input#field-extra_folder_paths_loras').setValue('D:/more-loras')
     window.dispatchEvent(new KeyboardEvent('keydown', { key: 's', ctrlKey: true }))
     await flushPromises()
     expect(posts.at(-1)).toMatchObject({ extra_folder_paths: { loras: ['D:/more-loras'] } })
