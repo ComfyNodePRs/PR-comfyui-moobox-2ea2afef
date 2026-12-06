@@ -7,7 +7,7 @@ import unittest
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
-from logic import filter_words, format_tags, join_prompt, order_illustrious, krea2_shift, read_categories, resolve_lora_name, lora_tag, merge_words, header_words, sidecar_words, split_sigmas, split_words
+from logic import filter_words, format_tags, is_anima, join_prompt, listed_name, preview_file, order_illustrious, krea2_shift, read_categories, resolve_lora_name, lora_tag, merge_words, header_words, sidecar_words, split_sigmas, split_words
 from migrate_workflow import convert_workflow
 
 
@@ -301,6 +301,40 @@ class SplitSigmasTests(unittest.TestCase):
         with self.assertRaises(ValueError):
             split_sigmas(self.stage1, [1.0, 0.0], 40, False)
 
+
+class AnimaTests(unittest.TestCase):
+    adapter = "llm_adapter.blocks.0.cross_attn.q_proj.weight"
+    block = "blocks.0.mlp.layer1.weight"
+
+    def test_anima_under_every_key_prefix(self):
+        for prefix in ("", "model.diffusion_model.", "net."):
+            self.assertTrue(is_anima({prefix + self.block: {}, prefix + self.adapter: {}, "__metadata__": {}}), prefix)
+
+    def test_not_anima(self):
+        for keys in (
+            [],
+            [self.block],  # Cosmos Predict2 without the LLM adapter
+            [self.adapter],  # adapter without a Predict2 block
+            ["model.diffusion_model." + self.adapter, "net." + self.block],  # different prefixes
+            ["xllm_adapter.blocks.0.cross_attn.q_proj.weight", "x" + self.block],  # prefix without a dot
+            ["lora_unet_blocks_0_self_attn_q_proj.lora_down.weight"],  # an Anima LoRA
+        ):
+            self.assertFalse(is_anima(keys), keys)
+
+
+class ModelPreviewTests(unittest.TestCase):
+    def test_first_existing_suffix_wins(self):
+        files = {"/m/a.preview.png", "/m/a.jpg"}
+        self.assertEqual(preview_file("/m/a.safetensors", files.__contains__), "/m/a.preview.png")
+        self.assertEqual(preview_file("/m/sub/b.ckpt", {"/m/sub/b.webp"}.__contains__), "/m/sub/b.webp")
+        self.assertIsNone(preview_file("/m/c.safetensors", files.__contains__))
+
+    def test_only_listed_names_pass_the_boundary(self):
+        names = ["a.safetensors", "sub\\b.safetensors"]
+        self.assertEqual(listed_name("sub\\b.safetensors", names), "sub\\b.safetensors")
+        for name in ("", "sub/b.safetensors", "..\\..\\secret.png", "C:\\models\\a.safetensors", "A.safetensors"):
+            with self.assertRaises(ValueError, msg=name):
+                listed_name(name, names)
 
 class Krea2ShiftTests(unittest.TestCase):
     def test_raw_shift_follows_the_image_size(self):

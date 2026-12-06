@@ -188,6 +188,25 @@ The tag list is loaded the first time you type in such a field, not on page load
   keys stay as written. Without MooBox LM (`MOOBOX_MANAGER=0`) the text passes through
   unchanged. Switching a pack on or off makes the node run again.
 
+## MooBox / Loaders
+
+- **Load Checkpoint (MooBox)**: runs ComfyUI's Load Checkpoint and has the same outputs. Click the
+  model field for a list with a preview picture per checkpoint; type to filter (every word must
+  match, folders count), Up/Down and Enter choose, Esc closes. The preview is the picture next to
+  the model file (`name.preview.png`, `name.jpg`, ...). The saved value is ComfyUI's own file name,
+  so workflows and API prompts are the same as with the native node (`ckpt_name`). With MooBox LM
+  running, the grid button opens a picker with a folder and a flat view, search, a larger preview,
+  the base model and **Recent** (kept in the browser). Without MooBox LM (`MOOBOX_MANAGER=0`) the
+  button is not shown; the list and its previews still work. Refresh (R) updates the list.
+- **Load Diffusion Model (MooBox)**: the same for ComfyUI's Load Diffusion Model (`unet_name`).
+  `weight_dtype` is an advanced input.
+- **Load Combined (MooBox)**: Load Diffusion Model, Load CLIP (`clip_name`, `type`, advanced
+  `device`) and Load VAE (`vae_name`) in one node, with the preview list for the diffusion model.
+  When the chosen model is Anima, `shift` (default 1.73) and the advanced `sampling` appear and
+  Model Sampling AuraFlow is applied with them; for other models both stay hidden and are ignored.
+  The server reads the model header itself when the node runs, so API prompts and hidden values
+  never patch a model that is not Anima.
+
 ## Jobs
 
 A **Jobs** tab in the sidebar and a thin progress line at the top of the window and/or under

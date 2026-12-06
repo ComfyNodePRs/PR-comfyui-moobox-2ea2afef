@@ -154,6 +154,36 @@ def lora_family(header: dict) -> str:
     return "Unknown"
 
 
+ANIMA_ADAPTER = "llm_adapter.blocks.0.cross_attn.q_proj.weight"
+
+
+def is_anima(keys) -> bool:
+    """Anima as comfy.model_detection reads it: a Cosmos Predict2 block plus the LLM adapter, under one key prefix such as `model.diffusion_model.` or `net.`."""
+    keys = set(keys)
+    for key in keys:
+        if key.endswith(ANIMA_ADAPTER):
+            prefix = key[:-len(ANIMA_ADAPTER)]
+            if (not prefix or prefix.endswith(".")) and prefix + "blocks.0.mlp.layer1.weight" in keys:
+                return True
+    return False
+
+
+PREVIEW_SUFFIXES = (".preview.jpeg", ".preview.jpg", ".preview.png", ".preview.webp", ".jpeg", ".jpg", ".png", ".webp")
+
+
+def preview_file(path: str, exists) -> str | None:
+    """The first preview image beside a model file, by the suffixes MooBox LM writes."""
+    base = os.path.splitext(path)[0]
+    return next((base + suffix for suffix in PREVIEW_SUFFIXES if exists(base + suffix)), None)
+
+
+def listed_name(name: str, names: list[str]) -> str:
+    """A combo value from the browser, accepted only when ComfyUI lists it, so it cannot point outside the model folder."""
+    if name not in names:
+        raise ValueError(f"Not in the model list: {name}")
+    return name
+
+
 def resolution_label(width: int, height: int) -> str:
     shape = "Square" if width == height else "Portrait" if width < height else "Landscape"
     divisor = math.gcd(width, height)

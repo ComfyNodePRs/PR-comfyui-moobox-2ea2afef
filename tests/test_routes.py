@@ -37,9 +37,12 @@ jobs.install = Mock()
 pack_nodes = types.ModuleType("moobox_routes_pack.nodes")
 pack_nodes.TAGS_FILE = os.path.join(folder, "moobox", "tags.csv")
 pack_nodes.resolve_lora = Mock(side_effect=lambda name: f"/loras/{name}")
+pack_loaders = types.ModuleType("moobox_routes_pack.loaders")
+pack_loaders.model_path = Mock()
+pack_loaders.anima_model = Mock()
 modules = {"moobox_routes_pack": package, "comfy": comfy, "comfy.utils": utils, "comfy.model_management": management, "torch": torch,
            "folder_paths": paths, "server": server,
-           "moobox_routes_pack.jobs": jobs, "moobox_routes_pack.nodes": pack_nodes}
+           "moobox_routes_pack.jobs": jobs, "moobox_routes_pack.nodes": pack_nodes, "moobox_routes_pack.loaders": pack_loaders}
 # The manager installs itself when routes.py is imported; its routes have their own tests (test_manager_*).
 with patch.dict(sys.modules, modules), patch.dict(os.environ, {"MOOBOX_MANAGER": "0"}):
     spec = importlib.util.spec_from_file_location("moobox_routes_pack.routes", root / "routes.py")
@@ -177,6 +180,39 @@ class SearchPagingTests(unittest.TestCase):
         for offset in ("", "abc", "-5", "1.5", " 3"):
             self.assertEqual(self.search(q="style", offset=offset)["names"], self.names[:50], offset)
 
+
+class ModelRouteTests(unittest.TestCase):
+    def setUp(self):
+        self.folder = tempfile.mkdtemp()
+        self.addCleanup(shutil.rmtree, self.folder)
+        pack_loaders.model_path.reset_mock(side_effect=True)
+        pack_loaders.anima_model.reset_mock(side_effect=True)
+
+    def test_preview_serves_the_sidecar_image_of_a_listed_model(self):
+        model = os.path.join(self.folder, "sub", "a.safetensors")
+        os.makedirs(os.path.dirname(model))
+        Path(model[:-len(".safetensors")] + ".preview.webp").write_bytes(b"webp")
+        pack_loaders.model_path.side_effect = lambda folder, name: model
+        response = asyncio.run(routes.model_preview(types.SimpleNamespace(query={"folder": "checkpoints", "name": "sub\\a.safetensors"})))
+        self.assertEqual(str(response._path), model[:-len(".safetensors")] + ".preview.webp")
+        pack_loaders.model_path.assert_called_once_with("checkpoints", "sub\\a.safetensors")
+
+    def test_preview_without_image_is_not_found_and_unlisted_names_are_refused(self):
+        pack_loaders.model_path.side_effect = lambda folder, name: os.path.join(self.folder, "b.safetensors")
+        with self.assertRaises(web.HTTPNotFound):
+            asyncio.run(routes.model_preview(types.SimpleNamespace(query={"folder": "checkpoints", "name": "b.safetensors"})))
+        pack_loaders.model_path.side_effect = ValueError("Not in the model list: ..\\x.png")
+        with self.assertRaises(web.HTTPBadRequest):
+            asyncio.run(routes.model_preview(types.SimpleNamespace(query={"folder": "checkpoints", "name": "..\\x.png"})))
+
+    def test_family_answers_whether_the_model_is_anima(self):
+        pack_loaders.anima_model.return_value = True
+        response = asyncio.run(routes.model_family(types.SimpleNamespace(query={"name": "anima.safetensors"})))
+        self.assertEqual(json.loads(response.text), {"anima": True})
+        pack_loaders.anima_model.assert_called_once_with("anima.safetensors")
+        pack_loaders.anima_model.side_effect = ValueError("Not in the model list: x")
+        with self.assertRaises(web.HTTPBadRequest):
+            asyncio.run(routes.model_family(types.SimpleNamespace(query={"name": "x"})))
 
 class SystemRouteTests(unittest.TestCase):
     def system(self, device):

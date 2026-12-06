@@ -16,7 +16,8 @@ from server import PromptServer
 
 from .image_metadata import export_previews
 from .jobs import install as install_jobs
-from .logic import header_words, lora_family
+from .loaders import anima_model, model_path
+from .logic import header_words, lora_family, preview_file
 from .manager.comfy import install_in_comfy
 from .nodes import TAGS_FILE, resolve_lora
 
@@ -24,12 +25,10 @@ install_jobs(PromptServer.instance)
 install_in_comfy()
 
 MAX_TAGS_BYTES = 64 * 1024 * 1024
-PREVIEW_SUFFIXES = (".preview.jpeg", ".preview.jpg", ".preview.png", ".preview.webp", ".jpeg", ".jpg", ".png", ".webp")
 
 
 def preview_path(name: str) -> str | None:
-    base = os.path.splitext(resolve_lora(name))[0]
-    return next((base + suffix for suffix in PREVIEW_SUFFIXES if os.path.isfile(base + suffix)), None)
+    return preview_file(resolve_lora(name), os.path.isfile)
 
 
 def embedded_words(name: str) -> list[str]:
@@ -93,6 +92,26 @@ async def preview(request: web.Request) -> web.Response:
     if path is None:
         raise web.HTTPNotFound()
     return web.FileResponse(path, headers={"Cache-Control": "max-age=300"})
+
+
+@PromptServer.instance.routes.get("/moobox-model/preview")
+async def model_preview(request: web.Request) -> web.Response:
+    try:
+        path = await asyncio.to_thread(lambda: preview_file(model_path(request.query.get("folder", ""), request.query.get("name", "")), os.path.isfile))
+    except (ValueError, FileNotFoundError) as error:
+        raise web.HTTPBadRequest(text=str(error)) from error
+    if path is None:
+        raise web.HTTPNotFound()
+    return web.FileResponse(path, headers={"Cache-Control": "max-age=300"})
+
+
+@PromptServer.instance.routes.get("/moobox-model/family")
+async def model_family(request: web.Request) -> web.Response:
+    try:
+        anima = await asyncio.to_thread(anima_model, request.query.get("name", ""))
+    except (ValueError, FileNotFoundError) as error:
+        raise web.HTTPBadRequest(text=str(error)) from error
+    return web.json_response({"anima": anima})
 
 
 @PromptServer.instance.routes.post("/moobox-save/export")
