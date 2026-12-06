@@ -189,7 +189,7 @@ export const b2bMessages = {
   'set.enable_civarchive_api': 'Use CivArchive as a metadata source',
   'set.enable_openmodeldb_api': 'Use OpenModelDB as a metadata source',
   'set.enable_metadata_archive_db': 'Use the metadata archive database',
-  'set.enable_metadata_archive_db.hint': 'Needs the database downloaded in this card.',
+  'set.enable_metadata_archive_db.hint': 'Needs the database downloaded in this card. Lookups do not use it yet: its format is still being verified.',
   'set.metadata_provider_order': 'Provider order',
   'set.metadata_archive_url': 'Archive address',
   'set.metadata_archive_url.hint': 'Where "Download database" gets the file: a .sqlite file or a .zip that holds one. Leave empty if you copy the file yourself.',
