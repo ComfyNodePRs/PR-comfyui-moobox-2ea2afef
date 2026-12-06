@@ -7,9 +7,11 @@
  * (which hid them once the field had a value). "Copy to the other types"
  * copies the three values of this type to the other model types. The rows
  * themselves are the page's SettingsField (slot `field`), so validation,
- * Reset and the unsaved bar work as everywhere else.
+ * Reset and the unsaved bar work as everywhere else. The live preview
+ * (TemplatePreview) sits under the two template fields.
  */
 import { computed, nextTick, ref, watch } from 'vue'
+import TemplatePreview from '@/components/settings/TemplatePreview.vue'
 import { PATH_TEMPLATE_PRESETS } from '@/config/settingsSchema'
 import { TEMPLATE_TYPES, type TemplateType } from '@/config/settingsTabs'
 import { useToasts } from '@/composables/useFeedback'
@@ -126,6 +128,7 @@ function copyToOthers(): void {
   <div class="divide-y divide-border hairline-t border-border" @focusin="onFocus">
     <template v-for="field in typeFields" :key="field.key">
       <slot name="field" :field="field" />
+      <TemplatePreview v-if="field.key.startsWith('download_filename_templates.') && type !== 'workflow'" :type="type" :draft="draft" />
     </template>
   </div>
   <div v-if="type !== 'workflow'" class="flex flex-wrap items-center gap-2 hairline-t border-border px-4 py-3">
