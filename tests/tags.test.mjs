@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { readFile } from 'node:fs/promises';
 import { test } from 'node:test';
-import { completion, currentToken, formatTags, parseTags, searchTags } from '../web/tags.js';
+import { browseTags, bumpUsage, completion, currentToken, formatTags, parseTags, promptTags, searchTags, toggleTag } from '../web/tags.js';
 
 test('formatTags matches the Python format_tags on the shared cases', async () => {
   for (const [text, expected] of JSON.parse(await readFile(new URL('./format_cases.json', import.meta.url), 'utf8'))) assert.equal(formatTags(text), expected);
@@ -40,9 +40,36 @@ test('formats the accepted tag', () => {
   assert.equal(completion('', 'long_hair', { spaces: false, escape: false, comma: false }), 'long_hair');
 });
 
+test('browses the most popular tags, filtered and in the prompt format', () => {
+  const format = (tag) => tag.replaceAll('_', ' ');
+  assert.deepEqual(browseTags(entries, {}, '', false, 2, format), [{ text: '1girl', count: 900 }, { text: 'long hair', count: 200 }]);
+  assert.deepEqual(browseTags(entries, {}, ' hair', false, 5, format).map((hit) => hit.text), ['hair ornament', 'long hair']);
+});
+
+test('browses the most used tags by count and filters them', () => {
+  const usage = { 'long hair': 2, solo: 5, 'short hair': 1 };
+  assert.deepEqual(browseTags(entries, usage, '', true, 2, String), [{ text: 'solo', count: 5 }, { text: 'long hair', count: 2 }]);
+  assert.deepEqual(browseTags(entries, usage, 'HAIR', true, 9, String).map((hit) => hit.text), ['long hair', 'short hair']);
+  assert.deepEqual(browseTags(entries, {}, '', true, 9, String), []);
+});
+
+test('usage counts grow and drop the least used tags past the cap', () => {
+  assert.deepEqual(bumpUsage({ a: 1 }, 'a', 5), { a: 2 });
+  assert.deepEqual(bumpUsage({ a: 3, b: 2 }, 'c', 2), { a: 3, b: 2 });
+  assert.deepEqual(bumpUsage({ a: 3, b: 1 }, 'c', 2), { a: 3, b: 1 });
+});
+
+test('toggling a tag adds it once and removes it again, ignoring case', () => {
+  assert.equal(toggleTag('', 'solo'), 'solo');
+  assert.equal(toggleTag('1girl, solo', 'long hair'), '1girl, solo, long hair');
+  assert.equal(toggleTag('1girl, Solo', 'solo'), '1girl');
+  assert.equal(toggleTag('hat \\(red\\), solo', 'hat \\(red\\)'), 'solo');
+  assert.deepEqual(promptTags('a,\nb, a'), ['a', 'b']);
+});
+
 test('tag autocomplete and tag box use mb- classes whose colours all come from tokens.css', async () => {
   const read = (path) => readFile(new URL(path, import.meta.url), 'utf8');
-  for (const file of ['../web/autocomplete.js', '../web/tagprompt.js']) assert.doesNotMatch(await read(file), /kt-|dataset\.kt/, file);
+  for (const file of ['../web/autocomplete.js', '../web/tagprompt.js', '../web/tagmodal.js']) assert.doesNotMatch(await read(file), /kt-|dataset\.kt/, file);
   assert.match(await read('../web/autocomplete.js'), /"mb-popup mb-menu mb-tag-popup"/);
   assert.match(await read('../web/moobox.css'), /css\/tags\.css/);
   assert.doesNotMatch(await read('../web/css/tags.css'), /#[0-9a-f]{3,8}\b|rgba?\(|hsla?\(|\b(white|black)\b(?!-)/i);

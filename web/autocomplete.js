@@ -37,6 +37,17 @@ async function loadTags() {
   return text;
 }
 
+// The whole list for the tag browser; loaded on first use like the suggestions.
+export async function tagList() {
+  if (!entries) await (loading ??= loadTags());
+  return entries;
+}
+
+// A list tag as it is written into a prompt, with the user's autocomplete settings.
+export function tagText(tag) {
+  return completion("", tag, { spaces: setting("ReplaceUnderscores"), escape: setting("EscapeBrackets"), comma: false });
+}
+
 function caretPosition(textarea) {
   const computed = getComputedStyle(textarea);
   const mirror = element("div");

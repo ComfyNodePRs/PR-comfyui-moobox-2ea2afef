@@ -164,7 +164,12 @@ The tag list is loaded the first time you type in such a field, not on page load
   (or press Enter for your own text) and the tag is added. The text field below stays
   freely editable and formats itself when you leave it: comma + space, no double spaces,
   empty tags and duplicate tags removed. The output is the same formatted text;
-  bracket groups such as `(a, b:1.2)` stay intact.
+  bracket groups such as `(a, b:1.2)` stay intact. The **Browse** button next to the
+  input opens a window with the tags of your list: **Popular** (highest count first) and
+  **Most used** (the tags you added most often from the input or this window; the counts
+  are kept in this browser only). Type to filter, ↑/↓/←/→ moves, Enter or a click adds
+  or removes a tag, Tab switches between the two lists, Esc closes. Only the first
+  tags are drawn; more load as you scroll.
 - **Tag + Text Prompt (MooBox)**: same tag input plus a `natural_text` input (without
   autocomplete) and an `order` choice: *tags first* or *text first*. Outputs: `prompt`
   (combined), `tags` and `natural_language`. The parts are joined with `, `, or with a

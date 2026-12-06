@@ -48,6 +48,32 @@ export function searchTags(entries, query, limit) {
   return starts.concat(contains).slice(0, limit);
 }
 
+// A page of the tag browser: the most popular tags of the list, or the tags the user added most often (`usage` maps prompt text to a count).
+export function browseTags(entries, usage, query, used, limit, format) {
+  const q = query.trim().toLowerCase();
+  if (used) {
+    return Object.entries(usage).filter(([text]) => text.toLowerCase().includes(q)).sort((a, b) => b[1] - a[1]).slice(0, limit).map(([text, count]) => ({ text, count }));
+  }
+  const hits = q ? searchTags(entries, q, limit) : entries.slice(0, limit);
+  return hits.map(({ tag, count }) => ({ text: format(tag), count }));
+}
+
+export function bumpUsage(usage, text, cap) {
+  const next = { ...usage, [text]: (usage[text] || 0) + 1 };
+  const keep = Object.entries(next).sort((a, b) => b[1] - a[1]).slice(0, cap);
+  return Object.fromEntries(keep);
+}
+
+export function promptTags(text) {
+  return splitWords(formatTags(text));
+}
+
+export function toggleTag(text, tag) {
+  const tags = promptTags(text);
+  const kept = tags.filter((item) => item.toLowerCase() !== tag.toLowerCase());
+  return (kept.length === tags.length ? [...tags, tag] : kept).join(", ");
+}
+
 export function currentToken(before) {
   if (/<[^>]*$/.test(before)) return null;
   const token = /[^,\n()[\]{}|:]*$/.exec(before)[0].trimStart();
