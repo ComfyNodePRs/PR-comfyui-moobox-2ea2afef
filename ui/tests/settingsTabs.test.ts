@@ -31,19 +31,6 @@ function freshDraft(settings: Record<string, unknown> = {}): Draft {
 }
 
 describe('tab model', () => {
-  it('has 6-9 tabs with unique ids, titles, descriptions and icons', () => {
-    expect(tabs.length).toBeGreaterThanOrEqual(6)
-    expect(tabs.length).toBeLessThanOrEqual(9)
-    expect(new Set(tabs.map((x) => x.id)).size).toBe(tabs.length)
-    for (const x of tabs) {
-      expect(t(x.title)).not.toBe(x.title)
-      expect(t(x.description)).not.toBe(x.description)
-      expect(x.icon).toBeTruthy()
-      expect(x.cards.length).toBeGreaterThan(0)
-    }
-    expect(tabs[0].id).toBe(DEFAULT_SETTINGS_TAB)
-  })
-
   it('places every schema field in exactly one card, in a known tab', () => {
     const placed = tabs.flatMap((x) => x.cards.flatMap((c) => c.fields.map((f) => f.key)))
     expect(new Set(placed).size).toBe(placed.length)

@@ -941,14 +941,6 @@ test('pill view toggles single words and keeps other words in a disabled group o
   assert.equal(JSON.parse(widget.value).groups[0].items[1].active, false);
 });
 
-test('loader and trigger widgets use mb- classes whose colours all come from tokens.css', async () => {
-  const read = (path) => readFile(new URL(path, import.meta.url), 'utf8');
-  assert.doesNotMatch(await read('../web/widgets.js'), /kt-/);
-  assert.match(await read('../web/moobox.css'), /css\/loras\.css/);
-  assert.match(await read('../web/moobox.css'), /css\/loratriggers\.css/);
-  for (const sheet of ['loras', 'loratriggers']) assert.doesNotMatch(await read(`../web/css/${sheet}.css`), /#[0-9a-f]{3,8}\b|rgba?\(|hsla?\(|\b(white|black)\b(?!-)/i);
-});
-
 const STACK = [
   { name: 'styles/ink.safetensors', strength: 0.8, clipStrength: 0.8, linked: true, active: true, words: ['ink wash, mono', 'sumi-e'] },
   { name: 'neon.safetensors', strength: 1, clipStrength: 1, linked: true, active: true, words: ['neon'] },

@@ -258,7 +258,7 @@ with other clients; inputs, outputs and errors are not, and client ids only as a
 The list is stored locally in `user/moobox/tags.csv`. Fill it through the
 **Tag list** setting: paste the whole list and click **Save list**, or click
 **Download from URL** (only then is the configured URL fetched; the default URL is the
-a1111-tagcomplete `danbooru.csv`). Formats: `tag`, `tag,count` or
+a1111-tagcomplete `danbooru.csv`; an address on your own network or computer is refused, also after a redirect). Formats: `tag`, `tag,count` or
 `tag,type,count,"alias1,alias2"`. A list larger than 256 KB is not shown in the setting;
 paste a complete new list to replace it.
 
